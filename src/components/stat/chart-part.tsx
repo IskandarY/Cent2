@@ -203,7 +203,7 @@ export function useChartPart({
     );
     const Part = (
         <>
-            <div className="flex-shrink-0 w-full min-h-[300px] border rounded-md relative">
+            <div className="flex-shrink-0 w-full min-h-[300px] cent-card relative">
                 <div className="absolute top-4 left-4 z-2">
                     {viewType !== "custom" && (
                         <button
@@ -247,7 +247,7 @@ export function useChartPart({
                 )}
             </div>
             {focusType !== "balance" && (
-                <div className="flex-shrink-0 w-full border rounded-md relative">
+                <div className="flex-shrink-0 w-full cent-card relative">
                     <div className="absolute top-4 left-4 z-2">
                         {
                             <button
@@ -351,7 +351,7 @@ export function useChartPart({
                 </div>
             )}
             {!asList && selectedCategoryChart && (
-                <div className="flex-shrink-0 w-full border rounded-md">
+                <div className="flex-shrink-0 w-full cent-card">
                     <div className="w-full h-[300px]">
                         <Chart
                             option={selectedCategoryChart}

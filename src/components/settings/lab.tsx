@@ -47,127 +47,141 @@ function Form({ onCancel }: { onCancel?: () => void }) {
             onBack={onCancel}
             className="h-full overflow-hidden"
         >
-            <div className="flex-1 flex flex-col overflow-y-auto py-4">
-                <div className="text-xs opacity-60 px-4 py-1">
-                    {t("bill-record-settings")}
+            <div className="flex-1 flex flex-col overflow-y-auto gap-3 py-3">
+                <div className="cent-card mx-3 overflow-hidden pb-1">
+                    <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                        {t("bill-record-settings")}
+                    </div>
+                    <div className="flex-shrink-0 divide-y divide-solid flex flex-col overflow-hidden gap-2 px-1">
+                        <PredictSettings />
+                        <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
+                            <div className="text-sm">
+                                <div>{t("auto-locate-when-add-bill")}</div>
+                                <div className="text-xs opacity-60">
+                                    {t("auto-locate-when-add-bill-description")}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={autoLocateWhenAddBill}
+                                onCheckedChange={setAutoLocateWhenAddBill}
+                            />
+                        </div>
+                        <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
+                            <div className="text-sm">
+                                <div>{t("multiply-key")}</div>
+                                <div className="text-xs opacity-60">
+                                    {t("multiply-key-tip")}
+                                </div>
+                            </div>
+                            <Select
+                                value={multiplyKey ?? "off"}
+                                onValueChange={setMultiplyKey}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue></SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="off">
+                                        {t("off")}
+                                    </SelectItem>
+                                    <SelectItem value="double-zero">
+                                        00
+                                    </SelectItem>
+                                    <SelectItem value="triple-zero">
+                                        000
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <KeyboardHeightSettings />
+                    </div>
                 </div>
-                <div className="flex-shrink-0 divide-y divide-solid flex flex-col overflow-hidden gap-2">
-                    <PredictSettings />
-                    <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4">
-                        <div className="text-sm">
-                            <div>{t("auto-locate-when-add-bill")}</div>
-                            <div className="text-xs opacity-60">
-                                {t("auto-locate-when-add-bill-description")}
-                            </div>
-                        </div>
-                        <Switch
-                            checked={autoLocateWhenAddBill}
-                            onCheckedChange={setAutoLocateWhenAddBill}
-                        />
-                    </div>
-                    <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4">
-                        <div className="text-sm">
-                            <div>{t("multiply-key")}</div>
-                            <div className="text-xs opacity-60">
-                                {t("multiply-key-tip")}
-                            </div>
-                        </div>
-                        <Select
-                            value={multiplyKey ?? "off"}
-                            onValueChange={setMultiplyKey}
-                        >
-                            <SelectTrigger>
-                                <SelectValue></SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="off">{t("off")}</SelectItem>
-                                <SelectItem value="double-zero">00</SelectItem>
-                                <SelectItem value="triple-zero">000</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <KeyboardHeightSettings />
+                <div className="cent-card mx-3 overflow-hidden py-1">
+                    <AssetsSettings />
                 </div>
-                <AssetsSettings />
-                <div className="text-xs opacity-60 px-4 py-1 pt-4">
-                    {t("experimental-functions")}
-                </div>
-                <div className="flex-shrink-0 divide-y divide-solid flex flex-col overflow-hidden gap-2">
-                    <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4">
-                        <div className="text-sm">
-                            <div>
-                                {t("enter-add-bill-when-reduce-motion-changed")}
-                            </div>
-                            <div className="text-xs opacity-60">
-                                {t(
-                                    "enter-add-bill-when-reduce-motion-changed-description",
-                                )}
-                                <a
-                                    href="https://glink25.github.io/post/Cent-PWA%E5%B0%8F%E6%8A%80%E5%B7%A7/#%E5%BF%AB%E6%8D%B7%E8%AE%B0%E8%B4%A6"
-                                    className="underline px-2"
-                                    target="_blank"
-                                    rel="noopener"
-                                >
-                                    Tips
-                                </a>
-                            </div>
-                        </div>
-                        <Switch
-                            checked={enterAddBillWhenReduceMotionChanged}
-                            onCheckedChange={
-                                setEnterAddBillWhenReduceMotionChanged
-                            }
-                        />
+                <div className="cent-card mx-3 overflow-hidden pb-1">
+                    <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                        {t("experimental-functions")}
                     </div>
-                    <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4">
-                        <div className="text-sm">
-                            <div>
-                                {t("quick-add-when-reduce-motion-changed")}
-                            </div>
-                            <div className="text-xs opacity-60">
-                                {t(
-                                    "enter-add-bill-when-reduce-motion-changed-description",
-                                )}
-                                <a
-                                    href="https://glink25.github.io/post/Cent-%E5%B7%B2%E6%94%AF%E6%8C%81%E5%A4%9A%E5%B8%81%E7%A7%8D%E8%87%AA%E5%8A%A8%E8%AE%B0%E8%B4%A6/#iOS%E5%BF%AB%E6%8D%B7%E6%8C%87%E4%BB%A4%E5%BF%AB%E9%80%9F%E8%AE%B0%E8%B4%A6"
-                                    className="underline px-2"
-                                    target="_blank"
-                                    rel="noopener"
-                                >
-                                    Tips
-                                </a>
-                            </div>
-                        </div>
-                        <Switch
-                            checked={readClipboardWhenReduceMotionChanged}
-                            onCheckedChange={
-                                setReadClipboardWhenReduceMotionChanged
-                            }
-                        />
-                    </div>
-                    <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4">
-                        <div className="text-sm">
-                            <div className="flex items-center gap-1">
-                                {t("disable-android-hash-mode")}{" "}
-                                <div
-                                    className={cn(
-                                        "w-2 h-2 rounded-full",
-                                        hashModeStatus
-                                            ? "bg-green-500"
-                                            : "bg-foreground/60",
+                    <div className="flex-shrink-0 divide-y divide-solid flex flex-col overflow-hidden gap-2 px-1">
+                        <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
+                            <div className="text-sm">
+                                <div>
+                                    {t(
+                                        "enter-add-bill-when-reduce-motion-changed",
                                     )}
-                                ></div>
+                                </div>
+                                <div className="text-xs opacity-60">
+                                    {t(
+                                        "enter-add-bill-when-reduce-motion-changed-description",
+                                    )}
+                                    <a
+                                        href="https://glink25.github.io/post/Cent-PWA%E5%B0%8F%E6%8A%80%E5%B7%A7/#%E5%BF%AB%E6%8D%B7%E8%AE%B0%E8%B4%A6"
+                                        className="underline px-2"
+                                        target="_blank"
+                                        rel="noopener"
+                                    >
+                                        Tips
+                                    </a>
+                                </div>
                             </div>
-                            <div className="text-xs opacity-60">
-                                {t("disable-android-hash-mode-description")}
-                            </div>
+                            <Switch
+                                checked={enterAddBillWhenReduceMotionChanged}
+                                onCheckedChange={
+                                    setEnterAddBillWhenReduceMotionChanged
+                                }
+                            />
                         </div>
-                        <Switch
-                            checked={disableHashModeOnAndroidStandaloneMode}
-                            onCheckedChange={
-                                setDisableHashModeOnAndroidStandaloneMode
-                            }
-                        />
+                        <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
+                            <div className="text-sm">
+                                <div>
+                                    {t("quick-add-when-reduce-motion-changed")}
+                                </div>
+                                <div className="text-xs opacity-60">
+                                    {t(
+                                        "enter-add-bill-when-reduce-motion-changed-description",
+                                    )}
+                                    <a
+                                        href="https://glink25.github.io/post/Cent-%E5%B7%B2%E6%94%AF%E6%8C%81%E5%A4%9A%E5%B8%81%E7%A7%8D%E8%87%AA%E5%8A%A8%E8%AE%B0%E8%B4%A6/#iOS%E5%BF%AB%E6%8D%B7%E6%8C%87%E4%BB%A4%E5%BF%AB%E9%80%9F%E8%AE%B0%E8%B4%A6"
+                                        className="underline px-2"
+                                        target="_blank"
+                                        rel="noopener"
+                                    >
+                                        Tips
+                                    </a>
+                                </div>
+                            </div>
+                            <Switch
+                                checked={readClipboardWhenReduceMotionChanged}
+                                onCheckedChange={
+                                    setReadClipboardWhenReduceMotionChanged
+                                }
+                            />
+                        </div>
+                        <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
+                            <div className="text-sm">
+                                <div className="flex items-center gap-1">
+                                    {t("disable-android-hash-mode")}{" "}
+                                    <div
+                                        className={cn(
+                                            "w-2 h-2 rounded-full",
+                                            hashModeStatus
+                                                ? "bg-green-500"
+                                                : "bg-foreground/60",
+                                        )}
+                                    ></div>
+                                </div>
+                                <div className="text-xs opacity-60">
+                                    {t("disable-android-hash-mode-description")}
+                                </div>
+                            </div>
+                            <Switch
+                                checked={disableHashModeOnAndroidStandaloneMode}
+                                onCheckedChange={
+                                    setDisableHashModeOnAndroidStandaloneMode
+                                }
+                            />
+                        </div>
                     </div>
                 </div>
             </div>

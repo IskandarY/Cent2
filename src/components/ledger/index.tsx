@@ -29,7 +29,7 @@ function Divider({
     return (
         <div
             className={
-                "pl-12 pr-4 pt-4 pb-2 text-sm ledger-divider cursor-pointer"
+                "pl-12 pr-4 pt-4 pb-2 text-sm ledger-divider cursor-pointer cent-serif font-semibold text-muted-foreground"
             }
             onClick={onClick}
         >
@@ -156,7 +156,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                 {enableDivideAsOrdered && stickyDate && (
                     <div
                         key={stickyDate.format("YYYY-MM-DD")}
-                        className="sticky top-0 z-10 pl-12 pr-4 py-1 text-sm ledger-divider bg-background/80 backdrop-blur-sm cursor-pointer"
+                        className="sticky top-0 z-10 pl-12 pr-4 py-1.5 text-sm ledger-divider cent-serif font-semibold text-muted-foreground bg-card/85 backdrop-blur-sm cursor-pointer"
                         onClick={() => onDateClick?.(stickyDate)}
                     >
                         {denseDate(stickyDate)}
@@ -166,7 +166,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                     data-main-ledger
                     className={cn(
                         enableDivideAsOrdered &&
-                            "translate-x-0 before:block before:fixed before:top-0 before:left-9 before:w-[1px] before:h-[calc(100%-95px)] before:bg-foreground",
+                            "translate-x-0 before:block before:fixed before:top-0 before:left-9 before:w-[1px] before:h-[calc(100%-95px)] before:bg-border",
                     )}
                     style={{
                         height: `${rowVirtualizer.getTotalSize()}px`,

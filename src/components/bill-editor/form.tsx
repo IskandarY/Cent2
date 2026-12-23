@@ -295,7 +295,7 @@ export default function EditorForm({
                     <div className="pl-[54px] w-full min-h-12 rounded-lg flex pt-2 pb-0 overflow-hidden scrollbar-hidden">
                         <div className="text-white">
                             <Switch.Root
-                                className="w-24 h-12 relative bg-stone-900 rounded-lg p-1 flex justify-center items-center"
+                                className="w-24 h-12 relative bg-[#16283f] dark:bg-card dark:border rounded-[12px] p-1 flex justify-center items-center shadow-sm"
                                 checked={billState.type === "income"}
                                 onCheckedChange={() => {
                                     setBillState((v) => ({
@@ -320,7 +320,7 @@ export default function EditorForm({
                                 </Switch.Thumb>
                             </Switch.Root>
                         </div>
-                        <div className="flex-1 flex bg-stone-400 focus:outline rounded-lg ml-2 px-2 relative">
+                        <div className="flex-1 flex bg-card border shadow-sm focus:outline rounded-[12px] ml-2 px-3 relative">
                             {quickCurrencies.length > 0 && (
                                 <Select
                                     value={targetCurrency?.id}
@@ -330,7 +330,7 @@ export default function EditorForm({
                                 >
                                     <div className="flex items-center">
                                         <SelectTrigger className="w-fit outline-none ring-none border-none shadow-none p-0 [&_svg]:hidden">
-                                            <div className="flex items-center font-semibold text-2xl text-white">
+                                            <div className="flex items-center font-semibold text-2xl text-muted-foreground">
                                                 {targetCurrency?.symbol}
                                             </div>
                                         </SelectTrigger>
@@ -360,7 +360,7 @@ export default function EditorForm({
                                 className="flex-1 flex flex-col justify-center items-end overflow-x-scroll outline-none"
                             >
                                 {billState.currency && (
-                                    <div className="absolute text-white text-[8px] top-0">
+                                    <div className="absolute text-muted-foreground text-[8px] top-0.5 cent-num">
                                         ≈ {baseCurrency.symbol}{" "}
                                         {amountToNumber(billState.amount)}{" "}
                                         {baseCurrency.label}
@@ -368,7 +368,7 @@ export default function EditorForm({
                                 )}
                                 <Calculator.Value
                                     className={cn(
-                                        "text-white text-3xl font-semibold text-right bg-transparent after:inline-block after:content-['|'] after:opacity-0 after:font-thin after:translate-y-[-3px] ",
+                                        "text-foreground cent-num text-3xl font-semibold text-right bg-transparent after:inline-block after:content-['|'] after:opacity-0 after:font-thin after:translate-y-[-3px] ",
                                         monitorFocused &&
                                             "after:animate-caret-blink",
                                     )}
@@ -405,7 +405,7 @@ export default function EditorForm({
                             <button
                                 type="button"
                                 className={cn(
-                                    `rounded-lg border flex-1 py-1 px-2 h-8 flex gap-2 items-center justify-center whitespace-nowrap cursor-pointer`,
+                                    `rounded-[10px] border bg-card flex-1 py-1 px-2 h-9 flex gap-2 items-center justify-center whitespace-nowrap cursor-pointer`,
                                 )}
                                 onClick={() => {
                                     showCategoryList(billState.type);
@@ -417,7 +417,7 @@ export default function EditorForm({
                         </div>
                     </div>
                     {(subCategories?.length ?? 0) > 0 && (
-                        <div className="flex flex-col min-h-[68px] grow-[1] shrink max-h-fit overflow-y-auto rounded-md border p-2 shadow scrollbar-hidden">
+                        <div className="flex flex-col min-h-[68px] grow-[1] shrink max-h-fit overflow-y-auto cent-card p-2 scrollbar-hidden">
                             <div
                                 className={cn(
                                     "grid gap-1",
@@ -454,7 +454,7 @@ export default function EditorForm({
                     <button
                         type="button"
                         className={cn(
-                            "rounded-lg border py-1 px-2 h-8 flex gap-1 items-center justify-center whitespace-nowrap cursor-pointer shrink-0",
+                            "rounded-full border bg-card py-1 px-3 h-8 flex gap-1 items-center justify-center whitespace-nowrap cursor-pointer shrink-0",
                             billState.tagIds?.includes(PENDING_TAG_ID) &&
                                 "bg-primary text-primary-foreground border-primary",
                         )}
@@ -501,7 +501,7 @@ export default function EditorForm({
                     <button
                         type="button"
                         className={cn(
-                            `rounded-lg border py-1 px-2 h-8 flex gap-2 items-center justify-center whitespace-nowrap cursor-pointer`,
+                            `rounded-full border bg-card py-1 px-3 h-8 flex gap-2 items-center justify-center whitespace-nowrap cursor-pointer`,
                         )}
                         onClick={() => {
                             showTagList();
@@ -516,7 +516,7 @@ export default function EditorForm({
                 <div
                     className={cn(
                         "h-[calc(480px+160px*(var(--bekh,0.5)-0.5))] sm:h-[calc(380px+160px*(var(--bekh,0.5)-0.5))] min-h-[264px] max-h-[calc(100%-124px)]",
-                        "keyboard-field relative flex gap-2 flex-col justify-start bg-stone-900 sm:rounded-b-md text-[white] p-2 pb-[max(env(safe-area-inset-bottom),8px)]",
+                        "keyboard-field relative flex gap-2 flex-col justify-start bg-[#16283f] dark:bg-[#101a29] rounded-t-[18px] sm:rounded-b-md text-[white] p-3 pb-[max(env(safe-area-inset-bottom),8px)] shadow-[0_-8px_28px_rgb(22_40_63/0.18)]",
                     )}
                 >
                     <ResizeHandle />
@@ -643,7 +643,7 @@ export default function EditorForm({
                                         }));
                                     }}
                                     type="text"
-                                    className="w-full bg-transparent text-white text-right placeholder-opacity-50 outline-none"
+                                    className="w-full bg-transparent text-white text-right placeholder:text-white/40 outline-none"
                                     placeholder={t("comment")}
                                     enterKeyHint="done"
                                 />
@@ -653,7 +653,7 @@ export default function EditorForm({
 
                     <button
                         type="button"
-                        className="flex h-[80px] min-h-[48px] justify-center items-center bg-green-700 rounded-lg font-bold text-lg cursor-pointer"
+                        className="flex h-[80px] min-h-[48px] justify-center items-center bg-[#0e9f6e] hover:bg-[#0b8a5f] active:scale-[0.99] transition rounded-[12px] font-bold text-lg cursor-pointer shadow-sm"
                         onClick={toConfirm}
                     >
                         <i className="icon-[mdi--check] icon-md"></i>

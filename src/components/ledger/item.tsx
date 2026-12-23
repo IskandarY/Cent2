@@ -54,7 +54,7 @@ export default function BillItem({
         <button
             type="button"
             className={cn(
-                "bill-item flex justify-between items-center px-4 py-4 buttoned cursor-pointer",
+                "bill-item flex justify-between items-center px-3 py-3.5 buttoned cursor-pointer rounded-[14px] transition-colors active:bg-muted",
                 className,
             )}
             data-bill-tags={tags?.map((v) => v.name).join(" ")}
@@ -62,26 +62,26 @@ export default function BillItem({
         >
             {/* 左侧图标 + 信息 */}
             <div className="flex items-center overflow-hidden">
-                <div className="rounded-full bg-background border w-10 h-10 flex-shrink-0 flex items-center justify-center">
+                <div className="rounded-full bg-muted border w-10 h-10 flex-shrink-0 flex items-center justify-center text-primary dark:text-foreground">
                     {category?.icon && <CategoryIcon icon={category.icon} />}
                 </div>
                 <div className="flex flex-col px-4 overflow-hidden">
                     <div className="flex text-md gap-1 h-6">
-                        <div className="flex-shrink-0 font-semibold">
+                        <div className="flex-shrink-0 font-medium">
                             {category ? category.name : ""}
                         </div>
                         <div className="flex flex-wrap gap-x-2 gap-y-1">
                             {tags?.map((tag) => (
                                 <div
                                     key={tag.id}
-                                    className="text-[10px] rounded border flex items-center p-[2px] h-3"
+                                    className="text-[10px] rounded-full border bg-muted text-muted-foreground flex items-center px-1.5 py-[2px] h-4"
                                 >
                                     {tag.name}
                                 </div>
                             ))}
                         </div>
                     </div>
-                    <div className="flex text-xs">
+                    <div className="flex text-xs text-muted-foreground">
                         <div>
                             {isMe ? t("me") : (creator?.name ?? "unknown-user")}
                         </div>
@@ -109,7 +109,7 @@ export default function BillItem({
             {/* 金额 */}
             <div className="bill-item-tail text-right">
                 <div
-                    className={`text-lg font-bold truncate flex-shrink-0 flex flex-col items-end ${
+                    className={`text-lg font-bold cent-num truncate flex-shrink-0 flex flex-col items-end ${
                         bill.type === "expense"
                             ? "text-semantic-expense"
                             : bill.type === "income"
@@ -131,7 +131,7 @@ export default function BillItem({
                 </div>
 
                 {showTime && (
-                    <div className="text-[8px] text-foreground/60">
+                    <div className="text-[10px] text-muted-foreground cent-num">
                         {denseTime(bill.time)}
                     </div>
                 )}

@@ -273,8 +273,8 @@ export default function Page() {
                     <Fragment key={module}>
                         {Part}
                         {tagStructure.length > 0 && (
-                            <div className="rounded-md border p-2 w-full flex flex-col">
-                                <h2 className="font-medium text-lg my-3 text-center">
+                            <div className="cent-card p-3 w-full flex flex-col">
+                                <h2 className="cent-serif font-semibold text-lg my-3 text-center">
                                     {t("tag-details")}
                                 </h2>
                                 <div className="table w-full border-collapse">
@@ -321,7 +321,7 @@ export default function Page() {
             if (module === "top-expense") {
                 if (!dataSources.highestExpenseBill) return null;
                 return (
-                    <div key={module} className="rounded-md border p-2 w-full">
+                    <div key={module} className="cent-card p-3 w-full">
                         {t("highest-expense")}:
                         <BillItem
                             className="w-full"
@@ -337,7 +337,7 @@ export default function Page() {
             if (module === "top-income") {
                 if (!dataSources.highestIncomeBill) return null;
                 return (
-                    <div key={module} className="rounded-md border p-2 w-full">
+                    <div key={module} className="cent-card p-3 w-full">
                         {t("highest-income")}:
                         <BillItem
                             className="w-full"
@@ -369,7 +369,7 @@ export default function Page() {
 
     return (
         <div className="w-full h-full overflow-hidden flex page-show">
-            <div className="flex-1 h-full p-2 flex flex-col items-center justify-center gap-4 overflow-hidden transition-width">
+            <div className="flex-1 h-full p-3 flex flex-col items-center justify-center gap-3 overflow-hidden transition-width">
                 <div className="w-full mx-2 max-w-[600px] flex flex-col gap-2">
                     <div className="w-full flex flex-col gap-2">
                         <div className="w-full flex">
@@ -437,13 +437,13 @@ export default function Page() {
                                             : "category";
                                     });
                                 }}
-                                className="relative z-[0] h-[29px] w-[54px] cursor-pointer rounded-sm bg-blackA6 outline-none bg-stone-300 group"
+                                className="relative z-[0] h-[29px] w-[54px] cursor-pointer rounded-full border bg-muted outline-none group"
                             >
                                 <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center gap-2 z-[1]">
                                     <i className="icon-[mdi--view-grid-outline] group-[data-[state=checked]]:text-white"></i>
                                     <i className="icon-[mdi--account-outline]"></i>
                                 </div>
-                                <Switch.Thumb className="block size-[22px] translate-x-[4px] rounded-sm bg-background transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[28px]" />
+                                <Switch.Thumb className="block size-[22px] translate-x-[4px] rounded-full bg-card shadow transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[28px]" />
                             </Switch.Root>
                         </div>
                     </DateSliced>
@@ -456,7 +456,7 @@ export default function Page() {
                     }}
                     money={totalMoneys}
                 />
-                <div className="w-full px-2 flex-1 flex justify-center overflow-y-auto">
+                <div className="w-full px-0.5 flex-1 flex justify-center overflow-y-auto">
                     <div className="w-full max-w-[600px] flex flex-col items-center gap-4 relative">
                         {effectiveModules.map((module) => renderModule(module))}
                         <div>

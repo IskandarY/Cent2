@@ -92,7 +92,27 @@ const Chart = forwardRef<ChartInstance | undefined, ChartProps>(function _Chart(
         if (!chartRef.current) {
             return;
         }
-        chartRef.current.setOption(option);
+        const styles = getComputedStyle(document.documentElement);
+        const fg = styles.getPropertyValue("--foreground").trim() || "#1d2a3a";
+        const muted =
+            styles.getPropertyValue("--muted-foreground").trim() || fg;
+        const opt = option as Record<string, any>;
+        chartRef.current.setOption({
+            ...opt,
+            textStyle: { color: muted, ...opt.textStyle },
+            title: {
+                ...opt.title,
+                textStyle: {
+                    color: fg,
+                    fontWeight: 600,
+                    ...opt.title?.textStyle,
+                },
+            },
+            legend: {
+                ...opt.legend,
+                textStyle: { color: muted, ...opt.legend?.textStyle },
+            },
+        } as ECOption);
     }, [option]);
     return <div ref={rootRef} className={cn(className)}></div>;
 });

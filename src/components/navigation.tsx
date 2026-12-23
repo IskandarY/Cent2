@@ -29,10 +29,10 @@ export default function Navigation() {
                 type="button"
                 aria-label="资产"
                 title="资产"
-                className={`w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full shadow-md m-2 transition-all hover:bg-[#9a9ba2] active:bg-[#cdcdd0] dark:hover:bg-[#aba8a5] ${
+                className={`w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-all hover:bg-accent active:scale-95 ${
                     currentTab === "/assets"
-                        ? "bg-[#cdcdd0] dark:bg-[#918c89]"
-                        : "bg-background dark:bg-stone-500"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-card text-foreground"
                 }`}
                 onClick={() => switchTab("/assets")}
             >
@@ -40,11 +40,13 @@ export default function Navigation() {
             </button>
 
             {/* middle group */}
-            <div className="flex items-center rounded-full p-1 bg-background dark:bg-stone-500 w-56 h-14 m-2 shadow-md sm:flex-col sm:w-10 sm:h-50 sm:-order-1">
+            <div className="flex items-center rounded-full p-1 bg-card border w-56 h-14 m-2 shadow-[0_8px_24px_rgb(22_40_63/0.14)] sm:flex-col sm:w-10 sm:h-50 sm:-order-1">
                 <button
                     type="button"
-                    className={`flex-1 h-full w-full transition rounded-full flex items-center justify-center cursor-pointer hover:bg-[#9a9ba2] active:bg-[#cdcdd0] ${
-                        currentTab === "/" ? "bg-foreground/20" : ""
+                    className={`flex-1 h-full w-full transition rounded-full flex items-center justify-center cursor-pointer hover:bg-accent active:scale-95 ${
+                        currentTab === "/"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground"
                     }`}
                     onClick={() => switchTab("/")}
                 >
@@ -59,8 +61,10 @@ export default function Navigation() {
 
                 <button
                     type="button"
-                    className={`flex-1 h-full w-full transition-all rounded-full flex items-center justify-center cursor-pointer hover:bg-[#9a9ba2] active:bg-[#cdcdd0] ${
-                        currentTab === "/stat" ? "bg-foreground/20" : ""
+                    className={`flex-1 h-full w-full transition-all rounded-full flex items-center justify-center cursor-pointer hover:bg-accent active:scale-95 ${
+                        currentTab === "/stat"
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground"
                     }`}
                     onClick={() => switchTab("/stat")}
                 >
@@ -73,7 +77,7 @@ export default function Navigation() {
             {/* settings */}
             <button
                 type="button"
-                className="w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full shadow-md m-2 transition-all hover:bg-[#9a9ba2] active:bg-[#cdcdd0] bg-background dark:bg-stone-500 dark:hover:bg-[#aba8a5]"
+                className="w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border bg-card text-muted-foreground shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-all hover:bg-accent active:scale-95"
                 onClick={() => {
                     showSettings();
                 }}

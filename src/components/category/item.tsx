@@ -20,10 +20,10 @@ export function CategoryItem({
         <button
             type="button"
             className={cn(
-                `rounded-lg border flex-1 py-1 px-2 h-8 flex items-center justify-center whitespace-nowrap cursor-pointer`,
+                `rounded-[10px] border flex-1 py-1 px-2 h-9 flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors`,
                 selected
-                    ? "bg-slate-700 text-white "
-                    : "bg-stone-200  text-light-900 dark:bg-stone-500",
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-card text-foreground hover:bg-accent",
                 className,
             )}
             onMouseDown={onMouseDown}

@@ -101,73 +101,73 @@ button {
 }
 
 :root {
-	--radius: 0.625rem;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.129 0.042 264.695);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.129 0.042 264.695);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.129 0.042 264.695);
-	--primary: oklch(0.208 0.042 265.755);
-	--primary-foreground: oklch(0.984 0.003 247.858);
-	--secondary: oklch(0.968 0.007 247.896);
-	--secondary-foreground: oklch(0.208 0.042 265.755);
-	--muted: oklch(0.968 0.007 247.896);
-	--muted-foreground: oklch(0.554 0.046 257.417);
-	--accent: oklch(0.968 0.007 247.896);
-	--accent-foreground: oklch(0.208 0.042 265.755);
-	--destructive: oklch(0.577 0.245 27.325);
+	--radius: 0.875rem;
+	--background: #eef1f5;
+	--foreground: #1d2a3a;
+	--card: #ffffff;
+	--card-foreground: #1d2a3a;
+	--popover: #ffffff;
+	--popover-foreground: #1d2a3a;
+	--primary: #16283f;
+	--primary-foreground: #ffffff;
+	--secondary: #e8edf3;
+	--secondary-foreground: #16283f;
+	--muted: #f5f7fa;
+	--muted-foreground: #718096;
+	--accent: #e8edf3;
+	--accent-foreground: #16283f;
+	--destructive: #d92d20;
 	--destructive-foreground: oklch(0.984 0.003 247.858);
-	--border: oklch(0.929 0.013 255.508);
-	--input: oklch(0.929 0.013 255.508);
-	--ring: oklch(0.704 0.04 256.788);
-	--chart-1: oklch(0.646 0.222 41.116);
-	--chart-2: oklch(0.6 0.118 184.704);
-	--chart-3: oklch(0.398 0.07 227.392);
+	--border: #e3e8ef;
+	--input: #dbe2ec;
+	--ring: #7d9bbd;
+	--chart-1: #2f5d8a;
+	--chart-2: #0e9f6e;
+	--chart-3: #16283f;
 	--chart-4: oklch(0.828 0.189 84.429);
 	--chart-5: oklch(0.769 0.188 70.08);
-	--sidebar: oklch(0.984 0.003 247.858);
-	--sidebar-foreground: oklch(0.129 0.042 264.695);
-	--sidebar-primary: oklch(0.208 0.042 265.755);
+	--sidebar: #ffffff;
+	--sidebar-foreground: #1d2a3a;
+	--sidebar-primary: #16283f;
 	--sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-accent: oklch(0.968 0.007 247.896);
-	--sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-	--sidebar-border: oklch(0.929 0.013 255.508);
-	--sidebar-ring: oklch(0.704 0.04 256.788);
+	--sidebar-accent: #e8edf3;
+	--sidebar-accent-foreground: #16283f;
+	--sidebar-border: #e3e8ef;
+	--sidebar-ring: #7d9bbd;
 }
 
 .dark {
-	--background: oklch(30.495% 0.00388 264.575);
-	--foreground: oklch(0.984 0.003 247.858);
-	--card: oklch(0.208 0.042 265.755);
-	--card-foreground: oklch(0.984 0.003 247.858);
-	--popover: oklch(0.208 0.042 265.755);
-	--popover-foreground: oklch(0.984 0.003 247.858);
-	--primary: oklch(0.929 0.013 255.508);
-	--primary-foreground: oklch(0.208 0.042 265.755);
-	--secondary: oklch(0.279 0.041 260.031);
-	--secondary-foreground: oklch(0.984 0.003 247.858);
-	--muted: oklch(0.279 0.041 260.031);
-	--muted-foreground: oklch(0.704 0.04 256.788);
-	--accent: oklch(0.279 0.041 260.031);
-	--accent-foreground: oklch(0.984 0.003 247.858);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.551 0.027 264.364);
+	--background: #0d141f;
+	--foreground: #e8eef7;
+	--card: #16202f;
+	--card-foreground: #e8eef7;
+	--popover: #16202f;
+	--popover-foreground: #e8eef7;
+	--primary: #e8eef7;
+	--primary-foreground: #16283f;
+	--secondary: #1b293c;
+	--secondary-foreground: #e8eef7;
+	--muted: #1b293c;
+	--muted-foreground: #9fb0c3;
+	--accent: #22344d;
+	--accent-foreground: #e8eef7;
+	--destructive: #f04438;
+	--border: rgb(255 255 255 / 0.09);
+	--input: rgb(255 255 255 / 0.14);
+	--ring: #5b7ea6;
 	--chart-1: oklch(0.488 0.243 264.376);
 	--chart-2: oklch(0.696 0.17 162.48);
 	--chart-3: oklch(0.769 0.188 70.08);
 	--chart-4: oklch(0.627 0.265 303.9);
 	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: oklch(0.208 0.042 265.755);
-	--sidebar-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
+	--sidebar: #16202f;
+	--sidebar-foreground: #e8eef7;
+	--sidebar-primary: #7d9bbd;
 	--sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-accent: oklch(0.279 0.041 260.031);
-	--sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.551 0.027 264.364);
+	--sidebar-accent: #22344d;
+	--sidebar-accent-foreground: #e8eef7;
+	--sidebar-border: rgb(255 255 255 / 0.09);
+	--sidebar-ring: #5b7ea6;
 }
 
 /* Semantic expense/income color variables (defaults match Tailwind's default palette)
@@ -178,19 +178,19 @@ button {
 	/* Semantic expense/income colors: keep minimal set
 	   - Primary semantic color
 	   - Legacy '-medium' alias kept for compatibility */
-	--color-expense: #b91c1c; /* primary expense color */
+	--color-expense: #d92d20; /* primary expense color */
 	--color-expense-medium-legacy: #f87171; /* medium (legacy) */
 
-	--color-income: #15803d; /* primary income color */
+	--color-income: #0e9f6e; /* primary income color */
 	--color-income-medium-legacy: #34d399; /* medium (legacy) */
 }
 
 /* Dark mode overrides for semantic colors (optional) */
 .dark {
-	--color-expense: #991b1b;
+	--color-expense: #f97066;
 	--color-expense-medium-legacy: #fb7185;
 
-	--color-income: #166534;
+	--color-income: #32d583;
 	--color-income-medium-legacy: #34d399;
 }
 
@@ -200,6 +200,17 @@ button {
 	}
 	body {
 		@apply bg-background text-foreground;
+		background:
+			radial-gradient(circle at 88% -8%, rgb(22 40 63 / 0.1), transparent 34%),
+			var(--background);
+	}
+	.dark body {
+		background:
+			radial-gradient(
+				circle at 88% -8%,
+				rgb(96 140 190 / 0.18),
+				transparent 34%
+			), var(--background);
 	}
 }
 
@@ -286,4 +297,25 @@ button {
 	--collaborator-color-7: var(--category-color-7);
 	--collaborator-color-8: var(--category-color-8);
 	--collaborator-color-9: var(--category-color-9);
+}
+
+/* 看板式共享排版：衬线标题 + 等宽数字（与资产页一致） */
+.cent-serif {
+	font-family:
+		"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+}
+.cent-num {
+	font-family:
+		ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.035em;
+}
+.cent-card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	box-shadow: 0 8px 24px rgb(22 40 63 / 0.055);
+}
+.dark .cent-card {
+	box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
 }

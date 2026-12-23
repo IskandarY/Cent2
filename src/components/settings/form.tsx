@@ -34,29 +34,31 @@ function UserInfo() {
         location.reload();
     };
     return (
-        <div className="flex items-center justify-between gap-2 px-8 py-4">
+        <div className="flex items-center justify-between gap-2 px-4 py-4">
             <div className="flex-1 flex items-center gap-2 overflow-hidden">
                 <img
                     src={avatar_url}
                     alt={`${id}`}
-                    className="w-12 h-12 rounded-full border"
+                    className="w-12 h-12 rounded-full border shadow-sm"
                 />
 
                 <div className="flex flex-col overflow-hidden">
                     <div className="flex">
-                        <div className="font-semibold flex-1 truncate">
+                        <div className="cent-serif font-semibold flex-1 truncate">
                             {name}
                         </div>
                         <div
                             className="px-2 flex-shrink-0"
                             title={`Signed with ${StorageAPI.name}`}
                         >
-                            <div className="text-xs border rounded px-1">
+                            <div className="text-xs border rounded-full px-2 py-0.5 bg-muted text-muted-foreground">
                                 {StorageAPI.name}
                             </div>
                         </div>
                     </div>
-                    <div className="text-sm opacity-60">{id}</div>
+                    <div className="text-sm text-muted-foreground cent-num">
+                        {id}
+                    </div>
                 </div>
             </div>
             <div className="flex items-center gap-2">
@@ -95,35 +97,37 @@ export default function SettingsForm({
             title={t("settings")}
             className="h-full overflow-hidden"
         >
-            <div className="divide-y divide-solid flex flex-col overflow-hidden">
-                <UserInfo />
-                <div className="flex-1 overflow-y-auto flex flex-col py-4">
-                    <div>
-                        <div className="text-xs opacity-60 px-8">
+            <div className="flex flex-col overflow-hidden">
+                <div className="cent-card mx-3 mt-1">
+                    <UserInfo />
+                </div>
+                <div className="flex-1 overflow-y-auto flex flex-col gap-3 py-3">
+                    <div className="cent-card mx-3 overflow-hidden">
+                        <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
                             {t("book-settings")}
                         </div>
-                        <div className="flex flex-col divide-y">
+                        <div className="flex flex-col divide-y px-1 pb-1">
                             <BookSettings />
                             <UserSettingsItem />
                             <DataManagerSettingsItem />
                         </div>
                     </div>
-                    <div>
-                        <div className="text-xs opacity-60 px-8">
+                    <div className="cent-card mx-3 overflow-hidden">
+                        <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
                             {t("billing-functions")}
                         </div>
-                        <div className="flex flex-col divide-y">
+                        <div className="flex flex-col divide-y px-1 pb-1">
                             <CategorySettingsItem />
                             <TagSettingsItem />
                             <CurrencySettingsItem />
                         </div>
                     </div>
 
-                    <div>
-                        <div className="text-xs opacity-60 px-8">
+                    <div className="cent-card mx-3 overflow-hidden">
+                        <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
                             {t("other-settings")}
                         </div>
-                        <div className="flex flex-col divide-y">
+                        <div className="flex flex-col divide-y px-1 pb-1">
                             <LabSettingsItem />
                             <AboutSettingsItem />
                             <ThemeSettingsItem />

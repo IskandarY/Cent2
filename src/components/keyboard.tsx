@@ -296,8 +296,9 @@ export const CalculatorKeyboard = ({
                     }}
                     className={cn(
                         (row.cols ?? 1) > 1 && "col-span-2",
-                        "h-full text-lg font-semibold bg-background/10 active:bg-background/50 transition-all py-1",
-                        row.label === "c" && "bg-destructive/60",
+                        "h-full text-lg font-semibold cent-num rounded-[12px] bg-white/10 hover:bg-white/15 active:bg-white/25 text-white transition-all py-1",
+                        row.label === "c" &&
+                            "bg-[#d92d20]/80 hover:bg-[#d92d20]",
                     )}
                 >
                     {row.label === "c" ? (

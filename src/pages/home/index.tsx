@@ -109,23 +109,23 @@ export default function Page() {
         ledgerAnimationShows = true;
     }, []);
     return (
-        <div className="w-full h-full p-2 flex flex-col overflow-hidden page-show">
+        <div className="w-full h-full p-3 flex flex-col overflow-hidden page-show">
             <div className="flex flex-wrap flex-col w-full gap-2">
                 <div
                     data-today-overview
-                    className="bg-stone-800 text-background dark:bg-foreground/20 dark:text-foreground relative h-20 w-full flex justify-end rounded-lg sm:flex-1 p-4"
+                    className="relative h-20 w-full flex justify-end rounded-[14px] sm:flex-1 p-4 text-white shadow-[0_10px_28px_rgb(22_40_63/0.22)] bg-[linear-gradient(135deg,#16283f,#274a73)] dark:bg-[linear-gradient(135deg,#1b293c,#16202f)] dark:border dark:border-white/10"
                 >
-                    <span className="absolute top-2 left-4">
+                    <span className="absolute top-2.5 left-4 cent-serif font-semibold">
                         {denseDate(currentDate)}
                     </span>
                     <AnimatedNumber
                         value={currentDateAmount}
-                        className="font-bold text-4xl "
+                        className="font-bold text-4xl cent-num"
                     />
                     {currentBook && (
                         <button
                             type="button"
-                            className="absolute bottom-2 left-4 text-xs opacity-60 flex items-center gap-1 cursor-pointer"
+                            className="absolute bottom-2.5 left-4 text-xs text-white/65 flex items-center gap-1 cursor-pointer"
                             onClick={() => {
                                 showBookGuide();
                             }}
@@ -136,7 +136,7 @@ export default function Page() {
                     )}
                     <button
                         type="button"
-                        className="absolute bottom-2 right-4 text-xs opacity-80 cursor-pointer"
+                        className="absolute bottom-2.5 right-4 text-xs text-white/80 cursor-pointer cent-num"
                         onClick={() => navigate("/assets")}
                     >
                         总资产 ¥{fmtMoney(assetSummary.totalCny)}
@@ -144,7 +144,7 @@ export default function Page() {
                     </button>
                 </div>
             </div>
-            <div className="flex justify-between items-center pl-7 pr-5 py-1 h-8">
+            <div className="flex justify-between items-center pl-7 pr-5 py-1 h-8 text-muted-foreground">
                 <button
                     className="cursor-pointer flex items-center"
                     type="button"
@@ -180,7 +180,7 @@ export default function Page() {
                     </button>
                 </HintTooltip>
             </div>
-            <div className="flex-1 translate-0 pb-[10px] overflow-hidden">
+            <div className="flex-1 translate-0 pb-[10px] overflow-hidden cent-card px-1">
                 <div className="w-full h-full">
                     {bills.length > 0 ? (
                         <Ledger
