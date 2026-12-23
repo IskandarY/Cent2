@@ -8,6 +8,7 @@ import { analyzer } from "vite-bundle-analyzer";
 import { createHtmlPlugin } from "vite-plugin-html";
 import { VitePWA } from "vite-plugin-pwa";
 import svgr from "vite-plugin-svgr";
+import { appIconPlugin } from "./build/app-icon";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -16,6 +17,7 @@ export default defineConfig(({ mode }) => {
     const shouldAnalyze = process.env.ANALYZE === "true";
 
     const plugins: PluginOption[] = [
+        appIconPlugin(),
         Info(),
         createHtmlPlugin({
             inject: {
