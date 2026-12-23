@@ -224,8 +224,16 @@ export default function Page() {
     return (
         <div className="w-full h-full p-2 flex justify-center overflow-hidden page-show">
             <div className="h-full w-full px-2 max-w-[600px] flex flex-col">
-                <div className="search w-full flex justify-center pt-4">
-                    <div className="w-full h-10 shadow-md rounded-sm flex items-center px-4 focus-within:(shadow-lg)">
+                <div className="search w-full flex items-center gap-2 pt-4">
+                    <Button
+                        variant="ghost"
+                        className="shrink-0 rounded-full border bg-card px-3 h-10"
+                        onClick={() => navigate(-1)}
+                    >
+                        <i className="icon-[mdi--chevron-left] size-4"></i>
+                        返回
+                    </Button>
+                    <div className="flex-1 h-10 shadow-md rounded-sm flex items-center px-4 focus-within:(shadow-lg) bg-card">
                         <div className="flex-1">
                             <Clearable
                                 visible={Boolean(form.comment?.length)}

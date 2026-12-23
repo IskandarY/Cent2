@@ -8,6 +8,7 @@ import { BudgetEditProvider, BudgetProvider } from "@/components/budget";
 import { BudgetDetailProvider } from "@/components/budget/detail";
 import { CategoryListProvider } from "@/components/category";
 import { CurrencyListProvider } from "@/components/currency";
+import PageErrorBoundary from "@/components/error-boundary";
 import { ModalProvider } from "@/components/modal";
 import Navigation from "@/components/navigation";
 import {
@@ -42,7 +43,9 @@ export default function MainLayout() {
             <TooltipProvider>
                 <Navigation />
                 <div className="w-full h-full sm:pl-18">
-                    <Outlet />
+                    <PageErrorBoundary>
+                        <Outlet />
+                    </PageErrorBoundary>
                 </div>
                 <BillEditorProvider />
                 <BillInfoProvider />

@@ -413,13 +413,15 @@ export default function Page() {
                                 >
                                     <i className="icon-[mdi--plus] size-4"></i>
                                 </Button>
-                                <Button
-                                    variant="ghost"
-                                    onClick={toReOrder}
-                                    size="sm"
-                                >
-                                    <i className="icon-[mdi--menu] size-4"></i>
-                                </Button>
+                                {(customFilters?.length ?? 0) > 0 && (
+                                    <Button
+                                        variant="ghost"
+                                        onClick={toReOrder}
+                                        size="sm"
+                                    >
+                                        <i className="icon-[mdi--menu] size-4"></i>
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     </div>
