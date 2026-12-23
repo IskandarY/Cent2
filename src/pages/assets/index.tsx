@@ -1,3 +1,13 @@
+import {
+    ChevronRight,
+    Download,
+    Eye,
+    EyeOff,
+    Plus,
+    Trash2,
+    Upload,
+    X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/shallow";
 import {
@@ -18,8 +28,34 @@ import type { AssetData, AssetHolding } from "@/ledger/type";
 import { useCurrencyStore } from "@/store/currency";
 import { useLedgerStore } from "@/store/ledger";
 import { cn } from "@/utils";
+import "./assets.css";
 
 const FIAT_SUGGEST = ["USD", "SGD", "GBP", "HKD", "EUR", "JPY", "AUD", "CAD"];
+
+const CURRENCY_META: Record<string, { name: string; color: string }> = {
+    CNY: { name: "人民币", color: "#315b7d" },
+    USD: { name: "美元", color: "#2f7fc1" },
+    SGD: { name: "新加坡元", color: "#0e9f6e" },
+    USDT: { name: "泰达币", color: "#26a17b" },
+    GBP: { name: "英镑", color: "#7c5cbf" },
+    HKD: { name: "港币", color: "#d97706" },
+    EUR: { name: "欧元", color: "#2563eb" },
+    JPY: { name: "日元", color: "#db2777" },
+};
+
+const SOURCE_COLORS: Record<string, string> = {
+    yunshanfu: "#315b7d",
+    zhangle: "#2f7fc1",
+    hongyuan: "#d97706",
+    funde: "#0e9f6e",
+    ibkr: "#7c5cbf",
+    ctrader: "#db2777",
+    ocbc: "#0891b2",
+    okx: "#26a17b",
+    wise: "#65a30d",
+};
+
+const HIDE_AMOUNTS_KEY = "cent-assets-hide-amounts";
 
 type Draft = Partial<AssetHolding> & { name: string; source: string };
 
@@ -41,6 +77,13 @@ export default function AssetsPage() {
     const [importText, setImportText] = useState("");
     const [showImport, setShowImport] = useState(false);
     const [message, setMessage] = useState("");
+    const [hideAmounts, setHideAmounts] = useState(
+        () => localStorage.getItem(HIDE_AMOUNTS_KEY) === "1",
+    );
+    const [snapshotRange, setSnapshotRange] = useState<30 | 90 | 0>(90);
+    const [snapshotMode, setSnapshotMode] = useState<"total" | "source">(
+        "total",
+    );
     const fileRef = useRef<HTMLInputElement>(null);
     const snapshotGuard = useRef("");
 
@@ -189,6 +232,44 @@ export default function AssetsPage() {
         ]),
     ).filter((c) => c !== "CNY");
 
+    const sortedSnapshots = [...snapshots].sort((a, b) =>
+        a.date.localeCompare(b.date),
+    );
+    const previousSnapshot =
+        [...sortedSnapshots].reverse().find((s) => s.date < todayStr()) ??
+        (sortedSnapshots.length > 1
+            ? sortedSnapshots[sortedSnapshots.length - 2]
+            : undefined);
+    const snapshotChange = previousSnapshot
+        ? summary.totalCny - previousSnapshot.totalCny
+        : null;
+    const snapshotChangePct =
+        previousSnapshot && previousSnapshot.totalCny !== 0
+            ? ((snapshotChange ?? 0) / previousSnapshot.totalCny) * 100
+            : null;
+    const visibleSnapshots =
+        snapshotRange === 0
+            ? sortedSnapshots
+            : sortedSnapshots.slice(-snapshotRange);
+    const valuationDates = [
+        data.updatedAt?.slice(0, 10),
+        ...data.holdings.map((h) => h.priceAsOf),
+        ...Object.values(data.fxRates ?? {}).map((r) => r.asOf),
+    ].filter(Boolean) as string[];
+    const valuationAsOf = valuationDates.sort().at(-1);
+    const sourceGroups = [
+        ...ASSET_SOURCES,
+        ...Array.from(new Set(data.holdings.map((h) => h.source)))
+            .filter((key) => !ASSET_SOURCES.some((s) => s.key === key))
+            .map((key) => ({ key, name: sourceName(key), sub: "自定义来源" })),
+    ];
+    const money = (value: number, digits = 2) =>
+        hideAmounts ? "••••••" : fmtMoney(value, digits);
+    const signedMoney = (value: number) =>
+        hideAmounts
+            ? "••••••"
+            : `${value > 0 ? "+" : value < 0 ? "−" : ""}¥${fmtMoney(Math.abs(value))}`;
+
     const numField = (
         label: string,
         value: number | null | undefined,
@@ -199,7 +280,7 @@ export default function AssetsPage() {
             <input
                 type="number"
                 inputMode="decimal"
-                className="border rounded px-2 py-1.5 text-sm bg-background"
+                className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
                 value={value ?? ""}
                 onChange={(e) =>
                     onChange(
@@ -211,82 +292,123 @@ export default function AssetsPage() {
     );
 
     return (
-        <div className="w-full h-full overflow-y-auto page-show pb-24">
-            <div className="max-w-[640px] mx-auto p-3 flex flex-col gap-3">
-                {/* 总资产 */}
-                <div className="rounded-xl border bg-card p-4 text-card-foreground">
-                    <div className="flex items-baseline justify-between">
-                        <span className="text-lg font-semibold">总资产</span>
-                        <span className="text-xs text-muted-foreground">
-                            {todayStr()}
-                        </span>
+        <div className="asset-board-page w-full h-full overflow-y-auto page-show">
+            <div className="max-w-[680px] mx-auto px-4 pt-5 pb-32 flex flex-col gap-3.5">
+                {/* 总资产 Hero：账本式排版，不做卡片 */}
+                <header className="px-1 pt-1 pb-1">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="text-[13px] asset-board-muted">
+                            总资产
+                            <span className="mx-1.5 asset-board-faint">·</span>
+                            人民币
+                            <span className="mx-1.5 asset-board-faint">·</span>
+                            {todayStr()} 快照
+                        </div>
+                        <button
+                            type="button"
+                            aria-label={hideAmounts ? "显示金额" : "隐藏金额"}
+                            className="asset-board-chip h-8 w-8 shrink-0 rounded-full grid place-items-center cursor-pointer"
+                            onClick={() => {
+                                const next = !hideAmounts;
+                                setHideAmounts(next);
+                                localStorage.setItem(
+                                    HIDE_AMOUNTS_KEY,
+                                    next ? "1" : "0",
+                                );
+                            }}
+                        >
+                            {hideAmounts ? (
+                                <EyeOff size={16} />
+                            ) : (
+                                <Eye size={16} />
+                            )}
+                        </button>
                     </div>
-                    <div className="text-3xl font-bold mt-1">
-                        ¥{fmtMoney(summary.totalCny)}
+
+                    <div className="asset-board-num asset-board-ink mt-1 text-[42px] leading-[1.08] font-semibold whitespace-nowrap overflow-hidden text-ellipsis">
+                        <span className="text-[25px] align-[3px] mr-1">¥</span>
+                        {money(summary.totalCny)}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        {summary.byCurrency.map((c) => (
-                            <span key={c.currency}>
-                                {c.currency} {fmtMoney(c.native)}
-                                {c.currency !== "CNY" &&
-                                    (c.fxMissing
-                                        ? "（缺汇率，未折算）"
-                                        : ` ≈ ¥${fmtMoney(c.cny)}`)}
-                                {summary.totalCny > 0 &&
-                                    ` · ${((c.cny / summary.totalCny) * 100).toFixed(1)}%`}
+
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
+                        {snapshotChange !== null && previousSnapshot ? (
+                            <>
+                                <span className="asset-board-muted">
+                                    较 {previousSnapshot.date.slice(5)} 快照
+                                </span>
+                                <span
+                                    className={cn(
+                                        "asset-board-num font-medium",
+                                        snapshotChange > 0 && "asset-board-up",
+                                        snapshotChange < 0 &&
+                                            "asset-board-down",
+                                    )}
+                                >
+                                    {signedMoney(snapshotChange)}
+                                    {snapshotChangePct !== null &&
+                                        ` (${snapshotChangePct > 0 ? "+" : ""}${snapshotChangePct.toFixed(2)}%)`}
+                                </span>
+                            </>
+                        ) : (
+                            <span className="asset-board-muted">
+                                已记录第一天快照，明天开始显示变化
                             </span>
-                        ))}
-                        {summary.byCurrency.length === 0 && (
-                            <span>还没有持仓，导入资产 JSON 或手动添加</span>
                         )}
                     </div>
-                    <div className="mt-2 text-[11px] text-muted-foreground">
+
+                    <div className="mt-1.5 text-xs asset-board-faint">
+                        {valuationAsOf
+                            ? `估值与汇率更新至 ${valuationAsOf}`
+                            : "估值与汇率尚未更新"}
+                        <span className="mx-1.5">·</span>
                         {summary.reconciled
-                            ? "勾稽一致：币种小计 = 来源小计 = 总资产"
+                            ? "币种、来源与总资产勾稽一致"
                             : "勾稽不一致，请检查持仓与汇率"}
                         {summary.missingFx.length > 0 &&
-                            `；缺汇率：${summary.missingFx.join("、")}`}
+                            ` · 缺汇率：${summary.missingFx.join("、")}`}
                     </div>
-                </div>
+                </header>
 
                 {message && (
-                    <div className="text-xs border rounded-lg bg-card px-3 py-2 text-card-foreground">
+                    <div className="asset-board-card px-3.5 py-2.5 text-[13px]">
                         {message}
                     </div>
                 )}
 
                 {/* 待整理 */}
                 {pending.length > 0 && (
-                    <section className="border rounded-xl bg-card p-3 text-card-foreground">
-                        <h2 className="font-semibold">
-                            待整理（{pending.length}）
-                        </h2>
-                        <p className="text-xs opacity-60 mt-0.5">
-                            未计入收支统计，整理后去掉「待整理」标签即入账
-                        </p>
-                        <div className="divide-y mt-1">
+                    <section className="asset-board-card p-4">
+                        <div className="flex items-baseline justify-between">
+                            <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                                待整理
+                            </h2>
+                            <span className="text-xs asset-board-muted">
+                                {pending.length} 笔未计入收支统计
+                            </span>
+                        </div>
+                        <div className="mt-1 divide-y asset-board-line">
                             {pending.map((b) => (
                                 <div
                                     key={b.id}
-                                    className="py-2 flex items-center gap-2 text-sm"
+                                    className="py-2.5 flex items-center gap-2.5 text-sm"
                                 >
                                     <span
                                         className={cn(
-                                            "font-medium",
+                                            "asset-board-num w-[82px] shrink-0 font-medium",
                                             b.type === "income"
-                                                ? "text-semantic-income"
-                                                : "text-semantic-expense",
+                                                ? "asset-board-down"
+                                                : "asset-board-up",
                                         )}
                                     >
-                                        {b.type === "income" ? "+" : "-"}
-                                        {fmtMoney(amountToNumber(b.amount))}
+                                        {b.type === "income" ? "+" : "−"}
+                                        {money(amountToNumber(b.amount))}
                                     </span>
-                                    <span className="flex-1 truncate opacity-80">
+                                    <span className="flex-1 min-w-0 truncate">
                                         {b.comment || "（无备注）"}
                                     </span>
                                     <button
                                         type="button"
-                                        className="text-xs border rounded px-2 py-1 cursor-pointer"
+                                        className="asset-board-chip shrink-0 rounded-full px-2.5 py-1 text-xs cursor-pointer"
                                         onClick={() => organizeBill(b.id)}
                                     >
                                         整理完成
@@ -297,72 +419,398 @@ export default function AssetsPage() {
                     </section>
                 )}
 
-                {/* 来源占比 */}
-                <section className="border rounded-xl bg-card p-3 text-card-foreground">
-                    <h2 className="font-semibold mb-2">来源占比</h2>
-                    <div className="flex flex-col gap-1.5">
-                        {summary.bySource.map((s) => (
-                            <div
-                                key={s.source}
-                                className="flex items-center gap-2 text-sm"
-                            >
-                                <span className="w-24 shrink-0">
-                                    {sourceName(s.source)}
-                                </span>
-                                <div className="flex-1 h-2 rounded bg-foreground/10 overflow-hidden">
+                {/* 按币种 */}
+                <section className="asset-board-card p-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                            按币种
+                        </h2>
+                        <span className="text-xs asset-board-faint">
+                            原币余额 · 折人民币
+                        </span>
+                    </div>
+
+                    {summary.byCurrency.length > 0 ? (
+                        <>
+                            <div className="mt-3.5 flex h-2.5 overflow-hidden rounded-full asset-board-soft">
+                                {summary.byCurrency.map((c) => (
                                     <div
-                                        className="h-full rounded bg-chart-2"
+                                        key={c.currency}
+                                        title={`${c.currency} ${summary.totalCny > 0 ? ((c.cny / summary.totalCny) * 100).toFixed(1) : 0}%`}
                                         style={{
-                                            width: `${summary.totalCny > 0 ? Math.max(0, (s.cny / summary.totalCny) * 100) : 0}%`,
+                                            width: `${summary.totalCny > 0 ? Math.max(0, (c.cny / summary.totalCny) * 100) : 0}%`,
+                                            background:
+                                                CURRENCY_META[c.currency]
+                                                    ?.color ?? "#94a3b8",
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                            <div className="mt-2 divide-y asset-board-line">
+                                {summary.byCurrency.map((c) => {
+                                    const meta = CURRENCY_META[c.currency];
+                                    const pct =
+                                        summary.totalCny > 0
+                                            ? (c.cny / summary.totalCny) * 100
+                                            : 0;
+                                    return (
+                                        <div
+                                            key={c.currency}
+                                            className="py-2.5 flex items-center gap-2.5"
+                                        >
+                                            <span
+                                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                                style={{
+                                                    background:
+                                                        meta?.color ??
+                                                        "#94a3b8",
+                                                }}
+                                            />
+                                            <div className="w-[104px] shrink-0 min-w-0">
+                                                <div className="text-sm font-medium truncate">
+                                                    {meta?.name ?? c.currency}
+                                                    <span className="ml-1 text-[11px] asset-board-faint">
+                                                        {c.currency}
+                                                    </span>
+                                                </div>
+                                                <div className="text-[11px] asset-board-faint">
+                                                    占 {pct.toFixed(1)}%
+                                                    {c.currency !== "CNY" &&
+                                                        !c.fxMissing &&
+                                                        ` · 汇率 ${c.rateToCny}`}
+                                                </div>
+                                            </div>
+                                            <div className="flex-1 min-w-0 text-right">
+                                                <div className="asset-board-num text-sm font-medium whitespace-nowrap">
+                                                    {c.currency}{" "}
+                                                    {money(c.native)}
+                                                </div>
+                                                <div
+                                                    className={cn(
+                                                        "asset-board-num text-[11px] whitespace-nowrap",
+                                                        c.fxMissing
+                                                            ? "asset-board-up"
+                                                            : "asset-board-faint",
+                                                    )}
+                                                >
+                                                    {c.currency === "CNY"
+                                                        ? "本位币"
+                                                        : c.fxMissing
+                                                          ? "缺汇率，未折算"
+                                                          : `≈ ¥${money(c.cny)}`}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </>
+                    ) : (
+                        <p className="py-5 text-center text-sm asset-board-muted">
+                            还没有持仓，导入资产 JSON 或手动添加
+                        </p>
+                    )}
+                </section>
+
+                {/* 每日快照 / 资产变化：保留快照区 */}
+                <section className="asset-board-card p-4">
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                                每日快照
+                            </h2>
+                            <p className="mt-0.5 text-xs asset-board-faint">
+                                资产变化 · 共 {sortedSnapshots.length} 天
+                            </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1">
+                            {(
+                                [
+                                    [30, "30天"],
+                                    [90, "90天"],
+                                    [0, "全部"],
+                                ] as const
+                            ).map(([value, label]) => (
+                                <button
+                                    key={label}
+                                    type="button"
+                                    data-active={snapshotRange === value}
+                                    className="asset-board-chip rounded-full px-2.5 py-1 text-[11px] cursor-pointer"
+                                    onClick={() => setSnapshotRange(value)}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="mt-3 flex gap-1">
+                        {(
+                            [
+                                ["total", "总资产"],
+                                ["source", "分来源"],
+                            ] as const
+                        ).map(([value, label]) => (
+                            <button
+                                key={value}
+                                type="button"
+                                data-active={snapshotMode === value}
+                                className="asset-board-chip rounded-full px-3 py-1 text-xs cursor-pointer"
+                                onClick={() => setSnapshotMode(value)}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <SnapshotChart
+                        snapshots={visibleSnapshots}
+                        mode={snapshotMode}
+                        hideAmounts={hideAmounts}
+                    />
+
+                    {sortedSnapshots.length > 0 && (
+                        <div className="mt-1 grid grid-cols-3 gap-2 border-t asset-board-line pt-3 text-center">
+                            <div>
+                                <div className="text-[11px] asset-board-faint">
+                                    最新
+                                </div>
+                                <div className="asset-board-num mt-0.5 text-[13px] font-medium whitespace-nowrap">
+                                    ¥
+                                    {money(
+                                        sortedSnapshots.at(-1)?.totalCny ?? 0,
+                                        0,
+                                    )}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="text-[11px] asset-board-faint">
+                                    区间最高
+                                </div>
+                                <div className="asset-board-num mt-0.5 text-[13px] font-medium whitespace-nowrap">
+                                    ¥{money(maxSnap, 0)}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="text-[11px] asset-board-faint">
+                                    区间最低
+                                </div>
+                                <div className="asset-board-num mt-0.5 text-[13px] font-medium whitespace-nowrap">
+                                    ¥{money(minSnap, 0)}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </section>
+
+                {/* 九个来源 */}
+                <div className="px-1 pt-1 flex items-baseline justify-between">
+                    <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                        资产来源
+                    </h2>
+                    <span className="text-xs asset-board-faint">
+                        点任意持仓可编辑
+                    </span>
+                </div>
+
+                {sourceGroups.map((src) => {
+                    const rows = data.holdings.filter(
+                        (h) => h.source === src.key,
+                    );
+                    const sourceTotal =
+                        summary.bySource.find((s) => s.source === src.key)
+                            ?.cny ?? 0;
+                    const pct =
+                        summary.totalCny > 0
+                            ? (sourceTotal / summary.totalCny) * 100
+                            : 0;
+                    const color = SOURCE_COLORS[src.key] ?? "#94a3b8";
+                    const nativeByCurrency = new Map<string, number>();
+                    for (const h of rows) {
+                        if (h.counted === false) continue;
+                        nativeByCurrency.set(
+                            h.currency,
+                            (nativeByCurrency.get(h.currency) ?? 0) +
+                                holdingValueNative(h),
+                        );
+                    }
+                    return (
+                        <section
+                            key={src.key}
+                            className="asset-board-card overflow-hidden"
+                        >
+                            <div className="p-4 pb-3">
+                                <div className="flex items-start gap-2.5">
+                                    <span
+                                        className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full"
+                                        style={{ background: color }}
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="asset-board-serif asset-board-ink text-[16px] font-semibold leading-tight truncate">
+                                            {src.name}
+                                        </h3>
+                                        <p className="mt-0.5 text-[11px] asset-board-faint truncate">
+                                            {src.sub}
+                                        </p>
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <div className="asset-board-num text-[15px] font-semibold whitespace-nowrap">
+                                            ¥{money(sourceTotal)}
+                                        </div>
+                                        <div className="text-[11px] asset-board-faint">
+                                            占 {pct.toFixed(1)}%
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mt-3 h-1.5 overflow-hidden rounded-full asset-board-soft">
+                                    <div
+                                        className="h-full rounded-full"
+                                        style={{
+                                            width: `${Math.min(100, Math.max(0, pct))}%`,
+                                            background: color,
                                         }}
                                     />
                                 </div>
-                                <span className="text-xs w-32 text-right">
-                                    ¥{fmtMoney(s.cny)}
-                                    {summary.totalCny > 0 &&
-                                        ` ${((s.cny / summary.totalCny) * 100).toFixed(1)}%`}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* 快照曲线 */}
-                {snapshots.length > 0 && (
-                    <section className="border rounded-xl bg-card p-3 text-card-foreground">
-                        <h2 className="font-semibold mb-2">每日快照</h2>
-                        <div className="flex items-end gap-1 h-16">
-                            {snapshots.slice(-60).map((s) => (
-                                <div
-                                    key={s.date}
-                                    title={`${s.date} ¥${fmtMoney(s.totalCny)}`}
-                                    className="flex-1 rounded-t min-w-[3px] bg-chart-2/80"
-                                    style={{
-                                        height: `${maxSnap > minSnap ? 15 + ((s.totalCny - minSnap) / (maxSnap - minSnap)) * 85 : 60}%`,
-                                    }}
-                                />
-                            ))}
-                        </div>
-                        <div className="flex justify-between text-[11px] text-muted-foreground mt-1">
-                            <span>{snapshots[0].date}</span>
-                            <span>
-                                最新 ¥
-                                {fmtMoney(
-                                    snapshots[snapshots.length - 1].totalCny,
+                                {nativeByCurrency.size > 0 && (
+                                    <div className="mt-2 text-[11px] asset-board-faint truncate">
+                                        原币合计{" "}
+                                        {Array.from(nativeByCurrency.entries())
+                                            .map(
+                                                ([currency, value]) =>
+                                                    `${currency} ${money(value)}`,
+                                            )
+                                            .join(" · ")}
+                                    </div>
                                 )}
-                            </span>
-                            <span>{snapshots[snapshots.length - 1].date}</span>
-                        </div>
-                    </section>
-                )}
+                            </div>
 
-                {/* 汇率 */}
-                <section className="border rounded-xl bg-card p-3 text-card-foreground">
-                    <h2 className="font-semibold mb-1">汇率（折人民币）</h2>
-                    <p className="text-xs opacity-60 mb-2">
-                        1 单位外币 = ? 人民币，可手动校准；USDT 单独币种
+                            {rows.length > 0 ? (
+                                <div className="border-t asset-board-line divide-y asset-board-line">
+                                    {rows.map((h) => {
+                                        const native = holdingValueNative(h);
+                                        const rate =
+                                            h.currency === "CNY"
+                                                ? 1
+                                                : (data.fxRates?.[h.currency]
+                                                      ?.rateToCny ?? 0);
+                                        const profitNative =
+                                            h.quantity != null &&
+                                            h.costPrice != null &&
+                                            h.price != null
+                                                ? (h.price - h.costPrice) *
+                                                  h.quantity
+                                                : null;
+                                        const profitCny =
+                                            profitNative !== null && rate
+                                                ? profitNative * rate
+                                                : null;
+                                        const profitPct =
+                                            h.costPrice && h.price != null
+                                                ? ((h.price - h.costPrice) /
+                                                      h.costPrice) *
+                                                  100
+                                                : null;
+                                        const detail = [
+                                            KIND_LABELS[h.kind],
+                                            h.code,
+                                            h.channel,
+                                            h.quantity != null
+                                                ? `${fmtMoney(h.quantity, h.quantity % 1 ? 4 : 0)} 份`
+                                                : null,
+                                            h.costPrice != null
+                                                ? `成本 ${h.costPrice}`
+                                                : null,
+                                            h.price != null
+                                                ? `最新 ${h.price}${h.priceAsOf ? ` · ${h.priceAsOf.slice(5)}` : ""}`
+                                                : null,
+                                            h.availableCash != null
+                                                ? `可用 ${h.currency} ${fmtMoney(h.availableCash)}`
+                                                : null,
+                                            h.note,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" · ");
+                                        return (
+                                            <button
+                                                key={h.id}
+                                                type="button"
+                                                className="asset-board-row w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer"
+                                                onClick={() =>
+                                                    setDraft({ ...h })
+                                                }
+                                            >
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="truncate text-sm font-medium">
+                                                        {h.name}
+                                                        {h.counted ===
+                                                            false && (
+                                                            <span className="ml-1 text-[11px] font-normal asset-board-faint">
+                                                                备忘 · 不计入
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="mt-0.5 truncate text-[11px] asset-board-faint">
+                                                        {detail}
+                                                    </div>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <div className="asset-board-num text-sm font-medium whitespace-nowrap">
+                                                        {rate
+                                                            ? `¥${money(native * rate)}`
+                                                            : "缺汇率"}
+                                                    </div>
+                                                    <div className="asset-board-num text-[11px] asset-board-faint whitespace-nowrap">
+                                                        {h.currency}{" "}
+                                                        {money(native)}
+                                                    </div>
+                                                    {profitCny !== null &&
+                                                        Math.abs(profitCny) >=
+                                                            0.01 && (
+                                                            <div
+                                                                className={cn(
+                                                                    "asset-board-num text-[11px] whitespace-nowrap",
+                                                                    profitCny >
+                                                                        0
+                                                                        ? "asset-board-up"
+                                                                        : "asset-board-down",
+                                                                )}
+                                                            >
+                                                                浮盈{" "}
+                                                                {signedMoney(
+                                                                    profitCny,
+                                                                )}
+                                                                {profitPct !==
+                                                                    null &&
+                                                                    ` ${profitPct > 0 ? "+" : ""}${profitPct.toFixed(1)}%`}
+                                                            </div>
+                                                        )}
+                                                </div>
+                                                <ChevronRight
+                                                    size={15}
+                                                    className="shrink-0 asset-board-faint"
+                                                />
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="border-t asset-board-line px-4 py-3 text-[13px] asset-board-faint">
+                                    尚未录入
+                                </div>
+                            )}
+                        </section>
+                    );
+                })}
+
+                {/* 汇率校准 */}
+                <section className="asset-board-card p-4">
+                    <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                        汇率
+                    </h2>
+                    <p className="mt-0.5 text-xs asset-board-faint">
+                        1 单位外币折合人民币，可手动校准；USDT 单独计算
                     </p>
-                    <div className="flex flex-col gap-2">
+                    <div className="mt-3 flex flex-col gap-2.5">
                         {fxCurrencies.map((cur) => (
                             <FxRow
                                 key={cur}
@@ -380,63 +828,63 @@ export default function AssetsPage() {
                     </div>
                 </section>
 
-                {/* 持仓 */}
-                <section className="border rounded-xl bg-card p-3 text-card-foreground">
-                    <div className="flex items-center justify-between mb-2">
-                        <h2 className="font-semibold">
-                            持仓（{data.holdings.length}）
+                {/* 底部管理 */}
+                <section className="asset-board-card p-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                            持仓管理
                         </h2>
-                        <div className="flex gap-1.5 text-xs">
-                            <button
-                                type="button"
-                                className="border rounded px-2 py-1 cursor-pointer"
-                                onClick={() => setShowImport((v) => !v)}
-                            >
-                                导入JSON
-                            </button>
-                            <button
-                                type="button"
-                                className="border rounded px-2 py-1 cursor-pointer"
-                                onClick={doExport}
-                            >
-                                导出JSON
-                            </button>
-                            <button
-                                type="button"
-                                className="rounded bg-primary px-2 py-1 text-primary-foreground cursor-pointer"
-                                onClick={() => setDraft(emptyDraft())}
-                            >
-                                添加持仓
-                            </button>
-                        </div>
+                        <span className="text-xs asset-board-faint">
+                            共 {data.holdings.length} 条
+                        </span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                        <button
+                            type="button"
+                            className="asset-board-chip flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[13px] cursor-pointer"
+                            onClick={() => setShowImport((v) => !v)}
+                        >
+                            <Upload size={15} /> 导入
+                        </button>
+                        <button
+                            type="button"
+                            className="asset-board-chip flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[13px] cursor-pointer"
+                            onClick={doExport}
+                        >
+                            <Download size={15} /> 导出
+                        </button>
+                        <button
+                            type="button"
+                            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#16283f] px-2 py-2.5 text-[13px] text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
+                            onClick={() => setDraft(emptyDraft())}
+                        >
+                            <Plus size={15} /> 添加
+                        </button>
                     </div>
 
                     {showImport && (
-                        <div className="mb-3 flex flex-col gap-2">
-                            <p className="text-xs opacity-60">
-                                导入会替换现有持仓（汇率合并保留）。格式：
+                        <div className="mt-3 flex flex-col gap-2">
+                            <p className="text-xs asset-board-muted">
+                                导入会替换现有持仓，汇率合并保留。格式：
                                 {"{ holdings: [...], fxRates: {...} }"}
-                                ，持仓字段
-                                source/kind/code/name/quantity/manualValue/price/currency
-                                等。
                             </p>
                             <textarea
-                                className="border rounded p-2 text-xs h-24 bg-background"
+                                className="asset-board-input h-24 rounded-xl p-2.5 text-xs"
                                 placeholder="粘贴资产 JSON"
                                 value={importText}
                                 onChange={(e) => setImportText(e.target.value)}
                             />
-                            <div className="flex gap-2 text-xs">
+                            <div className="flex gap-2 text-[13px]">
                                 <button
                                     type="button"
-                                    className="rounded bg-primary px-3 py-1.5 text-primary-foreground cursor-pointer"
+                                    className="rounded-xl bg-[#16283f] px-3.5 py-2 text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
                                     onClick={() => doImport(importText)}
                                 >
                                     确认导入
                                 </button>
                                 <button
                                     type="button"
-                                    className="border rounded px-3 py-1.5 cursor-pointer"
+                                    className="asset-board-chip rounded-xl px-3.5 py-2 cursor-pointer"
                                     onClick={() => fileRef.current?.click()}
                                 >
                                     选择文件
@@ -454,284 +902,378 @@ export default function AssetsPage() {
                             </div>
                         </div>
                     )}
-
-                    {draft && (
-                        <div className="mb-3 border rounded-lg p-3 flex flex-col gap-2">
-                            <div className="grid grid-cols-2 gap-2">
-                                <label className="flex flex-col gap-1 text-xs opacity-80 col-span-2">
-                                    名称
-                                    <input
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.name}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                name: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <label className="flex flex-col gap-1 text-xs opacity-80">
-                                    来源
-                                    <select
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.source}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                source: e.target.value,
-                                            })
-                                        }
-                                    >
-                                        {ASSET_SOURCES.map((s) => (
-                                            <option key={s.key} value={s.key}>
-                                                {s.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <label className="flex flex-col gap-1 text-xs opacity-80">
-                                    类型
-                                    <select
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.kind}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                kind: e.target
-                                                    .value as AssetHolding["kind"],
-                                            })
-                                        }
-                                    >
-                                        {Object.entries(KIND_LABELS).map(
-                                            ([k, v]) => (
-                                                <option key={k} value={k}>
-                                                    {v}
-                                                </option>
-                                            ),
-                                        )}
-                                    </select>
-                                </label>
-                                <label className="flex flex-col gap-1 text-xs opacity-80">
-                                    代码
-                                    <input
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.code ?? ""}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                code: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <label className="flex flex-col gap-1 text-xs opacity-80">
-                                    币种
-                                    <input
-                                        className="border rounded px-2 py-1.5 text-sm bg-background uppercase"
-                                        value={draft.currency ?? "CNY"}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                currency: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </label>
-                                {numField(
-                                    "手动市值/余额（原币，优先）",
-                                    draft.manualValue,
-                                    (v) =>
-                                        setDraft({ ...draft, manualValue: v }),
-                                )}
-                                {numField("数量/份额", draft.quantity, (v) =>
-                                    setDraft({ ...draft, quantity: v }),
-                                )}
-                                {numField(
-                                    "价格/净值（原币）",
-                                    draft.price,
-                                    (v) => setDraft({ ...draft, price: v }),
-                                )}
-                                {numField("成本价", draft.costPrice, (v) =>
-                                    setDraft({ ...draft, costPrice: v }),
-                                )}
-                                <label className="flex flex-col gap-1 text-xs opacity-80">
-                                    价格日期
-                                    <input
-                                        type="date"
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.priceAsOf ?? ""}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                priceAsOf: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <label className="flex flex-col gap-1 text-xs opacity-80">
-                                    渠道
-                                    <input
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.channel ?? ""}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                channel: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <label className="flex flex-col gap-1 text-xs opacity-80 col-span-2">
-                                    备注
-                                    <input
-                                        className="border rounded px-2 py-1.5 text-sm bg-background"
-                                        value={draft.note ?? ""}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                note: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <label className="flex items-center gap-2 text-xs col-span-2">
-                                    <input
-                                        type="checkbox"
-                                        checked={draft.counted !== false}
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                counted: e.target.checked,
-                                            })
-                                        }
-                                    />
-                                    计入总资产（期货合约备忘等取消勾选）
-                                </label>
-                            </div>
-                            <div className="flex gap-2 text-xs">
-                                <button
-                                    type="button"
-                                    className="rounded bg-primary px-3 py-1.5 text-primary-foreground cursor-pointer"
-                                    onClick={saveHolding}
-                                >
-                                    保存
-                                </button>
-                                <button
-                                    type="button"
-                                    className="border rounded px-3 py-1.5 cursor-pointer"
-                                    onClick={() => setDraft(null)}
-                                >
-                                    取消
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    {ASSET_SOURCES.map((src) => {
-                        const rows = data.holdings.filter(
-                            (h) => h.source === src.key,
-                        );
-                        if (!rows.length) return null;
-                        return (
-                            <div key={src.key} className="mb-2">
-                                <div className="text-xs font-medium opacity-70 py-1">
-                                    {src.name}
-                                    <span className="opacity-60">
-                                        {" "}
-                                        · {src.sub}
-                                    </span>
-                                </div>
-                                <div className="divide-y">
-                                    {rows.map((h) => {
-                                        const native = holdingValueNative(h);
-                                        const rate =
-                                            h.currency === "CNY"
-                                                ? 1
-                                                : (data.fxRates?.[h.currency]
-                                                      ?.rateToCny ?? 0);
-                                        return (
-                                            <div
-                                                key={h.id}
-                                                className="py-2 flex items-center gap-2 text-sm"
-                                            >
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="truncate">
-                                                        {h.name}
-                                                        {h.code && (
-                                                            <span className="opacity-50 text-xs">
-                                                                {" "}
-                                                                {h.code}
-                                                            </span>
-                                                        )}
-                                                        {h.counted ===
-                                                            false && (
-                                                            <span className="opacity-50 text-xs">
-                                                                （备忘，不计入）
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="text-[11px] opacity-55 truncate">
-                                                        {KIND_LABELS[h.kind]}
-                                                        {h.quantity != null &&
-                                                            ` · ${h.quantity} 份`}
-                                                        {h.price != null &&
-                                                            ` · 价 ${h.price}${h.priceAsOf ? ` (${h.priceAsOf})` : ""}`}
-                                                        {h.channel &&
-                                                            ` · ${h.channel}`}
-                                                        {h.note &&
-                                                            ` · ${h.note}`}
-                                                    </div>
-                                                </div>
-                                                <div className="text-right">
-                                                    <div>
-                                                        {h.currency}{" "}
-                                                        {fmtMoney(native)}
-                                                    </div>
-                                                    {h.currency !== "CNY" && (
-                                                        <div className="text-[11px] opacity-55">
-                                                            {rate
-                                                                ? `≈ ¥${fmtMoney(native * rate)}`
-                                                                : "缺汇率"}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    className="text-xs border rounded px-1.5 py-1 cursor-pointer"
-                                                    onClick={() =>
-                                                        setDraft({ ...h })
-                                                    }
-                                                >
-                                                    编辑
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="text-xs border rounded px-1.5 py-1 text-destructive cursor-pointer"
-                                                    onClick={() =>
-                                                        deleteHolding(h.id)
-                                                    }
-                                                >
-                                                    删除
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        );
-                    })}
-                    {data.holdings.length === 0 && (
-                        <p className="text-sm opacity-60 py-4 text-center">
-                            还没有持仓。点「导入JSON」导入资产数据，或手动添加。
-                        </p>
-                    )}
                 </section>
             </div>
+
+            {/* 添加 / 编辑持仓：底部弹层 */}
+            {draft && (
+                <div className="asset-board-modal-backdrop fixed inset-0 z-50 flex items-end justify-center">
+                    <div className="asset-board-card max-h-[88dvh] w-full max-w-[680px] overflow-y-auto rounded-b-none p-4 pb-6">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 className="asset-board-serif asset-board-ink text-[18px] font-semibold">
+                                {draft.id ? "编辑持仓" : "添加持仓"}
+                            </h2>
+                            <button
+                                type="button"
+                                aria-label="关闭"
+                                className="asset-board-chip grid h-8 w-8 place-items-center rounded-full cursor-pointer"
+                                onClick={() => setDraft(null)}
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                            <label className="col-span-2 flex flex-col gap-1 text-xs asset-board-muted">
+                                名称
+                                <input
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.name}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            name: e.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                来源
+                                <select
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.source}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            source: e.target.value,
+                                        })
+                                    }
+                                >
+                                    {ASSET_SOURCES.map((s) => (
+                                        <option key={s.key} value={s.key}>
+                                            {s.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                类型
+                                <select
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.kind}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            kind: e.target
+                                                .value as AssetHolding["kind"],
+                                        })
+                                    }
+                                >
+                                    {Object.entries(KIND_LABELS).map(
+                                        ([k, v]) => (
+                                            <option key={k} value={k}>
+                                                {v}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                代码
+                                <input
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.code ?? ""}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            code: e.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                币种
+                                <input
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm uppercase"
+                                    value={draft.currency ?? "CNY"}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            currency: e.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            {numField(
+                                "手动市值/余额（原币，优先）",
+                                draft.manualValue,
+                                (v) => setDraft({ ...draft, manualValue: v }),
+                            )}
+                            {numField("数量/份额", draft.quantity, (v) =>
+                                setDraft({ ...draft, quantity: v }),
+                            )}
+                            {numField("价格/净值（原币）", draft.price, (v) =>
+                                setDraft({ ...draft, price: v }),
+                            )}
+                            {numField("成本价", draft.costPrice, (v) =>
+                                setDraft({ ...draft, costPrice: v }),
+                            )}
+                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                价格日期
+                                <input
+                                    type="date"
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.priceAsOf ?? ""}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            priceAsOf: e.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                渠道
+                                <input
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.channel ?? ""}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            channel: e.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className="col-span-2 flex flex-col gap-1 text-xs asset-board-muted">
+                                备注
+                                <input
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={draft.note ?? ""}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            note: e.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className="col-span-2 flex items-center gap-2 text-[13px]">
+                                <input
+                                    type="checkbox"
+                                    checked={draft.counted !== false}
+                                    onChange={(e) =>
+                                        setDraft({
+                                            ...draft,
+                                            counted: e.target.checked,
+                                        })
+                                    }
+                                />
+                                计入总资产（期货合约备忘等取消勾选）
+                            </label>
+                        </div>
+                        <div className="mt-4 flex items-center gap-2">
+                            <button
+                                type="button"
+                                className="rounded-xl bg-[#16283f] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
+                                onClick={saveHolding}
+                            >
+                                保存
+                            </button>
+                            <button
+                                type="button"
+                                className="asset-board-chip rounded-xl px-4 py-2.5 text-sm cursor-pointer"
+                                onClick={() => setDraft(null)}
+                            >
+                                取消
+                            </button>
+                            {draft.id && (
+                                <button
+                                    type="button"
+                                    className="ml-auto flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm asset-board-up cursor-pointer"
+                                    onClick={async () => {
+                                        await deleteHolding(draft.id as string);
+                                        setDraft(null);
+                                    }}
+                                >
+                                    <Trash2 size={15} /> 删除持仓
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
 
+function SnapshotChart({
+    snapshots,
+    mode,
+    hideAmounts,
+}: {
+    snapshots: NonNullable<AssetData["snapshots"]>;
+    mode: "total" | "source";
+    hideAmounts: boolean;
+}) {
+    if (snapshots.length === 0) {
+        return (
+            <div className="asset-board-soft mt-3 rounded-xl px-4 py-8 text-center">
+                <div className="asset-board-serif asset-board-ink text-[15px] font-semibold">
+                    还没有每日快照
+                </div>
+                <p className="mt-1 text-xs asset-board-muted">
+                    打开资产页会自动记录今天，之后这里会形成资产变化曲线
+                </p>
+            </div>
+        );
+    }
+    if (snapshots.length === 1) {
+        return (
+            <div className="asset-board-soft mt-3 rounded-xl px-4 py-7 text-center">
+                <div className="mx-auto h-2.5 w-2.5 rounded-full bg-[#16283f] dark:bg-[#e8eef7]" />
+                <div className="asset-board-num asset-board-ink mt-3 text-xl font-semibold">
+                    ¥{hideAmounts ? "••••••" : fmtMoney(snapshots[0].totalCny)}
+                </div>
+                <p className="mt-1 text-xs asset-board-muted">
+                    {snapshots[0].date} 已记录第一天快照，明天开始形成曲线
+                </p>
+            </div>
+        );
+    }
+
+    const width = 640;
+    const height = 190;
+    const padX = 8;
+    const padTop = 14;
+    const padBottom = 24;
+    const totals = snapshots.map((s) => s.totalCny);
+    const rawMin = Math.min(...totals);
+    const rawMax = Math.max(...totals);
+    const span = Math.max(rawMax - rawMin, rawMax * 0.01, 1);
+    const min = mode === "source" ? 0 : rawMin - span * 0.18;
+    const max = mode === "source" ? rawMax * 1.04 : rawMax + span * 0.18;
+    const x = (i: number) =>
+        padX + (i / Math.max(1, snapshots.length - 1)) * (width - padX * 2);
+    const y = (value: number) =>
+        padTop +
+        (1 - (value - min) / Math.max(1, max - min)) *
+            (height - padTop - padBottom);
+    const line = totals
+        .map((value, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(value)}`)
+        .join(" ");
+    const area = `${line} L${x(snapshots.length - 1)},${height - padBottom} L${x(0)},${height - padBottom} Z`;
+    const sourceKeys = ASSET_SOURCES.map((s) => s.key).filter((key) =>
+        snapshots.some((s) => (s.bySource?.[key] ?? 0) > 0),
+    );
+
+    return (
+        <div className="mt-2">
+            <svg
+                viewBox={`0 0 ${width} ${height}`}
+                className="h-[190px] w-full"
+                role="img"
+                aria-label="每日快照资产变化曲线"
+                preserveAspectRatio="none"
+            >
+                {[0.25, 0.5, 0.75].map((ratio) => {
+                    const gy = padTop + ratio * (height - padTop - padBottom);
+                    return (
+                        <line
+                            key={ratio}
+                            x1={padX}
+                            x2={width - padX}
+                            y1={gy}
+                            y2={gy}
+                            stroke="currentColor"
+                            strokeOpacity="0.08"
+                            strokeDasharray="4 5"
+                        />
+                    );
+                })}
+                {mode === "source" &&
+                    sourceKeys.map((key, sourceIndex) => {
+                        const upper = snapshots.map((s) =>
+                            sourceKeys
+                                .slice(0, sourceIndex + 1)
+                                .reduce(
+                                    (sum, k) => sum + (s.bySource?.[k] ?? 0),
+                                    0,
+                                ),
+                        );
+                        const lower = snapshots.map((s) =>
+                            sourceKeys
+                                .slice(0, sourceIndex)
+                                .reduce(
+                                    (sum, k) => sum + (s.bySource?.[k] ?? 0),
+                                    0,
+                                ),
+                        );
+                        const path = [
+                            ...upper.map(
+                                (value, i) =>
+                                    `${i === 0 ? "M" : "L"}${x(i)},${y(value)}`,
+                            ),
+                            ...lower.map(
+                                (_value, i) =>
+                                    `L${x(lower.length - 1 - i)},${y(lower[lower.length - 1 - i])}`,
+                            ),
+                            "Z",
+                        ].join(" ");
+                        return (
+                            <path
+                                key={key}
+                                d={path}
+                                fill={SOURCE_COLORS[key] ?? "#94a3b8"}
+                                fillOpacity="0.72"
+                            />
+                        );
+                    })}
+                {mode === "total" && (
+                    <>
+                        <path d={area} fill="#16283f" fillOpacity="0.10" />
+                        <path
+                            d={line}
+                            fill="none"
+                            stroke="#16283f"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="dark:stroke-[#e8eef7]"
+                        />
+                    </>
+                )}
+                <circle
+                    cx={x(snapshots.length - 1)}
+                    cy={y(totals.at(-1) ?? 0)}
+                    r="4"
+                    fill="#d92d20"
+                    stroke="white"
+                    strokeWidth="2"
+                />
+            </svg>
+            <div className="-mt-4 flex justify-between text-[11px] asset-board-faint">
+                <span>{snapshots[0].date}</span>
+                <span>{mode === "source" ? "九个来源堆叠" : "每日总资产"}</span>
+                <span>{snapshots.at(-1)?.date}</span>
+            </div>
+            {mode === "source" && (
+                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] asset-board-muted">
+                    {sourceKeys.map((key) => (
+                        <span key={key} className="flex items-center gap-1">
+                            <span
+                                className="h-2 w-2 rounded-full"
+                                style={{
+                                    background: SOURCE_COLORS[key] ?? "#94a3b8",
+                                }}
+                            />
+                            {sourceName(key)}
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
 function FxRow({
     currency,
     rate,
@@ -751,12 +1293,12 @@ function FxRow({
     }, [rate]);
     return (
         <div className="flex items-center gap-2 text-sm">
-            <span className="w-14 font-medium">{currency}</span>
+            <span className="w-12 shrink-0 font-medium">{currency}</span>
             <input
                 type="number"
                 inputMode="decimal"
                 step="any"
-                className="border rounded px-2 py-1 w-32 bg-background"
+                className="asset-board-input asset-board-num rounded-lg px-2.5 py-2 w-24 shrink-0"
                 placeholder="未设置"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
@@ -765,13 +1307,13 @@ function FxRow({
                     if (n > 0 && n !== rate) onSave(n);
                 }}
             />
-            <span className="text-xs opacity-55">
-                {asOf ? `更新于 ${asOf}` : "尚未设置"}
+            <span className="flex-1 whitespace-nowrap text-[11px] asset-board-faint">
+                {asOf ? `${asOf.slice(5)} 更新` : "尚未设置"}
             </span>
             {onSuggest && (
                 <button
                     type="button"
-                    className="text-xs border rounded px-2 py-1 cursor-pointer"
+                    className="asset-board-chip shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs cursor-pointer"
                     onClick={onSuggest}
                 >
                     填参考汇率
