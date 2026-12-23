@@ -1,4 +1,9 @@
 import dayjs from "dayjs";
+import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
+
+// 本模块用到 isSameOrAfter，自行注册插件，不依赖其它模块先加载
+dayjs.extend(isSameOrAfter);
+
 import { fetchCurrency as fetchKurrency } from "./kurrency";
 
 interface Response {

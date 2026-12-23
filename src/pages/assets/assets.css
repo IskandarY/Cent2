@@ -1,4 +1,6 @@
-.asset-board-page {
+/* 变量同时挂在弹窗遮罩上：弹窗经 Portal 挂到 body，不在页面容器内 */
+.asset-board-page,
+.asset-board-modal-backdrop {
 	--ab-bg: #eef1f5;
 	--ab-card: #ffffff;
 	--ab-ink: #16283f;
@@ -10,13 +12,17 @@
 	--ab-red: #d92d20;
 	--ab-green: #0e9f6e;
 	--ab-shadow: 0 8px 24px rgb(22 40 63 / 0.055);
+}
+
+.asset-board-page {
 	background:
 		radial-gradient(circle at 88% -8%, rgb(22 40 63 / 0.1), transparent 34%),
 		var(--ab-bg);
 	color: var(--ab-text);
 }
 
-.dark .asset-board-page {
+.dark .asset-board-page,
+.dark .asset-board-modal-backdrop {
 	--ab-bg: #0d141f;
 	--ab-card: #16202f;
 	--ab-ink: #e8eef7;
@@ -26,6 +32,9 @@
 	--ab-line: rgb(255 255 255 / 0.09);
 	--ab-soft: #1b293c;
 	--ab-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+}
+
+.dark .asset-board-page {
 	background:
 		radial-gradient(circle at 88% -8%, rgb(96 140 190 / 0.18), transparent 34%),
 		var(--ab-bg);
@@ -112,6 +121,7 @@
 }
 
 .asset-board-modal-backdrop {
+	color: var(--ab-text);
 	background: rgb(10 20 34 / 0.46);
 	backdrop-filter: blur(5px);
 }

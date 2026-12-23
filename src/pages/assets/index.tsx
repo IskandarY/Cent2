@@ -16,7 +16,9 @@ import {
     useRef,
     useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useShallow } from "zustand/shallow";
+import { fetchCurrency } from "@/api/currency";
 import {
     currencyColor,
     currencyName,
@@ -42,7 +44,24 @@ import { useLedgerStore } from "@/store/ledger";
 import { cn } from "@/utils";
 import "./assets.css";
 
-const FIAT_SUGGEST = ["USD", "SGD", "GBP", "HKD", "EUR", "JPY", "AUD", "CAD"];
+const FIAT_SUGGEST = [
+    "USD",
+    "SGD",
+    "GBP",
+    "HKD",
+    "EUR",
+    "JPY",
+    "AUD",
+    "CAD",
+    "CHF",
+    "NZD",
+    "THB",
+    "KRW",
+    "MYR",
+    "IDR",
+    "PHP",
+    "INR",
+];
 /** 币种输入建议；也可自由输入任意币种代码 */
 const CURRENCY_SUGGEST = [
     "CNY",
@@ -86,6 +105,8 @@ export default function AssetsPage() {
     const [importText, setImportText] = useState("");
     const [showImport, setShowImport] = useState(false);
     const [message, setMessage] = useState("");
+    const [fxRefreshing, setFxRefreshing] = useState(false);
+    const [fxMessage, setFxMessage] = useState("");
     const [hideAmounts, setHideAmounts] = useState(
         () => localStorage.getItem(HIDE_AMOUNTS_KEY) === "1",
     );
@@ -212,6 +233,63 @@ export default function AssetsPage() {
             .getState()
             .convert(1, currency, "CNY");
         if (predict > 0 && predict !== 1) setFx(currency, predict);
+    };
+
+    /**
+     * 刷新汇率：复用设置页同一数据源（kurrency 汇率表），
+     * 把持仓实际涉及的外币写入资产 fxRates；数据源不支持的币种
+     * （USDT/BTC 等）保留手动值并提示，失败不覆盖旧汇率。
+     */
+    const refreshFx = async () => {
+        const targets = summary.byCurrency
+            .map((c) => c.currency)
+            .filter((c) => c !== "CNY");
+        if (!targets.length || fxRefreshing) return;
+        setFxRefreshing(true);
+        setFxMessage("");
+        try {
+            // rates[X] 表示 1 CNY = rates[X] 单位 X，折人民币取倒数
+            const rates = await fetchCurrency("CNY");
+            // 同步刷新设置页的汇率缓存，保持两处一致（失败不影响资产）
+            useCurrencyStore
+                .getState()
+                .refresh()
+                .catch(() => {});
+            const nextFx = { ...(data.fxRates ?? {}) };
+            const updated: string[] = [];
+            const missing: string[] = [];
+            for (const cur of targets) {
+                const r = rates[cur];
+                if (r && r > 0) {
+                    nextFx[cur] = {
+                        rateToCny: Number((1 / r).toPrecision(6)),
+                        asOf: todayStr(),
+                    };
+                    updated.push(cur);
+                } else {
+                    missing.push(cur);
+                }
+            }
+            if (updated.length) {
+                await saveData(withTodaySnapshot({ ...data, fxRates: nextFx }));
+            }
+            setFxMessage(
+                [
+                    updated.length
+                        ? `已刷新 ${updated.join("、")} 汇率`
+                        : "没有可刷新的币种",
+                    missing.length
+                        ? `${missing.join("、")} 数据源不支持，保留手动汇率`
+                        : "",
+                ]
+                    .filter(Boolean)
+                    .join("；"),
+            );
+        } catch (e) {
+            setFxMessage(`汇率刷新失败：${(e as Error).message}，旧汇率保留`);
+        } finally {
+            setFxRefreshing(false);
+        }
     };
 
     const organizeBill = async (billId: string) => {
@@ -814,12 +892,31 @@ export default function AssetsPage() {
 
                 {/* 汇率校准 */}
                 <section className="asset-board-card p-4">
-                    <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
-                        汇率
-                    </h2>
-                    <p className="mt-0.5 text-xs asset-board-faint">
-                        1 单位外币折合人民币，可手动校准；USDT 单独计算
-                    </p>
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                                汇率
+                            </h2>
+                            <p className="mt-0.5 text-xs asset-board-faint">
+                                1 单位外币折合人民币，可刷新或手动校准
+                            </p>
+                        </div>
+                        {fxCurrencies.length > 0 && (
+                            <button
+                                type="button"
+                                disabled={fxRefreshing}
+                                className="asset-board-chip shrink-0 rounded-full px-3 py-1.5 text-xs cursor-pointer disabled:opacity-50"
+                                onClick={refreshFx}
+                            >
+                                {fxRefreshing ? "刷新中…" : "刷新汇率"}
+                            </button>
+                        )}
+                    </div>
+                    {fxMessage && (
+                        <p className="mt-2 text-xs asset-board-muted">
+                            {fxMessage}
+                        </p>
+                    )}
                     <div className="mt-3 flex flex-col gap-2.5">
                         {fxCurrencies.map((cur) => (
                             <FxRow
@@ -919,215 +1016,230 @@ export default function AssetsPage() {
                 </section>
             </div>
 
-            {/* 添加 / 编辑持仓：底部弹层 */}
-            {draft && (
-                <div className="asset-board-modal-backdrop fixed inset-0 z-50 flex items-end justify-center">
-                    <div className="asset-board-card max-h-[88dvh] w-full max-w-[680px] overflow-y-auto rounded-b-none p-4 pb-6">
-                        <div className="mb-3 flex items-center justify-between">
-                            <h2 className="asset-board-serif asset-board-ink text-[18px] font-semibold">
-                                {draft.id ? "编辑持仓" : "添加持仓"}
-                            </h2>
-                            <button
-                                type="button"
-                                aria-label="关闭"
-                                className="asset-board-chip grid h-8 w-8 place-items-center rounded-full cursor-pointer"
-                                onClick={() => setDraft(null)}
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <label className="col-span-2 flex flex-col gap-1 text-xs asset-board-muted">
-                                名称
-                                <input
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.name}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            name: e.target.value,
-                                        })
-                                    }
-                                />
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                来源（平台名，可输入新的）
-                                <input
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    list={sourceListId}
-                                    placeholder="如 招商银行 / 支付宝"
-                                    value={sourceName(draft.source)}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            // 原样存草稿，保存时再归一存量 key
-                                            source: e.target.value,
-                                        })
-                                    }
-                                />
-                                <datalist id={sourceListId}>
-                                    {existingSourceNames.map((name) => (
-                                        <option key={name} value={name} />
-                                    ))}
-                                </datalist>
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                类型
-                                <select
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.kind}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            kind: e.target
-                                                .value as AssetHolding["kind"],
-                                        })
-                                    }
-                                >
-                                    {Object.entries(KIND_LABELS).map(
-                                        ([k, v]) => (
-                                            <option key={k} value={k}>
-                                                {v}
-                                            </option>
-                                        ),
-                                    )}
-                                </select>
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                代码
-                                <input
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.code ?? ""}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            code: e.target.value,
-                                        })
-                                    }
-                                />
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                币种（可输入任意代码）
-                                <input
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm uppercase"
-                                    list={currencyListId}
-                                    placeholder="如 CNY / USD / THB"
-                                    value={draft.currency ?? "CNY"}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            currency:
-                                                e.target.value.toUpperCase(),
-                                        })
-                                    }
-                                />
-                                <datalist id={currencyListId}>
-                                    {CURRENCY_SUGGEST.map((code) => (
-                                        <option key={code} value={code}>
-                                            {currencyName(code)}
-                                        </option>
-                                    ))}
-                                </datalist>
-                            </label>
-                            {numField(
-                                "手动市值/余额（原币，优先）",
-                                draft.manualValue,
-                                (v) => setDraft({ ...draft, manualValue: v }),
-                            )}
-                            {numField("数量/份额", draft.quantity, (v) =>
-                                setDraft({ ...draft, quantity: v }),
-                            )}
-                            {numField("价格/净值（原币）", draft.price, (v) =>
-                                setDraft({ ...draft, price: v }),
-                            )}
-                            {numField("成本价", draft.costPrice, (v) =>
-                                setDraft({ ...draft, costPrice: v }),
-                            )}
-                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                价格日期
-                                <input
-                                    type="date"
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.priceAsOf ?? ""}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            priceAsOf: e.target.value,
-                                        })
-                                    }
-                                />
-                            </label>
-                            <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                渠道
-                                <input
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.channel ?? ""}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            channel: e.target.value,
-                                        })
-                                    }
-                                />
-                            </label>
-                            <label className="col-span-2 flex flex-col gap-1 text-xs asset-board-muted">
-                                备注
-                                <input
-                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.note ?? ""}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            note: e.target.value,
-                                        })
-                                    }
-                                />
-                            </label>
-                            <label className="col-span-2 flex items-center gap-2 text-[13px]">
-                                <input
-                                    type="checkbox"
-                                    checked={draft.counted !== false}
-                                    onChange={(e) =>
-                                        setDraft({
-                                            ...draft,
-                                            counted: e.target.checked,
-                                        })
-                                    }
-                                />
-                                计入总资产（期货合约备忘等取消勾选）
-                            </label>
-                        </div>
-                        <div className="mt-4 flex items-center gap-2">
-                            <button
-                                type="button"
-                                className="rounded-xl bg-[#16283f] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
-                                onClick={saveHolding}
-                            >
-                                保存
-                            </button>
-                            <button
-                                type="button"
-                                className="asset-board-chip rounded-xl px-4 py-2.5 text-sm cursor-pointer"
-                                onClick={() => setDraft(null)}
-                            >
-                                取消
-                            </button>
-                            {draft.id && (
+            {/* 添加 / 编辑持仓：底部抽屉。
+                用 Portal 挂到 body：页面根节点的入场动画 scale 会让
+                fixed 相对整页定位，滚到底部点添加时弹窗会跑到页面顶部 */}
+            {draft &&
+                createPortal(
+                    <div className="asset-board-modal-backdrop fixed inset-0 z-50 flex items-end justify-center">
+                        <div
+                            className="asset-board-card max-h-[88dvh] w-full max-w-[680px] overflow-y-auto overscroll-contain rounded-b-none p-4"
+                            style={{
+                                paddingBottom:
+                                    "calc(1.5rem + env(safe-area-inset-bottom))",
+                            }}
+                        >
+                            <div className="mb-3 flex items-center justify-between">
+                                <h2 className="asset-board-serif asset-board-ink text-[18px] font-semibold">
+                                    {draft.id ? "编辑持仓" : "添加持仓"}
+                                </h2>
                                 <button
                                     type="button"
-                                    className="ml-auto flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm asset-board-up cursor-pointer"
-                                    onClick={async () => {
-                                        await deleteHolding(draft.id as string);
-                                        setDraft(null);
-                                    }}
+                                    aria-label="关闭"
+                                    className="asset-board-chip grid h-8 w-8 place-items-center rounded-full cursor-pointer"
+                                    onClick={() => setDraft(null)}
                                 >
-                                    <Trash2 size={15} /> 删除持仓
+                                    <X size={16} />
                                 </button>
-                            )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <label className="col-span-2 flex flex-col gap-1 text-xs asset-board-muted">
+                                    名称
+                                    <input
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        value={draft.name}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                name: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                    来源（平台名，可输入新的）
+                                    <input
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        list={sourceListId}
+                                        placeholder="如 招商银行 / 支付宝"
+                                        value={sourceName(draft.source)}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                // 原样存草稿，保存时再归一存量 key
+                                                source: e.target.value,
+                                            })
+                                        }
+                                    />
+                                    <datalist id={sourceListId}>
+                                        {existingSourceNames.map((name) => (
+                                            <option key={name} value={name} />
+                                        ))}
+                                    </datalist>
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                    类型
+                                    <select
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        value={draft.kind}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                kind: e.target
+                                                    .value as AssetHolding["kind"],
+                                            })
+                                        }
+                                    >
+                                        {Object.entries(KIND_LABELS).map(
+                                            ([k, v]) => (
+                                                <option key={k} value={k}>
+                                                    {v}
+                                                </option>
+                                            ),
+                                        )}
+                                    </select>
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                    代码
+                                    <input
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        value={draft.code ?? ""}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                code: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                    币种（可输入任意代码）
+                                    <input
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm uppercase"
+                                        list={currencyListId}
+                                        placeholder="如 CNY / USD / THB"
+                                        value={draft.currency ?? "CNY"}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                currency:
+                                                    e.target.value.toUpperCase(),
+                                            })
+                                        }
+                                    />
+                                    <datalist id={currencyListId}>
+                                        {CURRENCY_SUGGEST.map((code) => (
+                                            <option key={code} value={code}>
+                                                {currencyName(code)}
+                                            </option>
+                                        ))}
+                                    </datalist>
+                                </label>
+                                {numField(
+                                    "手动市值/余额（原币，优先）",
+                                    draft.manualValue,
+                                    (v) =>
+                                        setDraft({ ...draft, manualValue: v }),
+                                )}
+                                {numField("数量/份额", draft.quantity, (v) =>
+                                    setDraft({ ...draft, quantity: v }),
+                                )}
+                                {numField(
+                                    "价格/净值（原币）",
+                                    draft.price,
+                                    (v) => setDraft({ ...draft, price: v }),
+                                )}
+                                {numField("成本价", draft.costPrice, (v) =>
+                                    setDraft({ ...draft, costPrice: v }),
+                                )}
+                                <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                    价格日期
+                                    <input
+                                        type="date"
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        value={draft.priceAsOf ?? ""}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                priceAsOf: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs asset-board-muted">
+                                    渠道
+                                    <input
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        value={draft.channel ?? ""}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                channel: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </label>
+                                <label className="col-span-2 flex flex-col gap-1 text-xs asset-board-muted">
+                                    备注
+                                    <input
+                                        className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                        value={draft.note ?? ""}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                note: e.target.value,
+                                            })
+                                        }
+                                    />
+                                </label>
+                                <label className="col-span-2 flex items-center gap-2 text-[13px]">
+                                    <input
+                                        type="checkbox"
+                                        checked={draft.counted !== false}
+                                        onChange={(e) =>
+                                            setDraft({
+                                                ...draft,
+                                                counted: e.target.checked,
+                                            })
+                                        }
+                                    />
+                                    计入总资产（期货合约备忘等取消勾选）
+                                </label>
+                            </div>
+                            <div className="mt-4 flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    className="rounded-xl bg-[#16283f] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
+                                    onClick={saveHolding}
+                                >
+                                    保存
+                                </button>
+                                <button
+                                    type="button"
+                                    className="asset-board-chip rounded-xl px-4 py-2.5 text-sm cursor-pointer"
+                                    onClick={() => setDraft(null)}
+                                >
+                                    取消
+                                </button>
+                                {draft.id && (
+                                    <button
+                                        type="button"
+                                        className="ml-auto flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm asset-board-up cursor-pointer"
+                                        onClick={async () => {
+                                            await deleteHolding(
+                                                draft.id as string,
+                                            );
+                                            setDraft(null);
+                                        }}
+                                    >
+                                        <Trash2 size={15} /> 删除持仓
+                                    </button>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                    </div>,
+                    document.body,
+                )}
         </div>
     );
 }
@@ -1407,7 +1519,7 @@ function FxRow({
                 type="number"
                 inputMode="decimal"
                 step="any"
-                className="asset-board-input asset-board-num rounded-lg px-2.5 py-2 w-24 shrink-0"
+                className="asset-board-input asset-board-num rounded-lg px-2.5 py-2 w-28 shrink-0"
                 placeholder="未设置"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
