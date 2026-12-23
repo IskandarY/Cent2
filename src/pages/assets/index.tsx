@@ -8,17 +8,29 @@ import {
     Upload,
     X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import { useShallow } from "zustand/shallow";
 import {
-    ASSET_SOURCES,
+    currencyColor,
+    currencyName,
     fmtMoney,
     holdingValueNative,
     isPendingBill,
     KIND_LABELS,
     PENDING_TAG_ID,
     parseAssetImport,
+    resolveSourceKey,
+    sortSourceKeys,
+    sourceColor,
     sourceName,
+    sourceSub,
     summarizeAssets,
     todayStr,
     withTodaySnapshot,
@@ -31,37 +43,34 @@ import { cn } from "@/utils";
 import "./assets.css";
 
 const FIAT_SUGGEST = ["USD", "SGD", "GBP", "HKD", "EUR", "JPY", "AUD", "CAD"];
-
-const CURRENCY_META: Record<string, { name: string; color: string }> = {
-    CNY: { name: "人民币", color: "#315b7d" },
-    USD: { name: "美元", color: "#2f7fc1" },
-    SGD: { name: "新加坡元", color: "#0e9f6e" },
-    USDT: { name: "泰达币", color: "#26a17b" },
-    GBP: { name: "英镑", color: "#7c5cbf" },
-    HKD: { name: "港币", color: "#d97706" },
-    EUR: { name: "欧元", color: "#2563eb" },
-    JPY: { name: "日元", color: "#db2777" },
-};
-
-const SOURCE_COLORS: Record<string, string> = {
-    yunshanfu: "#315b7d",
-    zhangle: "#2f7fc1",
-    hongyuan: "#d97706",
-    funde: "#0e9f6e",
-    ibkr: "#7c5cbf",
-    ctrader: "#db2777",
-    ocbc: "#0891b2",
-    okx: "#26a17b",
-    wise: "#65a30d",
-};
+/** 币种输入建议；也可自由输入任意币种代码 */
+const CURRENCY_SUGGEST = [
+    "CNY",
+    "USD",
+    "HKD",
+    "EUR",
+    "JPY",
+    "GBP",
+    "SGD",
+    "AUD",
+    "CAD",
+    "CHF",
+    "NZD",
+    "THB",
+    "KRW",
+    "TWD",
+    "USDT",
+    "BTC",
+    "ETH",
+];
 
 const HIDE_AMOUNTS_KEY = "cent-assets-hide-amounts";
 
 type Draft = Partial<AssetHolding> & { name: string; source: string };
 
-const emptyDraft = (): Draft => ({
+const emptyDraft = (source = ""): Draft => ({
     name: "",
-    source: "yunshanfu",
+    source,
     kind: "cash",
     currency: "CNY",
     counted: true,
@@ -85,6 +94,8 @@ export default function AssetsPage() {
         "total",
     );
     const fileRef = useRef<HTMLInputElement>(null);
+    const sourceListId = useId();
+    const currencyListId = useId();
     const snapshotGuard = useRef("");
 
     const saveData = useCallback(async (next: AssetData) => {
@@ -109,10 +120,10 @@ export default function AssetsPage() {
     }, [data, summary.totalCny, saveData]);
 
     const saveHolding = async () => {
-        if (!draft?.name.trim()) return;
+        if (!draft?.name.trim() || !draft.source.trim()) return;
         const holding: AssetHolding = {
             id: draft.id ?? `h-${Date.now()}`,
-            source: draft.source,
+            source: resolveSourceKey(draft.source),
             kind: draft.kind ?? "cash",
             code: draft.code || undefined,
             name: draft.name.trim(),
@@ -222,15 +233,10 @@ export default function AssetsPage() {
     const snapshots = data.snapshots ?? [];
     const maxSnap = Math.max(...snapshots.map((s) => s.totalCny), 1);
     const minSnap = Math.min(...snapshots.map((s) => s.totalCny), maxSnap);
-    const fxCurrencies = Array.from(
-        new Set([
-            ...summary.byCurrency.map((c) => c.currency),
-            "USD",
-            "SGD",
-            "GBP",
-            "USDT",
-        ]),
-    ).filter((c) => c !== "CNY");
+    // 汇率区只显示实际持仓涉及的外币
+    const fxCurrencies = summary.byCurrency
+        .map((c) => c.currency)
+        .filter((c) => c !== "CNY");
 
     const sortedSnapshots = [...snapshots].sort((a, b) =>
         a.date.localeCompare(b.date),
@@ -257,12 +263,17 @@ export default function AssetsPage() {
         ...Object.values(data.fxRates ?? {}).map((r) => r.asOf),
     ].filter(Boolean) as string[];
     const valuationAsOf = valuationDates.sort().at(-1);
-    const sourceGroups = [
-        ...ASSET_SOURCES,
-        ...Array.from(new Set(data.holdings.map((h) => h.source)))
-            .filter((key) => !ASSET_SOURCES.some((s) => s.key === key))
-            .map((key) => ({ key, name: sourceName(key), sub: "自定义来源" })),
-    ];
+    // 来源只来自实际持仓：有持仓才有卡片，无预置空卡
+    const sourceGroups = sortSourceKeys(data.holdings.map((h) => h.source)).map(
+        (key) => ({
+            key,
+            name: sourceName(key),
+            sub:
+                sourceSub(key) ??
+                `${data.holdings.filter((h) => h.source === key).length} 条持仓`,
+        }),
+    );
+    const existingSourceNames = sourceGroups.map((s) => s.name);
     const money = (value: number, digits = 2) =>
         hideAmounts ? "••••••" : fmtMoney(value, digits);
     const signedMoney = (value: number) =>
@@ -439,16 +450,15 @@ export default function AssetsPage() {
                                         title={`${c.currency} ${summary.totalCny > 0 ? ((c.cny / summary.totalCny) * 100).toFixed(1) : 0}%`}
                                         style={{
                                             width: `${summary.totalCny > 0 ? Math.max(0, (c.cny / summary.totalCny) * 100) : 0}%`,
-                                            background:
-                                                CURRENCY_META[c.currency]
-                                                    ?.color ?? "#94a3b8",
+                                            background: currencyColor(
+                                                c.currency,
+                                            ),
                                         }}
                                     />
                                 ))}
                             </div>
                             <div className="mt-2 divide-y asset-board-line">
                                 {summary.byCurrency.map((c) => {
-                                    const meta = CURRENCY_META[c.currency];
                                     const pct =
                                         summary.totalCny > 0
                                             ? (c.cny / summary.totalCny) * 100
@@ -461,14 +471,14 @@ export default function AssetsPage() {
                                             <span
                                                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                                                 style={{
-                                                    background:
-                                                        meta?.color ??
-                                                        "#94a3b8",
+                                                    background: currencyColor(
+                                                        c.currency,
+                                                    ),
                                                 }}
                                             />
                                             <div className="w-[104px] shrink-0 min-w-0">
                                                 <div className="text-sm font-medium truncate">
-                                                    {meta?.name ?? c.currency}
+                                                    {currencyName(c.currency)}
                                                     <span className="ml-1 text-[11px] asset-board-faint">
                                                         {c.currency}
                                                     </span>
@@ -603,7 +613,7 @@ export default function AssetsPage() {
                     )}
                 </section>
 
-                {/* 九个来源 */}
+                {/* 资产来源：只显示有持仓的来源 */}
                 <div className="px-1 pt-1 flex items-baseline justify-between">
                     <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
                         资产来源
@@ -624,7 +634,7 @@ export default function AssetsPage() {
                         summary.totalCny > 0
                             ? (sourceTotal / summary.totalCny) * 100
                             : 0;
-                    const color = SOURCE_COLORS[src.key] ?? "#94a3b8";
+                    const color = sourceColor(src.key);
                     const nativeByCurrency = new Map<string, number>();
                     for (const h of rows) {
                         if (h.counted === false) continue;
@@ -856,7 +866,9 @@ export default function AssetsPage() {
                         <button
                             type="button"
                             className="flex items-center justify-center gap-1.5 rounded-xl bg-[#16283f] px-2 py-2.5 text-[13px] text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
-                            onClick={() => setDraft(emptyDraft())}
+                            onClick={() =>
+                                setDraft(emptyDraft(sourceGroups[0]?.key ?? ""))
+                            }
                         >
                             <Plus size={15} /> 添加
                         </button>
@@ -867,6 +879,8 @@ export default function AssetsPage() {
                             <p className="text-xs asset-board-muted">
                                 导入会替换现有持仓，汇率合并保留。格式：
                                 {"{ holdings: [...], fxRates: {...} }"}
+                                ，每条持仓的 source
+                                填平台名即可，如招商银行、支付宝。
                             </p>
                             <textarea
                                 className="asset-board-input h-24 rounded-xl p-2.5 text-xs"
@@ -937,23 +951,25 @@ export default function AssetsPage() {
                                 />
                             </label>
                             <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                来源
-                                <select
+                                来源（平台名，可输入新的）
+                                <input
                                     className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
-                                    value={draft.source}
+                                    list={sourceListId}
+                                    placeholder="如 招商银行 / 支付宝"
+                                    value={sourceName(draft.source)}
                                     onChange={(e) =>
                                         setDraft({
                                             ...draft,
+                                            // 原样存草稿，保存时再归一存量 key
                                             source: e.target.value,
                                         })
                                     }
-                                >
-                                    {ASSET_SOURCES.map((s) => (
-                                        <option key={s.key} value={s.key}>
-                                            {s.name}
-                                        </option>
+                                />
+                                <datalist id={sourceListId}>
+                                    {existingSourceNames.map((name) => (
+                                        <option key={name} value={name} />
                                     ))}
-                                </select>
+                                </datalist>
                             </label>
                             <label className="flex flex-col gap-1 text-xs asset-board-muted">
                                 类型
@@ -991,17 +1007,27 @@ export default function AssetsPage() {
                                 />
                             </label>
                             <label className="flex flex-col gap-1 text-xs asset-board-muted">
-                                币种
+                                币种（可输入任意代码）
                                 <input
                                     className="asset-board-input rounded-lg px-2.5 py-2 text-sm uppercase"
+                                    list={currencyListId}
+                                    placeholder="如 CNY / USD / THB"
                                     value={draft.currency ?? "CNY"}
                                     onChange={(e) =>
                                         setDraft({
                                             ...draft,
-                                            currency: e.target.value,
+                                            currency:
+                                                e.target.value.toUpperCase(),
                                         })
                                     }
                                 />
+                                <datalist id={currencyListId}>
+                                    {CURRENCY_SUGGEST.map((code) => (
+                                        <option key={code} value={code}>
+                                            {currencyName(code)}
+                                        </option>
+                                    ))}
+                                </datalist>
                             </label>
                             {numField(
                                 "手动市值/余额（原币，优先）",
@@ -1155,8 +1181,7 @@ function SnapshotChart({
                                         title={`${sourceName(key)} ${((value / sum) * 100).toFixed(1)}%`}
                                         style={{
                                             width: `${(value / sum) * 100}%`,
-                                            background:
-                                                SOURCE_COLORS[key] ?? "#94a3b8",
+                                            background: sourceColor(key),
                                         }}
                                     />
                                 ))}
@@ -1170,9 +1195,7 @@ function SnapshotChart({
                                         <span
                                             className="h-2 w-2 shrink-0 rounded-full"
                                             style={{
-                                                background:
-                                                    SOURCE_COLORS[key] ??
-                                                    "#94a3b8",
+                                                background: sourceColor(key),
                                             }}
                                         />
                                         <span className="truncate">
@@ -1234,12 +1257,10 @@ function SnapshotChart({
         .map((value, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(value)}`)
         .join(" ");
     const area = `${line} L${x(snapshots.length - 1)},${height - padBottom} L${x(0)},${height - padBottom} Z`;
-    const sourceKeys = [
-        ...ASSET_SOURCES.map((s) => s.key),
-        ...Array.from(
-            new Set(snapshots.flatMap((s) => Object.keys(s.bySource ?? {}))),
-        ).filter((key) => !ASSET_SOURCES.some((s) => s.key === key)),
-    ].filter((key) => snapshots.some((s) => (s.bySource?.[key] ?? 0) > 0));
+    // 只画快照里实际出现且金额大于 0 的来源，历史零值不产生空图例
+    const sourceKeys = sortSourceKeys(
+        snapshots.flatMap((s) => Object.keys(s.bySource ?? {})),
+    ).filter((key) => snapshots.some((s) => (s.bySource?.[key] ?? 0) > 0));
 
     if (mode === "source" && sourceKeys.length === 0) {
         return (
@@ -1311,7 +1332,7 @@ function SnapshotChart({
                             <path
                                 key={key}
                                 d={path}
-                                fill={SOURCE_COLORS[key] ?? "#94a3b8"}
+                                fill={sourceColor(key)}
                                 fillOpacity="0.72"
                             />
                         );
@@ -1341,7 +1362,7 @@ function SnapshotChart({
             </svg>
             <div className="-mt-4 flex justify-between text-[11px] asset-board-faint">
                 <span>{snapshots[0].date}</span>
-                <span>{mode === "source" ? "九个来源堆叠" : "每日总资产"}</span>
+                <span>{mode === "source" ? "分来源堆叠" : "每日总资产"}</span>
                 <span>{snapshots.at(-1)?.date}</span>
             </div>
             {mode === "source" && (
@@ -1351,7 +1372,7 @@ function SnapshotChart({
                             <span
                                 className="h-2 w-2 rounded-full"
                                 style={{
-                                    background: SOURCE_COLORS[key] ?? "#94a3b8",
+                                    background: sourceColor(key),
                                 }}
                             />
                             {sourceName(key)}
