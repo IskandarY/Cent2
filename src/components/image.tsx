@@ -16,9 +16,10 @@ import { GetOnlineAssetsCacheKey } from "@/utils/constant";
 function Delayed({ children }: { children: ReactNode }) {
     const [visible, setVisible] = useState(false);
     useLayoutEffect(() => {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
             setVisible(true);
         }, 200);
+        return () => clearTimeout(timer);
     }, []);
     if (!visible) {
         return null;
@@ -49,6 +50,14 @@ export function SmartImageCore({
         if (!book) {
             return;
         }
+        let disposed = false;
+        const release = () => {
+            disposed = true;
+            if (objectUrlRef.current) {
+                URL.revokeObjectURL(objectUrlRef.current);
+                objectUrlRef.current = null;
+            }
+        };
         if (!(source instanceof File)) {
             // 普通字符串 url
             if (StorageAPI.getOnlineAsset) {
@@ -57,6 +66,7 @@ export function SmartImageCore({
                     book,
                 )
                     .then((file) => {
+                        if (disposed) return;
                         if (file === undefined) {
                             setUrl(source);
                             return;
@@ -69,7 +79,7 @@ export function SmartImageCore({
                         console.error(error);
                         setStatus("error");
                     });
-                return;
+                return release;
             }
             setUrl(source);
             return () => {};
@@ -80,12 +90,7 @@ export function SmartImageCore({
         setUrl(objectUrl);
 
         // 组件卸载或 source 改变时清理
-        return () => {
-            if (objectUrlRef.current) {
-                URL.revokeObjectURL(objectUrlRef.current);
-                objectUrlRef.current = null;
-            }
-        };
+        return release;
     }, [source]);
 
     const onLoad = useCallback(() => {

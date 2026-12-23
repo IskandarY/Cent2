@@ -32,8 +32,14 @@ export const lazyWithReload = (
     };
 
     // 预加载（失败不抛未捕获异常，真正进入页面时 safeLoad 会处理）
-    Promise.resolve()
-        .then(() => preload())
-        .catch(() => {});
+    // 等首屏空闲后再预加载，避免图表等大文件与首页抢带宽
+    const warmUp = () => {
+        preload().catch(() => {});
+    };
+    if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(warmUp, { timeout: 5000 });
+    } else {
+        setTimeout(warmUp, 2000);
+    }
     return lazy(safeLoad);
 };

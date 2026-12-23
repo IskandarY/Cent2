@@ -1,8 +1,5 @@
 import dayjs from "dayjs";
-import isBetween from "dayjs/plugin/isBetween";
 import { orderBy } from "lodash-es";
-
-dayjs.extend(isBetween);
 
 /**
  * 边界配置：'(' 表示开，'[' 表示闭
@@ -22,52 +19,25 @@ export const filterOrderedBillListByTimeRangeAnd = <T extends { time: number }>(
 ): T[] => {
     const { range, interval = "[)", desc = true, customFilter } = options;
 
-    // 1. 处理边界：过滤掉空值并排序
-    const validRange = range.map((v) => (v ? dayjs(v) : null));
-    const [r1, r2] = validRange;
+    // 1. 处理边界：统一转成毫秒时间戳，逐条比较时不再创建 dayjs 对象
+    const [r1, r2] = range.map((v) => (v ? dayjs(v).valueOf() : null));
+    const includeStart = interval.startsWith("[");
+    const includeEnd = interval.endsWith("]");
 
-    // 确定 oldest 和 newest
-    let oldest: dayjs.Dayjs | null = null;
-    let newest: dayjs.Dayjs | null = null;
-
-    if (r1 && r2) {
-        [oldest, newest] = r1.isBefore(r2) ? [r1, r2] : [r2, r1];
-    } else {
-        // 如果只有一个边界，或者没有边界
-        oldest = r1 || r2 || null;
-        // 注意：这种简单处理适用于“单边”情况，下面通过逻辑判断谁是上限谁是下限
-    }
+    // 双边都有值时，允许传入顺序颠倒
+    const reversed = r1 !== null && r2 !== null && r2 <= r1;
+    const lower = reversed ? r2 : r1;
+    const upper = reversed ? r1 : r2;
 
     const result: T[] = [];
 
     for (const item of orderedList) {
-        const itemTime = dayjs.unix(item.time / 1000);
+        const { time } = item;
 
-        // 2. 时间过滤逻辑（核心修改）
-        let isInTimeRange = true;
-
-        if (r1 && r2) {
-            // 双边都有值，使用 isBetween
-            isInTimeRange = itemTime.isBetween(oldest, newest, null, interval);
-        } else if (r1 || r2) {
-            // 单边情况：根据 interval 的第一个符号决定是否包含边界
-            const limit = (r1 || r2)!;
-            const isInclude = interval.startsWith("[");
-
-            // 这里我们假设 range[0] 是起点，range[1] 是终点（符合直觉）
-            if (range[0]) {
-                // 只有起点：itemTime >= range[0]
-                isInTimeRange = isInclude
-                    ? itemTime.isSameOrAfter(limit)
-                    : itemTime.isAfter(limit);
-            } else {
-                // 只有终点：itemTime <= range[1]
-                const isEndInclude = interval.endsWith("]");
-                isInTimeRange = isEndInclude
-                    ? itemTime.isSameOrBefore(limit)
-                    : itemTime.isBefore(limit);
-            }
-        }
+        // 2. 时间过滤
+        const isInTimeRange =
+            (lower === null || (includeStart ? time >= lower : time > lower)) &&
+            (upper === null || (includeEnd ? time <= upper : time < upper));
 
         // 3. 组合过滤
         if (isInTimeRange && (!customFilter || customFilter(item))) {
@@ -75,8 +45,8 @@ export const filterOrderedBillListByTimeRangeAnd = <T extends { time: number }>(
         }
 
         // 4. 提前中断优化
-        if (desc && r1 && itemTime.isBefore(oldest)) break;
-        if (!desc && r2 && itemTime.isAfter(newest)) break;
+        if (desc && lower !== null && r1 !== null && time < lower) break;
+        if (!desc && upper !== null && r2 !== null && time > upper) break;
     }
 
     return result;

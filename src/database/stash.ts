@@ -196,34 +196,36 @@ export class StashBucket<T extends BaseItem, Meta = any, Config = any> {
     }
 
     private async applyStash(stashed: FullAction<T>[]) {
-        const { updates, deletes } = stashed.reduce(
-            (p, c) => {
-                if (c.type === "update") {
-                    p.updates.push(c);
-                } else if (c.type === "delete") {
-                    p.deletes.push(c);
-                }
-                return p;
-            },
-            {
-                updates: [] as Update<T>[],
-                deletes: [] as Delete<T>[],
-            },
-        );
+        // 按日志顺序，每个 id 只取最后一次操作（删除后又重建的记录应保留）
+        const latest = new Map<T["id"], Update<T> | Delete<T>>();
+        for (const action of stashed) {
+            if (action.type === "update") {
+                latest.set(action.value.id, action);
+            } else if (action.type === "delete") {
+                latest.set(action.value, action);
+            }
+        }
+        const puts: Full<T>[] = [];
+        const deletes: T["id"][] = [];
+        for (const action of latest.values()) {
+            if (action.type === "update") {
+                puts.push({
+                    __create_at: action.timestamp,
+                    __update_at: action.timestamp,
+                    ...action.value,
+                });
+            } else {
+                deletes.push(action.value);
+            }
+        }
         await Promise.all([
-            this.itemStorage.put(
-                ...updates.map((ac) => ({
-                    __create_at: ac.timestamp,
-                    __update_at: ac.timestamp,
-                    ...ac.value,
-                })),
-            ),
-            this.itemStorage.delete(...deletes.map((ac) => ac.value)),
+            this.itemStorage.put(...puts),
+            this.itemStorage.delete(...deletes),
         ]);
     }
 
     async deleteStashes(...ids: FullAction<T>["id"][]) {
-        this.stashStorage.delete(...ids);
+        await this.stashStorage.delete(...ids);
     }
 }
 

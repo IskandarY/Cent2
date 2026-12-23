@@ -74,44 +74,35 @@ export function useScheduled() {
     return { scheduleds, add, update, applyScheduled };
 }
 
+type RepeatUnit = "week" | "day" | "month" | "year";
+
 /**
  * 计算在指定时间范围内，基于基准日期的重复发生次数及具体时间点
+ * 每一期都从基准日期直接推算，避免 1月31日 → 2月28日 → 3月28日 这类逐期漂移
  * @param repeatValue 重复频率数值
  * @param repeatUnit 重复单位 (周/日/月/年)
  * @param start 基准日期的时间戳（决定了具体的重复点，如每月的“3号”）
- * @param from 统计起始范围
- * @param to 统计结束范围，默认为当前时间
+ * @param to 统计结束范围
  */
-function calcDates(
+export function calcDates(
     repeatValue: number,
-    repeatUnit: "week" | "day" | "month" | "year",
+    repeatUnit: RepeatUnit,
     start: number,
-    from: number,
     to = Date.now(),
 ) {
-    const results: number[] = [];
-    const startDate = dayjs.unix(start / 1000);
-    const fromDate = dayjs.unix(from / 1000);
-    const toDate = dayjs.unix(to / 1000);
+    const results: { time: number; legacyTime: number }[] = [];
+    if (!(repeatValue > 0)) return results;
 
-    // 1. 寻找第一个可能的发生点
-    // 我们从 start 开始，根据 repeat 步长不断增加，直到它 >= from
-    let currentOccurrence = startDate;
+    const startDate = dayjs(start);
+    const toDate = dayjs(to);
+    let current = startDate;
+    // 旧版逐期累加得到的日期，用于识别已经记过的账单，避免重复生成
+    let legacy = startDate;
 
-    // 如果基准点早于开始统计的时间，我们需要“跳过”前面不符合条件的周期
-    // 注意：这里为了严谨，直接循环累加是最能保证 month/year 逻辑准确的方式
-    while (currentOccurrence.isBefore(fromDate)) {
-        currentOccurrence = currentOccurrence.add(repeatValue, repeatUnit);
-    }
-
-    // 2. 收集所有在 [from, to] 范围内的日期
-    // 注意：isBefore 和 isAfter 是不包含边界的，所以这里用 !isAfter 模拟 <=
-    while (!currentOccurrence.isAfter(toDate)) {
-        // 确保它不在 from 之前（应对 start 本身就在 from 之后的情况）
-        if (!currentOccurrence.isBefore(fromDate)) {
-            results.push(currentOccurrence.valueOf());
-        }
-        currentOccurrence = currentOccurrence.add(repeatValue, repeatUnit);
+    for (let n = 1; !current.isAfter(toDate); n += 1) {
+        results.push({ time: current.valueOf(), legacyTime: legacy.valueOf() });
+        current = startDate.add(repeatValue * n, repeatUnit);
+        legacy = legacy.add(repeatValue, repeatUnit);
     }
 
     return results;
@@ -138,17 +129,17 @@ export async function fillScheduledBills(scheduled: Scheduled) {
         scheduled.repeat.value,
         scheduled.repeat.unit,
         scheduled.start,
-        scheduled.start,
         Math.min(scheduled.end ?? Date.now(), Date.now()),
     );
 
-    const diff = allDates.filter((time) => {
-        const date = dayjs.unix(time / 1000);
-        return existed.every((bill) => {
-            const billDate = dayjs.unix(bill.time / 1000);
-            return !date.isSame(billDate, "date");
-        });
-    });
+    const recordedDays = new Set(
+        existed.map((bill) => dayjs(bill.time).format("YYYY-MM-DD")),
+    );
+    const isRecorded = (time: number) =>
+        recordedDays.has(dayjs(time).format("YYYY-MM-DD"));
+    const diff = allDates
+        .filter((d) => !isRecorded(d.time) && !isRecorded(d.legacyTime))
+        .map((d) => d.time);
 
     return diff.map((time) => {
         const { type, categoryId, amount, comment, currency, tagIds, extra } =
@@ -189,20 +180,11 @@ export function calcNextDate(
 ): number | undefined {
     const referenceStart = dayjs(from);
     const currentTime = dayjs(time);
+    if (!(repeatValue > 0)) return undefined;
 
     let nextOccurrence = referenceStart;
-
-    // 1. 如果基准点就在 time 之后，那么第一个符合条件的日期就是基准点本身
-    // 2. 如果基准点在 time 之前，则需要不断累加步长，直到跳出当前 time
-    if (
-        nextOccurrence.isBefore(currentTime) ||
-        nextOccurrence.isSame(currentTime)
-    ) {
-        // 优化：计算大概需要跳过多少个周期，减少循环次数（可选）
-        // 这里采用标准 add 逻辑以保证 month/year 的月份溢出处理正确
-        while (!nextOccurrence.isAfter(currentTime)) {
-            nextOccurrence = nextOccurrence.add(repeatValue, repeatUnit);
-        }
+    for (let n = 1; !nextOccurrence.isAfter(currentTime); n += 1) {
+        nextOccurrence = referenceStart.add(repeatValue * n, repeatUnit);
     }
 
     // 检查是否超过了截止时间

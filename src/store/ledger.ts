@@ -245,7 +245,6 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
     const removeBills: LedgerStoreActions["removeBills"] = async (ids) => {
         const { StorageAPI } = await loadStorageAPI();
         const repo = getCurrentFullRepoName();
-        const collection = `${useUserStore.getState().id}`;
         await StorageAPI.batch(
             repo,
             ids.map((id) => ({
@@ -257,7 +256,6 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
     const updateBills: LedgerStoreActions["updateBills"] = async (entries) => {
         const { StorageAPI } = await loadStorageAPI();
         const repo = getCurrentFullRepoName();
-        const collection = `${useUserStore.getState().id}`;
         const creatorId = useUserStore.getState().id;
         await StorageAPI.batch(
             repo,
@@ -279,7 +277,7 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
         const { StorageAPI } = await loadStorageAPI();
         const repo = getCurrentFullRepoName();
         const creatorId = useUserStore.getState().id;
-        StorageAPI.batch(
+        await StorageAPI.batch(
             repo,
             entries.map((v) => {
                 return {
@@ -365,9 +363,11 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
             // check if repeated
             const allItems = await updateBillList();
 
+            const existingTimes = new Set(allItems.map((b) => b.time));
+
             const { repeated, valid } = data.reduce(
                 (p, c) => {
-                    if (allItems.some((b) => b.time === c.time)) {
+                    if (existingTimes.has(c.time)) {
                         p.repeated.push(c);
                     } else {
                         p.valid.push(c);
@@ -396,7 +396,7 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
                     value: { ...v, creatorId, id: v4() },
                 } as Update<Bill>;
             });
-            StorageAPI.batch(repo, actions);
+            await StorageAPI.batch(repo, actions);
             // if (overlap) {
             // 	const current = get().bills.filter((v) => v.creatorId === creatorId);
             // 	actions.push(
