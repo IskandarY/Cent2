@@ -1,33 +1,20 @@
 import dayjs from "dayjs";
-import {
-    useCallback,
-    useEffect,
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { useShallow } from "zustand/shallow";
 import { StorageAPI } from "@/api/storage";
+import { fmtMoney, isPendingBill, summarizeAssets } from "@/asset-board";
 import CloudLoopIcon from "@/assets/icons/cloud-loop.svg?react";
 import AnimatedNumber from "@/components/animated-number";
 import { showBookGuide } from "@/components/book/util";
-import BudgetCard from "@/components/budget/card";
 import { HintTooltip } from "@/components/hint";
-import { PaginationIndicator } from "@/components/indicator";
 import Ledger from "@/components/ledger";
 import Loading from "@/components/loading";
-import { Promotion } from "@/components/promotion";
-import WidgetPreview from "@/components/widget/preview";
-import { useBudget } from "@/hooks/use-budget";
-import { useSnap } from "@/hooks/use-snap";
-import { useWidget } from "@/hooks/use-widget";
 import { amountToNumber } from "@/ledger/bill";
 import { useIntl } from "@/locale";
 import { useBookStore } from "@/store/book";
 import { useLedgerStore } from "@/store/ledger";
 import { usePreferenceStore } from "@/store/preference";
-import { useUserStore } from "@/store/user";
 import { cn } from "@/utils";
 import { filterOrderedBillListByTimeRange } from "@/utils/filter";
 import { denseDate } from "@/utils/time";
@@ -47,7 +34,6 @@ export default function Page() {
     const showAssets = usePreferenceStore(
         useShallow((state) => state.showAssetsInLedger),
     );
-    const { id: userId } = useUserStore();
     const syncIconClassName =
         sync === "wait"
             ? "icon-[mdi--cloud-minus-outline]"
@@ -57,6 +43,15 @@ export default function Page() {
                 ? "icon-[mdi--cloud-check-outline]"
                 : "icon-[mdi--cloud-remove-outline] text-red-600";
 
+    const navigate = useNavigate();
+    const assetData = useLedgerStore(
+        useShallow((state) => state.infos?.meta.assets),
+    );
+    const assetSummary = useMemo(() => summarizeAssets(assetData), [assetData]);
+    const pendingCount = useMemo(
+        () => bills.filter(isPendingBill).length,
+        [bills],
+    );
     const [currentDate, setCurrentDate] = useState(dayjs());
     const ledgerRef = useRef<any>(null);
 
@@ -70,35 +65,15 @@ export default function Page() {
 
     const currentDateAmount = useMemo(() => {
         return amountToNumber(
-            currentDateBills.reduce((p, c) => {
-                return p + c.amount * (c.type === "income" ? 1 : -1);
-            }, 0),
+            currentDateBills
+                .filter((b) => !isPendingBill(b))
+                .reduce((p, c) => {
+                    return p + c.amount * (c.type === "income" ? 1 : -1);
+                }, 0),
         );
     }, [currentDateBills]);
 
-    const { budgets: allBudgets } = useBudget();
-    const budgets = allBudgets.filter((b) => {
-        return b.joiners.includes(userId) && b.start < Date.now();
-    });
-
-    const { homeWidgets } = useWidget();
-
-    const budgetContainer = useRef<HTMLDivElement>(null);
-    const widgetContainer = useRef<HTMLDivElement>(null);
-    const { count: budgetCount, index: curBudgetIndex } = useSnap(
-        budgetContainer,
-        0,
-    );
-    useSnap(widgetContainer, 0);
-
     const allLoaded = useRef(false);
-    // 有预算时需要加载全部bills
-    useLayoutEffect(() => {
-        if (!allLoaded.current && budgets.length > 0) {
-            useLedgerStore.getState().refreshBillList();
-            allLoaded.current = true;
-        }
-    }, [budgets.length]);
 
     // 滚动时需要加载全部bills
     const onDateClick = useCallback(
@@ -159,40 +134,14 @@ export default function Page() {
                             {currentBook.name}
                         </button>
                     )}
-                </div>
-                <Promotion />
-                {homeWidgets.length > 0 && (
-                    <div className="w-full flex flex-col gap-1">
-                        <div
-                            ref={widgetContainer}
-                            className="w-full flex overflow-x-auto gap-2 scrollbar-hidden snap-mandatory snap-x"
-                        >
-                            {homeWidgets.map((widget) => (
-                                <div
-                                    key={widget.id}
-                                    className="flex-shrink-0 snap-start w-full min-h-[100px] border rounded-lg overflow-hidden"
-                                >
-                                    <WidgetPreview widget={widget} />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-                <div className="w-full flex flex-col gap-1">
-                    <div
-                        ref={budgetContainer}
-                        className="w-full flex overflow-x-auto gap-2 scrollbar-hidden snap-mandatory snap-x"
+                    <button
+                        type="button"
+                        className="absolute bottom-2 right-4 text-xs opacity-80 cursor-pointer"
+                        onClick={() => navigate("/assets")}
                     >
-                        {budgets.map((budget) => {
-                            return (
-                                <BudgetCard
-                                    className="flex-shrink-0 snap-start"
-                                    key={budget.id}
-                                    budget={budget}
-                                />
-                            );
-                        })}
-                    </div>
+                        总资产 ¥{fmtMoney(assetSummary.totalCny)}
+                        {pendingCount > 0 && ` · 待整理 ${pendingCount}`}
+                    </button>
                 </div>
             </div>
             <div className="flex justify-between items-center pl-7 pr-5 py-1 h-8">
@@ -210,14 +159,6 @@ export default function Page() {
                         <Loading className="[&_i]:size-[18px]" />
                     </div>
                 </button>
-                <div className="flex items-center gap-2">
-                    {budgetCount > 1 && (
-                        <PaginationIndicator
-                            count={budgetCount}
-                            current={curBudgetIndex}
-                        />
-                    )}
-                </div>
                 <HintTooltip
                     persistKey={"cloudSyncHintShows"}
                     content={"等待云同步完成后，其他设备即可获取最新的账单数据"}

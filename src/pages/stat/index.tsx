@@ -11,9 +11,7 @@ import {
 import { useNavigate, useParams } from "react-router";
 import { useShallow } from "zustand/shallow";
 import { StorageDeferredAPI } from "@/api/storage";
-import type { AnalysisResult } from "@/api/storage/analysis";
-import AssistantButton from "@/components/assistant";
-import { setEnv } from "@/components/assistant/tools/env";
+import { isPendingBill } from "@/asset-board";
 import {
     BillFilterViewProvider,
     showBillFilterView,
@@ -22,8 +20,6 @@ import { showBillInfo } from "@/components/bill-info";
 import BillItem from "@/components/ledger/item";
 import { showSortableList } from "@/components/sortable";
 import { AnalysisCloud } from "@/components/stat/analysic-cloud";
-import { AnalysisDetail } from "@/components/stat/analysis-detail";
-import AnalysisMap from "@/components/stat/analysis-map";
 import { useChartPart } from "@/components/stat/chart-part";
 import { DateSliced, useDateSliced } from "@/components/stat/date-slice";
 import {
@@ -33,14 +29,12 @@ import {
 } from "@/components/stat/focus-type";
 import { TagItem } from "@/components/stat/static-item";
 import { Button } from "@/components/ui/button";
-import WidgetPreview from "@/components/widget/preview";
 import { useCurrency } from "@/hooks/use-currency";
 import {
     DefaultFilterViewId,
     useCustomFilters,
 } from "@/hooks/use-custom-filters";
 import { useTag } from "@/hooks/use-tag";
-import { useWidget } from "@/hooks/use-widget";
 import type {
     BillFilter,
     BillFilterView,
@@ -54,9 +48,6 @@ import { cn } from "@/utils";
 
 const DefaultModuleOrder: BillFilterViewModule[] = [
     "base-analysis",
-    "top-words",
-    "map",
-    "analysis",
     "top-expense",
     "top-income",
 ];
@@ -156,7 +147,8 @@ export default function Page() {
             start: realRange[0],
             end: realRange[1],
         }).then((result) => {
-            setFiltered(result);
+            // 待整理未计入统计
+            setFiltered(result.filter((b) => !isPendingBill(b)));
         });
     }, [selectedFilter, realRange[0], realRange[1]]);
 
@@ -174,10 +166,10 @@ export default function Page() {
 
     const totalMoneys = FocusTypes.map((t) => dataSources.total[t]);
 
-    const { widgets } = useWidget();
-
     const effectiveModules = useMemo(() => {
-        return selectedFilterView?.modules ?? DefaultModuleOrder;
+        return (selectedFilterView?.modules ?? DefaultModuleOrder).filter(
+            (m) => m !== "map" && m !== "analysis" && !m.startsWith("widget-"),
+        );
     }, [selectedFilterView?.modules]);
 
     const { tags } = useTag();
@@ -214,35 +206,6 @@ export default function Page() {
                 expenses,
             };
         }, [filtered]);
-    const [analysis, setAnalysis] = useState<AnalysisResult>();
-    const analysisUnit =
-        viewType === "yearly"
-            ? "year"
-            : viewType === "monthly"
-              ? "month"
-              : viewType === "weekly"
-                ? "week"
-                : "day";
-    useEffect(() => {
-        const book = useBookStore.getState().currentBookId;
-        if (!book || !realRange[0] || !realRange[1]) {
-            setAnalysis(undefined);
-            return;
-        }
-        if (!analysisUnit) {
-            setAnalysis(undefined);
-            return;
-        }
-        StorageDeferredAPI.analysis(
-            book,
-            [realRange[0], realRange[1]],
-            analysisUnit,
-            focusType,
-        ).then((v) => {
-            setAnalysis(v);
-        });
-    }, [analysisUnit, focusType, realRange[0], realRange[1]]);
-
     const { updateFilter, addFilter } = useCustomFilters();
     const toChangeFilter = async () => {
         if (!selectedFilterView) {
@@ -293,18 +256,6 @@ export default function Page() {
     };
 
     const { allCurrencies, baseCurrency } = useCurrency();
-
-    const envArg = useMemo(
-        () => ({
-            filterView: selectedFilterView,
-            focusType,
-            viewType,
-            range: realRange,
-        }),
-        [selectedFilterView, focusType, viewType, realRange],
-    );
-
-    setEnv(envArg);
 
     const getBillsByFocusType = useCallback(
         (type: FocusType) => {
@@ -367,32 +318,6 @@ export default function Page() {
                     />
                 );
             }
-            if (module === "map") {
-                return (
-                    <AnalysisMap
-                        key={module}
-                        bills={getBillsByFocusType(focusType)}
-                    />
-                );
-            }
-            if (module === "analysis") {
-                if (!analysis) return null;
-                return (
-                    <div
-                        key={module}
-                        className="rounded-md border p-2 w-full flex flex-col"
-                    >
-                        <h2 className="font-medium text-lg my-3 text-center">
-                            {t("analysis")}
-                        </h2>
-                        <AnalysisDetail
-                            analysis={analysis}
-                            type={focusType}
-                            unit={analysisUnit}
-                        />
-                    </div>
-                );
-            }
             if (module === "top-expense") {
                 if (!dataSources.highestExpenseBill) return null;
                 return (
@@ -425,19 +350,6 @@ export default function Page() {
                     </div>
                 );
             }
-            if (module.startsWith("widget-")) {
-                const widgetId = module.slice(7);
-                const widget = widgets.find((w) => w.id === widgetId);
-                if (!widget) return null;
-                return (
-                    <div key={module} className="rounded-md border w-full">
-                        <WidgetPreview
-                            widget={widget}
-                            bills={getBillsByFocusType(focusType)}
-                        />
-                    </div>
-                );
-            }
             return null;
         },
         [
@@ -447,12 +359,9 @@ export default function Page() {
             totalMoneys,
             seeDetails,
             getBillsByFocusType,
-            analysis,
-            analysisUnit,
             dataSources.highestExpenseBill,
             dataSources.highestIncomeBill,
             t,
-            widgets,
         ],
     );
 
@@ -511,7 +420,6 @@ export default function Page() {
                                 >
                                     <i className="icon-[mdi--menu] size-4"></i>
                                 </Button>
-                                <AssistantButton sidePanelRef={sidePanelRef} />
                             </div>
                         </div>
                     </div>

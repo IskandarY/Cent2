@@ -1,5 +1,6 @@
 import { Switch } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PENDING_TAG_ID, PENDING_TAG_NAME } from "@/asset-board";
 import useCategory from "@/hooks/use-category";
 import { useCurrency } from "@/hooks/use-currency";
 import { useWheelScrollX } from "@/hooks/use-wheel-scroll";
@@ -10,6 +11,7 @@ import type { Bill } from "@/ledger/type";
 import { categoriesGridClassName } from "@/ledger/utils";
 import { useIntl } from "@/locale";
 import type { EditBill } from "@/store/ledger";
+import { useLedgerStore } from "@/store/ledger";
 import { usePreferenceStore } from "@/store/preference";
 import { cn } from "@/utils";
 import { getPredictNow } from "@/utils/predict";
@@ -148,7 +150,20 @@ export default function EditorForm({
         return categories.find((c) => c.id === selected?.parent)?.children;
     }, [billState.categoryId, categories]);
 
-    const toConfirm = useCallback(() => {
+    const toConfirm = useCallback(async () => {
+        // 待整理：确保标签定义存在于 meta.tags，随账本同步
+        if (billState.tagIds?.includes(PENDING_TAG_ID)) {
+            const meta = useLedgerStore.getState().infos?.meta;
+            if (!meta?.tags?.some((t) => t.id === PENDING_TAG_ID)) {
+                await useLedgerStore.getState().updateGlobalMeta((prev) => ({
+                    ...prev,
+                    tags: [
+                        ...(prev.tags ?? []),
+                        { id: PENDING_TAG_ID, name: PENDING_TAG_NAME },
+                    ],
+                }));
+            }
+        }
         onConfirm?.({
             ...billState,
         });
@@ -436,6 +451,40 @@ export default function EditorForm({
                     ref={tagSelectorRef}
                     className="w-full h-[40px] flex-shrink-0 flex-grow-0 flex gap-1 py-1 items-center overflow-x-auto px-2 text-sm font-medium scrollbar-hidden"
                 >
+                    <button
+                        type="button"
+                        className={cn(
+                            "rounded-lg border py-1 px-2 h-8 flex gap-1 items-center justify-center whitespace-nowrap cursor-pointer shrink-0",
+                            billState.tagIds?.includes(PENDING_TAG_ID) &&
+                                "bg-primary text-primary-foreground border-primary",
+                        )}
+                        onClick={() => {
+                            setBillState((prev) => {
+                                const has =
+                                    prev.tagIds?.includes(PENDING_TAG_ID);
+                                return {
+                                    ...prev,
+                                    // 待整理时不强迫选分类，落到「其他」
+                                    categoryId: has
+                                        ? prev.categoryId
+                                        : prev.type === "income"
+                                          ? "other-income"
+                                          : "other-expenses",
+                                    tagIds: has
+                                        ? (prev.tagIds ?? []).filter(
+                                              (t) => t !== PENDING_TAG_ID,
+                                          )
+                                        : [
+                                              ...(prev.tagIds ?? []),
+                                              PENDING_TAG_ID,
+                                          ],
+                                };
+                            });
+                        }}
+                    >
+                        <i className="icon-[mdi--inbox-outline]"></i>
+                        待整理
+                    </button>
                     <TagGroupSelector
                         isCreate={isCreate}
                         selectedTags={billState.tagIds}

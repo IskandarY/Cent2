@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { Outlet } from "react-router";
 import { BillEditorProvider } from "@/components/bill-editor";
 import { BillInfoProvider } from "@/components/bill-info";
@@ -27,32 +26,14 @@ import {
     useQuickEntryByRelayr,
     useQuickGoAdd,
 } from "@/hooks/use-quick-entry";
-import { useScheduled } from "@/hooks/use-scheduled";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { useUrlHandler } from "@/hooks/use-url-handler";
-import { usePreferenceStore } from "@/store/preference";
-import { startBackgroundPredict } from "@/utils/predict";
 
 export default function MainLayout() {
     useQuickGoAdd();
     useQuickEntryByClipboard();
     useQuickEntryByRelayr();
     useUrlHandler(); // 处理标准 URL 链接唤起
-
-    useEffect(() => {
-        // predict
-        if (usePreferenceStore.getState().smartPredict) {
-            startBackgroundPredict();
-        }
-    }, []);
-
-    // 自动周期记账
-    const { applyScheduled } = useScheduled();
-    const applyScheduledRef = useRef(applyScheduled);
-    applyScheduledRef.current = applyScheduled;
-    useEffect(() => {
-        applyScheduledRef.current();
-    }, []);
 
     useInitPreset();
 

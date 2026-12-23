@@ -107,8 +107,57 @@ export type BillTag = {
     preferCurrency?: string;
 };
 
+/** 资产看板：持仓（存在 meta.json 的 assets 字段，随账本同步到私有数据仓库） */
+export type AssetHolding = {
+    id: string;
+    /** 来源 key：yunshanfu/zhangle/hongyuan/funde/ibkr/ctrader/ocbc/okx/wise 或自定义 */
+    source: string;
+    kind:
+        | "bank_balance"
+        | "cash"
+        | "stock"
+        | "etf"
+        | "fund"
+        | "futures_equity"
+        | "other_asset";
+    code?: string;
+    name: string;
+    quantity?: number | null;
+    costPrice?: number | null;
+    /** 手动市值/余额（原币），优先于 quantity*price */
+    manualValue?: number | null;
+    /** 手动价格/净值（原币），配合 quantity 估值 */
+    price?: number | null;
+    priceAsOf?: string;
+    currency: string;
+    channel?: string;
+    market?: string;
+    /** 是否计入总资产，默认 true；期货合约备忘等设 false */
+    counted?: boolean;
+    availableCash?: number | null;
+    note?: string;
+    updatedAt?: string;
+};
+
+export type AssetSnapshot = {
+    date: string; // YYYY-MM-DD
+    totalCny: number;
+    byCurrency?: Record<string, { native: number; cny: number }>;
+    bySource?: Record<string, number>;
+};
+
+export type AssetData = {
+    holdings: AssetHolding[];
+    /** 汇率：1 单位外币 = rateToCny 人民币 */
+    fxRates?: Record<string, { rateToCny: number; asOf?: string }>;
+    snapshots?: AssetSnapshot[];
+    updatedAt?: string;
+};
+
 // 全局文件配置
 export type GlobalMeta = {
+    // 资产看板数据（持仓/汇率/快照），随 meta.json 同步
+    assets?: AssetData;
     // 自定义过滤器，可以略过
     customFilters?: BillFilterView[];
     // 自定义预算，可以略过
