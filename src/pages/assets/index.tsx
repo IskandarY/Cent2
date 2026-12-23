@@ -1122,20 +1122,92 @@ function SnapshotChart({
                     还没有每日快照
                 </div>
                 <p className="mt-1 text-xs asset-board-muted">
-                    打开资产页会自动记录今天，之后这里会形成资产变化曲线
+                    {mode === "source"
+                        ? "打开资产页会自动记录今天的分来源快照，积累两天后这里会形成分来源曲线"
+                        : "打开资产页会自动记录今天，之后这里会形成资产变化曲线"}
                 </p>
             </div>
         );
     }
     if (snapshots.length === 1) {
+        const snap = snapshots[0];
+        if (mode === "source") {
+            const entries = Object.entries(snap.bySource ?? {})
+                .filter(([, value]) => value > 0)
+                .sort((a, b) => b[1] - a[1]);
+            const sum = entries.reduce((acc, [, value]) => acc + value, 0);
+            return (
+                <div className="asset-board-soft mt-3 rounded-xl px-4 py-5">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-xs asset-board-muted">
+                            {snap.date} · 分来源构成
+                        </span>
+                        <span className="asset-board-num asset-board-ink text-[15px] font-semibold">
+                            ¥{hideAmounts ? "••••••" : fmtMoney(snap.totalCny)}
+                        </span>
+                    </div>
+                    {entries.length > 0 && sum > 0 ? (
+                        <>
+                            <div className="mt-3 flex h-3 overflow-hidden rounded-full">
+                                {entries.map(([key, value]) => (
+                                    <div
+                                        key={key}
+                                        title={`${sourceName(key)} ${((value / sum) * 100).toFixed(1)}%`}
+                                        style={{
+                                            width: `${(value / sum) * 100}%`,
+                                            background:
+                                                SOURCE_COLORS[key] ?? "#94a3b8",
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                            <div className="mt-3 flex flex-col gap-y-1.5 text-xs asset-board-muted">
+                                {entries.map(([key, value]) => (
+                                    <span
+                                        key={key}
+                                        className="flex items-center gap-1.5 min-w-0"
+                                    >
+                                        <span
+                                            className="h-2 w-2 shrink-0 rounded-full"
+                                            style={{
+                                                background:
+                                                    SOURCE_COLORS[key] ??
+                                                    "#94a3b8",
+                                            }}
+                                        />
+                                        <span className="truncate">
+                                            {sourceName(key)}
+                                        </span>
+                                        <span className="asset-board-num ml-auto shrink-0">
+                                            {hideAmounts
+                                                ? "••••"
+                                                : `¥${fmtMoney(value, 0)}`}
+                                            {" · "}
+                                            {((value / sum) * 100).toFixed(1)}%
+                                        </span>
+                                    </span>
+                                ))}
+                            </div>
+                        </>
+                    ) : (
+                        <p className="mt-3 text-center text-xs asset-board-muted">
+                            第一天快照还没有分来源明细
+                        </p>
+                    )}
+                    <p className="mt-3 text-center text-xs asset-board-muted">
+                        已记录第一天快照，明天开始形成分来源曲线
+                    </p>
+                </div>
+            );
+        }
         return (
             <div className="asset-board-soft mt-3 rounded-xl px-4 py-7 text-center">
                 <div className="mx-auto h-2.5 w-2.5 rounded-full bg-[#16283f] dark:bg-[#e8eef7]" />
                 <div className="asset-board-num asset-board-ink mt-3 text-xl font-semibold">
-                    ¥{hideAmounts ? "••••••" : fmtMoney(snapshots[0].totalCny)}
+                    ¥{hideAmounts ? "••••••" : fmtMoney(snap.totalCny)}
                 </div>
                 <p className="mt-1 text-xs asset-board-muted">
-                    {snapshots[0].date} 已记录第一天快照，明天开始形成曲线
+                    {snap.date} 已记录第一天快照，明天开始形成曲线
                 </p>
             </div>
         );
@@ -1162,9 +1234,25 @@ function SnapshotChart({
         .map((value, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(value)}`)
         .join(" ");
     const area = `${line} L${x(snapshots.length - 1)},${height - padBottom} L${x(0)},${height - padBottom} Z`;
-    const sourceKeys = ASSET_SOURCES.map((s) => s.key).filter((key) =>
-        snapshots.some((s) => (s.bySource?.[key] ?? 0) > 0),
-    );
+    const sourceKeys = [
+        ...ASSET_SOURCES.map((s) => s.key),
+        ...Array.from(
+            new Set(snapshots.flatMap((s) => Object.keys(s.bySource ?? {}))),
+        ).filter((key) => !ASSET_SOURCES.some((s) => s.key === key)),
+    ].filter((key) => snapshots.some((s) => (s.bySource?.[key] ?? 0) > 0));
+
+    if (mode === "source" && sourceKeys.length === 0) {
+        return (
+            <div className="asset-board-soft mt-3 rounded-xl px-4 py-8 text-center">
+                <div className="asset-board-serif asset-board-ink text-[15px] font-semibold">
+                    快照还没有分来源明细
+                </div>
+                <p className="mt-1 text-xs asset-board-muted">
+                    之后每天记录的快照会带上分来源金额，积累后这里会形成分来源曲线
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="mt-2">
