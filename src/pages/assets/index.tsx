@@ -37,6 +37,7 @@ import {
     todayStr,
     withTodaySnapshot,
 } from "@/asset-board";
+import { refreshHoldingPrices } from "@/asset-board/price-refresh";
 import { amountToNumber } from "@/ledger/bill";
 import type { AssetData, AssetHolding } from "@/ledger/type";
 import { useCurrencyStore } from "@/store/currency";
@@ -107,6 +108,8 @@ export default function AssetsPage() {
     const [message, setMessage] = useState("");
     const [fxRefreshing, setFxRefreshing] = useState(false);
     const [fxMessage, setFxMessage] = useState("");
+    const [priceRefreshing, setPriceRefreshing] = useState(false);
+    const [priceMessage, setPriceMessage] = useState("");
     const [hideAmounts, setHideAmounts] = useState(
         () => localStorage.getItem(HIDE_AMOUNTS_KEY) === "1",
     );
@@ -289,6 +292,48 @@ export default function AssetsPage() {
             setFxMessage(`汇率刷新失败：${(e as Error).message}，旧汇率保留`);
         } finally {
             setFxRefreshing(false);
+        }
+    };
+
+    /**
+     * 刷新净值：基金确认净值、场内 ETF/A 股、美股、加密货币按代码自动更新；
+     * 现金/银行卡/期货权益等手动类跳过，失败保留旧价格。
+     */
+    const refreshPrices = async () => {
+        if (priceRefreshing || !data.holdings.length) return;
+        setPriceRefreshing(true);
+        setPriceMessage("");
+        try {
+            const result = await refreshHoldingPrices(
+                data.holdings,
+                todayStr(),
+            );
+            if (result.updated.length) {
+                await saveData(
+                    withTodaySnapshot({ ...data, holdings: result.holdings }),
+                );
+            }
+            setPriceMessage(
+                [
+                    result.updated.length
+                        ? `已更新 ${result.updated.length} 条净值/价格`
+                        : "没有可自动更新的持仓",
+                    result.failed.length
+                        ? `失败 ${result.failed.length} 条（${result.failed.join("、")}），保留旧价格`
+                        : "",
+                    result.skipped
+                        ? `跳过 ${result.skipped} 条手动类（现金/银行卡/账户净值等）`
+                        : "",
+                ]
+                    .filter(Boolean)
+                    .join("；"),
+            );
+        } catch (e) {
+            setPriceMessage(
+                `净值刷新失败：${(e as Error).message}，旧价格保留`,
+            );
+        } finally {
+            setPriceRefreshing(false);
         }
     };
 
@@ -941,10 +986,25 @@ export default function AssetsPage() {
                         <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
                             持仓管理
                         </h2>
-                        <span className="text-xs asset-board-faint">
-                            共 {data.holdings.length} 条
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs asset-board-faint">
+                                共 {data.holdings.length} 条
+                            </span>
+                            <button
+                                type="button"
+                                disabled={priceRefreshing}
+                                className="asset-board-chip shrink-0 rounded-full px-3 py-1.5 text-xs cursor-pointer disabled:opacity-50"
+                                onClick={refreshPrices}
+                            >
+                                {priceRefreshing ? "刷新中…" : "刷新净值"}
+                            </button>
+                        </div>
                     </div>
+                    {priceMessage && (
+                        <p className="mt-2 text-xs asset-board-muted">
+                            {priceMessage}
+                        </p>
+                    )}
                     <div className="mt-3 grid grid-cols-3 gap-2">
                         <button
                             type="button"

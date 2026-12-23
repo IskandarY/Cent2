@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useShallow } from "zustand/shallow";
 import { StorageAPI } from "@/api/storage";
-import { fmtMoney, isPendingBill, summarizeAssets } from "@/asset-board";
+import { isPendingBill } from "@/asset-board";
 import CloudLoopIcon from "@/assets/icons/cloud-loop.svg?react";
 import AnimatedNumber from "@/components/animated-number";
 import { showBookGuide } from "@/components/book/util";
@@ -44,10 +44,6 @@ export default function Page() {
                 : "icon-[mdi--cloud-remove-outline] text-red-600";
 
     const navigate = useNavigate();
-    const assetData = useLedgerStore(
-        useShallow((state) => state.infos?.meta.assets),
-    );
-    const assetSummary = useMemo(() => summarizeAssets(assetData), [assetData]);
     const pendingCount = useMemo(
         () => bills.filter(isPendingBill).length,
         [bills],
@@ -134,14 +130,15 @@ export default function Page() {
                             {currentBook.name}
                         </button>
                     )}
-                    <button
-                        type="button"
-                        className="absolute bottom-2.5 right-4 text-xs text-white/80 cursor-pointer cent-num"
-                        onClick={() => navigate("/assets")}
-                    >
-                        总资产 ¥{fmtMoney(assetSummary.totalCny)}
-                        {pendingCount > 0 && ` · 待整理 ${pendingCount}`}
-                    </button>
+                    {pendingCount > 0 && (
+                        <button
+                            type="button"
+                            className="absolute bottom-2.5 right-4 text-xs text-white/80 cursor-pointer cent-num"
+                            onClick={() => navigate("/assets")}
+                        >
+                            待整理 {pendingCount}
+                        </button>
+                    )}
                 </div>
             </div>
             <div className="flex justify-between items-center pl-7 pr-5 py-1 h-8 text-muted-foreground">
