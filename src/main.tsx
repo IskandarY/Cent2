@@ -7,6 +7,7 @@ import "./index.css";
 
 import Login from "./components/login";
 import { initIntl, LocaleProvider } from "./locale/index";
+import { setupPwaAutoUpdate } from "./pwa-update";
 import { usePreferenceStore } from "./store/preference";
 import { register as registerLaunchQueue } from "./utils/launch-queue";
 import { lazyWithReload } from "./utils/lazy";
@@ -28,3 +29,4 @@ initIntl(lang).then(() => {
 });
 
 registerLaunchQueue();
+setupPwaAutoUpdate();
