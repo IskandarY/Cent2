@@ -1,4 +1,4 @@
-import type { AssetData, AssetHolding, Bill } from "@/ledger/type";
+import type { AssetClass, AssetData, AssetHolding, Bill } from "@/ledger/type";
 
 /** 待整理标签：快速记录时可不选分类，先打此标签，整理后去掉 */
 export const PENDING_TAG_ID = "pending-organize";
@@ -193,6 +193,104 @@ export const KIND_LABELS: Record<AssetHolding["kind"], string> = {
     other_asset: "其他资产",
 };
 
+/** 资产大类（固定顺序）：名称、说明、配色（深浅色都可读） */
+export const ASSET_CLASSES: {
+    key: AssetClass;
+    name: string;
+    sub: string;
+    color: string;
+}[] = [
+    {
+        key: "liquid",
+        name: "活钱",
+        sub: "银行卡 · 货币基金 · 待到账",
+        color: "#1f9d9a",
+    },
+    {
+        key: "short_term",
+        name: "短期理财",
+        sub: "逆回购 · 短融 · BOXX",
+        color: "#315b7d",
+    },
+    { key: "bond", name: "债券基金", sub: "纯债 · 国开债", color: "#0e9f6e" },
+    {
+        key: "equity",
+        name: "股票类",
+        sub: "美股 · A股 · 日欧",
+        color: "#7c5cbf",
+    },
+    { key: "gold", name: "黄金", sub: "黄金ETF及联接", color: "#d97706" },
+    {
+        key: "high_risk",
+        name: "高风险账户",
+        sub: "cTrader · 欧易等",
+        color: "#db2777",
+    },
+];
+
+export const assetClassName = (key: AssetClass): string =>
+    ASSET_CLASSES.find((c) => c.key === key)?.name ?? key;
+
+export const assetClassColor = (key: AssetClass): string =>
+    ASSET_CLASSES.find((c) => c.key === key)?.color ?? "#718096";
+
+/**
+ * 持仓所属大类：显式 assetClass 优先，未填时自动识别。
+ * 顺序：高风险 → 黄金 → 短期理财 → 债券基金 → 活钱 → 其余股票类。
+ * 注意 BOXX 是 stock 但归短期理财；南方标普红利低波 008163 归股票类（不是标普500）。
+ */
+export const resolveAssetClass = (h: AssetHolding): AssetClass => {
+    if (h.assetClass) return h.assetClass;
+    const name = h.name ?? "";
+    const code = (h.code ?? "").toUpperCase();
+    const source = (h.source ?? "").toLowerCase();
+    if (
+        source === "ctrader" ||
+        source === "okx" ||
+        name.includes("欧易") ||
+        /ctrader/i.test(name) ||
+        h.kind === "futures_equity"
+    ) {
+        return "high_risk";
+    }
+    if (name.includes("黄金") || code === "008702" || code === "518850") {
+        return "gold";
+    }
+    if (
+        name.includes("逆回购") ||
+        code === "BOXX" ||
+        code === "511360" ||
+        code.startsWith("204")
+    ) {
+        return "short_term";
+    }
+    if (
+        name.includes("纯债") ||
+        name.includes("债券") ||
+        name.includes("国开债") ||
+        code === "159649"
+    ) {
+        return "bond";
+    }
+    if (
+        h.kind === "bank_balance" ||
+        h.kind === "cash" ||
+        name.includes("货币") ||
+        name.includes("待到账") ||
+        name.includes("应计股息")
+    ) {
+        return "liquid";
+    }
+    return "equity";
+};
+
+/** 持仓到期日：expiryDate 优先；没有时从备注里解析明确的「YYYY-MM-DD到期」 */
+export const holdingExpiryDate = (h: AssetHolding): string | undefined => {
+    if (h.expiryDate) return h.expiryDate;
+    const m = h.note?.match(/(\d{4}-\d{2}-\d{2})\s*到期/);
+    return m?.[1];
+};
+
 /** 持仓原币市值：manualValue 优先，否则 quantity × price */
 export const holdingValueNative = (h: AssetHolding): number => {
     if (h.manualValue !== undefined && h.manualValue !== null) {
@@ -204,8 +302,46 @@ export const holdingValueNative = (h: AssetHolding): number => {
     return 0;
 };
 
+/** 持仓折人民币金额；缺汇率时返回 0 且 fxMissing 为 true */
+export const holdingCny = (
+    h: AssetHolding,
+    fxRates?: AssetData["fxRates"],
+): { cny: number; rate: number; fxMissing: boolean } => {
+    const currency = (h.currency || "CNY").toUpperCase();
+    if (currency === "CNY") {
+        return { cny: holdingValueNative(h), rate: 1, fxMissing: false };
+    }
+    const rate = fxRates?.[currency]?.rateToCny ?? 0;
+    if (!(rate > 0)) return { cny: 0, rate: 0, fxMissing: true };
+    return { cny: holdingValueNative(h) * rate, rate, fxMissing: false };
+};
+
+/**
+ * 是否按归档展示：手动 archived，或折人民币为 0（自动归档，变回非 0 自动恢复显示）。
+ * 缺汇率导致折算为 0 的不算 0 元，避免把问题藏起来。
+ * 归档只是展示口径：金额仍计入总资产，在「更多-已归档」里可见、可恢复、可删除。
+ */
+export const isDisplayArchived = (
+    h: AssetHolding,
+    fxRates?: AssetData["fxRates"],
+): boolean => {
+    if (h.archived) return true;
+    const { cny, fxMissing } = holdingCny(h, fxRates);
+    return !fxMissing && Math.abs(cny) < 0.005;
+};
+
 export type AssetSummary = {
     totalCny: number;
+    /** 大类汇总（固定顺序，只含金额非 0 的大类；归档/0元持仓不计入展示） */
+    byClass: {
+        assetClass: AssetClass;
+        name: string;
+        sub: string;
+        color: string;
+        cny: number;
+        pct: number;
+        count: number;
+    }[];
     byCurrency: {
         currency: string;
         native: number;
@@ -213,8 +349,11 @@ export type AssetSummary = {
         rateToCny: number;
         fxMissing: boolean;
     }[];
-    bySource: { source: string; cny: number }[];
-    /** 勾稽：币种小计与来源小计是否都等于总资产 */
+    bySource: { source: string; cny: number; count: number }[];
+    /** 归档（手动或 0 元自动）持仓的折人民币合计，仍计入总资产 */
+    archivedCny: number;
+    archivedCount: number;
+    /** 勾稽：展示小计 + 归档金额是否都等于总资产 */
     reconciled: boolean;
     missingFx: string[];
 };
@@ -223,29 +362,37 @@ export const summarizeAssets = (data?: AssetData): AssetSummary => {
     const holdings = (data?.holdings ?? []).filter((h) => h.counted !== false);
     const fx = data?.fxRates ?? {};
     const currencyMap = new Map<string, { native: number; cny: number }>();
-    const sourceMap = new Map<string, number>();
+    const sourceMap = new Map<string, { cny: number; count: number }>();
+    const classMap = new Map<AssetClass, { cny: number; count: number }>();
     const missingFx = new Set<string>();
     let totalCny = 0;
+    let archivedCny = 0;
+    let archivedCount = 0;
     for (const h of holdings) {
         const native = holdingValueNative(h);
         const currency = (h.currency || "CNY").toUpperCase();
-        let rate = 1;
-        if (currency !== "CNY") {
-            const r = fx[currency]?.rateToCny;
-            if (r && r > 0) {
-                rate = r;
-            } else {
-                missingFx.add(currency);
-                rate = 0;
-            }
-        }
-        const cny = native * rate;
+        const { cny, fxMissing } = holdingCny(h, fx);
+        if (fxMissing) missingFx.add(currency);
+        // 归档只是展示口径：金额仍计入总资产，避免钱凭空消失
         totalCny += cny;
+        if (isDisplayArchived(h, fx)) {
+            archivedCny += cny;
+            archivedCount += 1;
+            continue;
+        }
         const cur = currencyMap.get(currency) ?? { native: 0, cny: 0 };
         cur.native += native;
         cur.cny += cny;
         currencyMap.set(currency, cur);
-        sourceMap.set(h.source, (sourceMap.get(h.source) ?? 0) + cny);
+        const src = sourceMap.get(h.source) ?? { cny: 0, count: 0 };
+        src.cny += cny;
+        src.count += 1;
+        sourceMap.set(h.source, src);
+        const cls = resolveAssetClass(h);
+        const entry = classMap.get(cls) ?? { cny: 0, count: 0 };
+        entry.cny += cny;
+        entry.count += 1;
+        classMap.set(cls, entry);
     }
     const byCurrency = Array.from(currencyMap.entries())
         .map(([currency, v]) => ({
@@ -255,20 +402,43 @@ export const summarizeAssets = (data?: AssetData): AssetSummary => {
             rateToCny: currency === "CNY" ? 1 : (fx[currency]?.rateToCny ?? 0),
             fxMissing: missingFx.has(currency),
         }))
+        // 币种全为 0（且不缺汇率）时不显示该币种行
+        .filter((c) => c.fxMissing || Math.abs(c.cny) >= 0.005)
         .sort((a, b) => b.cny - a.cny);
-    // 只包含实际有持仓的来源，不再补预置空来源
-    const bySource = sortSourceKeys(holdings.map((h) => h.source)).map(
-        (source) => ({ source, cny: sourceMap.get(source) ?? 0 }),
+    // 只包含实际有展示持仓的来源；来源全 0/全归档则无来源行
+    const bySource = sortSourceKeys(Array.from(sourceMap.keys())).map(
+        (source) => ({
+            source,
+            cny: sourceMap.get(source)?.cny ?? 0,
+            count: sourceMap.get(source)?.count ?? 0,
+        }),
     );
+    const byClass = ASSET_CLASSES.map((meta) => {
+        const entry = classMap.get(meta.key) ?? { cny: 0, count: 0 };
+        return {
+            assetClass: meta.key,
+            name: meta.name,
+            sub: meta.sub,
+            color: meta.color,
+            cny: entry.cny,
+            pct: totalCny > 0 ? (entry.cny / totalCny) * 100 : 0,
+            count: entry.count,
+        };
+    }).filter((c) => Math.abs(c.cny) >= 0.005);
     const sumCurrency = byCurrency.reduce((p, c) => p + c.cny, 0);
     const sumSource = bySource.reduce((p, c) => p + c.cny, 0);
+    const sumClass = byClass.reduce((p, c) => p + c.cny, 0);
     return {
         totalCny,
+        byClass,
         byCurrency,
         bySource,
+        archivedCny,
+        archivedCount,
         reconciled:
-            Math.abs(sumCurrency - totalCny) < 0.01 &&
-            Math.abs(sumSource - totalCny) < 0.01,
+            Math.abs(sumCurrency + archivedCny - totalCny) < 0.01 &&
+            Math.abs(sumSource + archivedCny - totalCny) < 0.01 &&
+            Math.abs(sumClass + archivedCny - totalCny) < 0.01,
         missingFx: Array.from(missingFx),
     };
 };
@@ -290,17 +460,33 @@ export const withTodaySnapshot = (data: AssetData): AssetData => {
     if (!data.holdings?.length) return data;
     const summary = summarizeAssets(data);
     const date = todayStr();
+    // 快照 bySource 不写 0 值来源；归档的非 0 持仓仍并入其来源，保持快照与总资产勾稽
+    const snapshotBySource = new Map<string, number>(
+        summary.bySource.map((s) => [s.source, s.cny]),
+    );
+    for (const h of data.holdings) {
+        if (h.counted === false || !isDisplayArchived(h, data.fxRates)) {
+            continue;
+        }
+        const { cny } = holdingCny(h, data.fxRates);
+        if (Math.abs(cny) < 0.005) continue;
+        snapshotBySource.set(
+            h.source,
+            (snapshotBySource.get(h.source) ?? 0) + cny,
+        );
+    }
     const snapshot = {
         date,
         totalCny: Math.round(summary.totalCny * 100) / 100,
         byCurrency: Object.fromEntries(
-            summary.byCurrency.map((c) => [
-                c.currency,
-                { native: c.native, cny: c.cny },
-            ]),
+            summary.byCurrency
+                .filter((c) => Math.abs(c.cny) >= 0.005)
+                .map((c) => [c.currency, { native: c.native, cny: c.cny }]),
         ),
         bySource: Object.fromEntries(
-            summary.bySource.map((s) => [s.source, s.cny]),
+            Array.from(snapshotBySource.entries()).filter(
+                ([, v]) => Math.abs(v) >= 0.005,
+            ),
         ),
     };
     const snapshots = [...(data.snapshots ?? [])];
@@ -353,6 +539,14 @@ export const parseAssetImport = (raw: unknown): AssetData => {
             channel: h.channel,
             market: h.market,
             counted: h.counted !== false,
+            assetClass: ASSET_CLASSES.some((c) => c.key === h.assetClass)
+                ? h.assetClass
+                : undefined,
+            expiryDate:
+                typeof h.expiryDate === "string" && h.expiryDate
+                    ? h.expiryDate
+                    : undefined,
+            archived: h.archived === true ? true : undefined,
             availableCash: h.availableCash ?? null,
             note: h.note,
             updatedAt: h.updatedAt,

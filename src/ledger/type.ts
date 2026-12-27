@@ -107,6 +107,15 @@ export type BillTag = {
     preferCurrency?: string;
 };
 
+/** 资产大类：钱实际投在哪（与 kind 的产品形式区分开） */
+export type AssetClass =
+    | "liquid" // 活钱
+    | "short_term" // 短期理财
+    | "bond" // 债券基金
+    | "equity" // 股票类
+    | "gold" // 黄金
+    | "high_risk"; // 高风险账户
+
 /** 资产看板：持仓（存在 meta.json 的 assets 字段，随账本同步到私有数据仓库） */
 export type AssetHolding = {
     id: string;
@@ -134,6 +143,19 @@ export type AssetHolding = {
     market?: string;
     /** 是否计入总资产，默认 true；期货合约备忘等设 false */
     counted?: boolean;
+    /**
+     * 资产大类（活钱/短期理财/债券基金/股票类/黄金/高风险账户）。
+     * 不填时按名称/代码/来源自动识别，填了以显式值为准。
+     */
+    assetClass?: AssetClass;
+    /** 到期日 YYYY-MM-DD（逆回购、定期等），到期后改记为现金 */
+    expiryDate?: string;
+    /**
+     * 展示归档：true 时不在大类/来源/币种列表里显示，只在「更多-已归档」里可见可恢复。
+     * 仅是展示归档，金额仍计入总资产，避免钱凭空消失；
+     * 折人民币为 0 的持仓自动按归档处理，金额变回非 0 自动重新显示。
+     */
+    archived?: boolean;
     availableCash?: number | null;
     note?: string;
     updatedAt?: string;
