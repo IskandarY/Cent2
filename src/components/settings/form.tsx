@@ -12,6 +12,7 @@ import { Button } from "../ui/button";
 import AboutSettingsItem from "./about";
 import LabSettingsItem from "./lab";
 import LanguageSettingsItem from "./language";
+import RefreshSettingsItem from "./refresh";
 import ThemeSettingsItem from "./theme";
 import UserSettingsItem from "./user";
 
@@ -128,6 +129,7 @@ export default function SettingsForm({
                             {t("other-settings")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
+                            <RefreshSettingsItem />
                             <LabSettingsItem />
                             <AboutSettingsItem />
                             <ThemeSettingsItem />
