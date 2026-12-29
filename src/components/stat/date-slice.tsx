@@ -165,9 +165,9 @@ export function DateSliced({
                                 variant="ghost"
                                 size="sm"
                                 className={cn(
-                                    "text-primary/40 px-2",
+                                    "rounded-full px-3 text-white/60",
                                     selectedSlice === slice.label &&
-                                        "text-primary",
+                                        "bg-white/25 font-semibold text-white",
                                 )}
                                 onClick={() => {
                                     onValueChange?.(
