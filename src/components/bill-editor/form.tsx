@@ -241,7 +241,7 @@ export default function EditorForm({
                 className="h-full gap-2 pb-0 scrollbar-hidden"
                 onBack={goBack}
                 title={
-                    <div className="w-full pl-[88px] min-h-12 rounded-lg flex pt-2 pb-0 overflow-hidden scrollbar-hidden">
+                    <div className="flex min-h-12 w-full min-w-0 overflow-hidden rounded-lg pt-1 pb-0 scrollbar-hidden">
                         <div className="text-white">
                             <Switch.Root
                                 className="relative flex h-12 w-24 items-center justify-center rounded-full bg-[#17263f] p-1 shadow-[0_12px_28px_rgb(23_38_63/0.28)] dark:border dark:border-white/15 dark:bg-white/10"

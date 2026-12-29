@@ -37,7 +37,7 @@ export default function PopupLayout({
                             {t("back")}
                         </button>
                     )}
-                    <div className="flex min-h-10 min-w-0 flex-1 items-center justify-center truncate text-center text-[17px] font-bold tracking-[-0.025em]">
+                    <div className="flex min-h-10 min-w-0 flex-1 items-center justify-center text-center text-[17px] font-bold tracking-[-0.025em]">
                         {title}
                     </div>
                     {right && (
