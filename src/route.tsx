@@ -18,6 +18,7 @@ const Stat = lazyWithReload(
 
 const Search = lazyWithReload(() => import("@/pages/search"));
 const Assets = lazyWithReload(() => import("@/pages/assets"));
+const Settings = lazyWithReload(() => import("@/pages/settings"));
 
 function RootRoute() {
     return (
@@ -37,6 +38,14 @@ function RootRoute() {
                     element={
                         <Suspense fallback={<LoadingSkeleton />}>
                             <Assets />
+                        </Suspense>
+                    }
+                />
+                <Route
+                    path="/settings"
+                    element={
+                        <Suspense fallback={<LoadingSkeleton />}>
+                            <Settings />
                         </Suspense>
                     }
                 />

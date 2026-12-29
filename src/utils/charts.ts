@@ -422,6 +422,26 @@ export function processBillDataForCharts(
     };
 }
 
+const areaGradient = (color: string) => ({
+    type: "linear" as const,
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+        { offset: 0, color: `${color}38` },
+        { offset: 1, color: `${color}00` },
+    ],
+});
+const chartTooltip = {
+    backgroundColor: "rgba(17,24,39,0.92)",
+    borderWidth: 0,
+    textStyle: { color: "#fff", fontSize: 12 },
+    extraCssText:
+        "border-radius:12px;padding:8px 12px;box-shadow:0 12px 32px rgba(0,0,0,.24);",
+};
+const axisLabelStyle = { fontSize: 10, color: "#8a94a6" };
+
 export const overallTrendOption = (
     dataset: { source: any[] },
     options?: ECOption,
@@ -429,13 +449,23 @@ export const overallTrendOption = (
     merge(
         {
             // 提示框，'axis' 表示鼠标悬浮在x轴上时触发
-            tooltip: {
-                trigger: "axis",
+            tooltip: { trigger: "axis", ...chartTooltip },
+            grid: {
+                left: 8,
+                right: 12,
+                top: 56,
+                bottom: 4,
+                containLabel: true,
             },
+            animationDuration: 600,
+            animationEasing: "cubicOut",
             // 图例，用于筛选系列
             legend: {
-                // ECharts 会自动从 dataset.source 的第一行读取图例名称
-                // ['date', '收入', '支出', '结余'] -> '收入', '支出', '结余'
+                top: 28,
+                icon: "roundRect",
+                itemWidth: 14,
+                itemHeight: 4,
+                textStyle: { fontSize: 11, color: "#8a94a6" },
             },
             // ECharts 的数据核心
             dataset: dataset,
@@ -444,17 +474,9 @@ export const overallTrendOption = (
             xAxis: {
                 type: "category",
                 boundaryGap: false, // 折线图建议设为 false，让线贴近y轴
-                axisLabel: {
-                    fontSize: 10, // 设置 y 轴刻度标签字体大小
-                },
-                axisLine: {
-                    show: true, // 确保 X 轴线显示
-                    lineStyle: {
-                        color: "#666", // 可以设置轴线颜色
-                        width: 1, // 可以设置轴线宽度
-                        // type: 'solid'  // 也可以设置线的类型，如实线 'solid'，虚线 'dashed'
-                    },
-                },
+                axisLabel: axisLabelStyle,
+                axisTick: { show: false },
+                axisLine: { show: false },
             },
             // y轴配置，type: 'value' 表示数值轴
             yAxis: {
@@ -467,34 +489,48 @@ export const overallTrendOption = (
                         // color: '#ccc' // 可以设置颜色
                     },
                 },
-                axisLabel: {
-                    fontSize: 10, // 设置 y 轴刻度标签字体大小
-                },
-                axisLine: {
-                    show: true, // 确保 X 轴线显示
-                    lineStyle: {
-                        color: "#666", // 可以设置轴线颜色
-                        width: 1, // 可以设置轴线宽度
-                        // type: 'solid'  // 也可以设置线的类型，如实线 'solid'，虚线 'dashed'
-                    },
-                },
+                axisLabel: axisLabelStyle,
+                axisTick: { show: false },
+                axisLine: { show: false },
             },
             // 系列列表，定义了图表中的每一条线（或其他图形）
             series: [
                 // ECharts 会自动将 dataset 的第二列('收入')映射到第一个系列
                 {
                     type: "line",
-                    smooth: true,
+                    smooth: 0.35,
+                    symbol: "circle",
+                    symbolSize: 5,
+                    showSymbol: false,
+                    lineStyle: { width: 2.5 },
+                    areaStyle: {
+                        color: areaGradient(getCSSVariable("--color-income")),
+                    },
                     color: getCSSVariable("--color-income"),
                 },
                 // 第三列('支出')映射到第二个系列
                 {
                     type: "line",
-                    smooth: true,
+                    smooth: 0.35,
+                    symbol: "circle",
+                    symbolSize: 5,
+                    showSymbol: false,
+                    lineStyle: { width: 2.5 },
+                    areaStyle: {
+                        color: areaGradient(getCSSVariable("--color-expense")),
+                    },
                     color: getCSSVariable("--color-expense"),
                 },
                 // 第四列('结余')映射到第三个系列
-                { type: "line", smooth: true, color: "black" },
+                {
+                    type: "line",
+                    smooth: 0.35,
+                    symbol: "circle",
+                    symbolSize: 5,
+                    showSymbol: false,
+                    lineStyle: { width: 2, type: "dashed" },
+                    color: "#8a94a6",
+                },
             ],
         },
         options,
@@ -514,14 +550,39 @@ export const userTrendOption = (
     const seriesCount = dataset.source[0].length - 1;
 
     const baseOption: ECOption = {
-        tooltip: { trigger: "axis" },
-        legend: {},
+        tooltip: { trigger: "axis", ...chartTooltip },
+        legend: {
+            top: 28,
+            icon: "roundRect",
+            itemWidth: 14,
+            itemHeight: 4,
+            textStyle: { fontSize: 11, color: "#8a94a6" },
+        },
+        grid: { left: 8, right: 12, top: 68, bottom: 4, containLabel: true },
+        animationDuration: 600,
         dataset: dataset,
-        xAxis: { type: "category", boundaryGap: false },
-        yAxis: { type: "value" },
+        xAxis: {
+            type: "category",
+            boundaryGap: false,
+            axisLabel: axisLabelStyle,
+            axisTick: { show: false },
+            axisLine: { show: false },
+        },
+        yAxis: {
+            type: "value",
+            axisLabel: axisLabelStyle,
+            axisLine: { show: false },
+            splitLine: {
+                lineStyle: { type: "dashed", color: "rgba(138,148,166,0.18)" },
+            },
+        },
         series: Array.from({ length: seriesCount }, (_, i) => ({
             type: "line",
-            smooth: true,
+            smooth: 0.35,
+            symbol: "circle",
+            symbolSize: 5,
+            showSymbol: false,
+            lineStyle: { width: 2.5 },
             name: dataset.source[0][i + 1], // 系列名称，用于图例和 tooltip
             encode: {
                 x: "date", // 映射到 dataset 中的 'date' 列
@@ -553,17 +614,33 @@ export const structureOption = (dataset: any[], options?: ECOption) => {
             tooltip: {
                 trigger: "item",
                 formatter: "{b}: {c} ({d}%)",
+                ...chartTooltip,
             },
             legend: {
-                orient: "vertical",
-                left: "left",
+                bottom: 0,
+                icon: "circle",
+                itemWidth: 8,
+                itemHeight: 8,
+                itemGap: 14,
+                textStyle: { fontSize: 11, color: "#8a94a6" },
             },
+            animationDuration: 600,
             series: [
                 {
                     name: "支出类型",
                     type: "pie",
-                    center: ["55%", "50%"],
-                    radius: "55%",
+                    center: ["50%", "46%"],
+                    radius: ["40%", "60%"],
+                    itemStyle: {
+                        borderRadius: 6,
+                        borderColor: "rgba(255,255,255,0.9)",
+                        borderWidth: 2,
+                    },
+                    label: {
+                        formatter: "{b} {d}%",
+                        fontSize: 11,
+                        color: "#8a94a6",
+                    },
                     labelLine: {
                         show: true,
                         length: 10,
@@ -581,7 +658,7 @@ export const structureOption = (dataset: any[], options?: ECOption) => {
                         itemStyle: {
                             shadowBlur: 10,
                             shadowOffsetX: 0,
-                            shadowColor: "rgba(0, 0, 0, 0.5)",
+                            shadowColor: "rgba(0, 0, 0, 0.25)",
                         },
                     },
                 },

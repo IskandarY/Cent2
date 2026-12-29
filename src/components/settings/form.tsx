@@ -85,14 +85,17 @@ function UserInfo() {
 export default function SettingsForm({
     onConfirm,
     onCancel,
+    page,
 }: {
     onConfirm?: (isEdit: boolean) => void;
     onCancel?: () => void;
+    page?: boolean;
 }) {
     const t = useIntl();
 
     return (
         <PopupLayout
+            hideBack={page}
             onBack={onCancel}
             title={t("settings")}
             className="h-full overflow-hidden"

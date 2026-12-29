@@ -4,9 +4,8 @@ import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import ComplexAddButton from "./add-button";
 import { goAddBill } from "./bill-editor";
-import { showSettings } from "./settings";
 
-type TabPath = "/" | "/stat" | "/assets";
+type TabPath = "/" | "/stat" | "/assets" | "/settings";
 
 export default function Navigation() {
     const location = useLocation();
@@ -14,7 +13,9 @@ export default function Navigation() {
     const reduceMotion = useReducedMotion();
 
     const currentTab = useMemo(() => {
-        return ["/stat", "/", "/assets"].find((x) => location.pathname === x);
+        return ["/stat", "/", "/assets", "/settings"].find(
+            (x) => location.pathname === x,
+        );
     }, [location.pathname]);
 
     const capsuleTransition = reduceMotion
@@ -70,19 +71,7 @@ export default function Navigation() {
                 />
             </div>
             {tabButton("/stat", "统计", "icon-[mdi--chart-box-outline]")}
-            <button
-                type="button"
-                aria-label="设置"
-                className="relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 text-muted-foreground transition-[color,transform] duration-200 hover:text-foreground active:scale-95 sm:h-14 sm:w-full sm:flex-none"
-                onClick={() => {
-                    showSettings();
-                }}
-            >
-                <i className="icon-[mdi--more-horiz] size-5"></i>
-                <span className="text-[10px] leading-none font-medium">
-                    设置
-                </span>
-            </button>
+            {tabButton("/settings", "设置", "icon-[mdi--more-horiz]")}
         </nav>,
         document.body,
     );
