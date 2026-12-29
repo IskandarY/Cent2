@@ -99,7 +99,7 @@ export default function SettingsForm({
             onBack={onCancel}
             title={page ? "" : t("settings")}
             className={
-                page ? "h-full overflow-hidden pt-1" : "h-full overflow-hidden"
+                page ? "h-full overflow-hidden pt-3" : "h-full overflow-hidden"
             }
         >
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
