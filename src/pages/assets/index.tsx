@@ -1112,12 +1112,14 @@ export default function AssetsPage() {
                                         <div
                                             key={c.assetClass}
                                             className={
-                                                open ? "col-span-2" : undefined
+                                                open
+                                                    ? "col-span-2 min-w-0 overflow-hidden rounded-[18px]"
+                                                    : "min-w-0"
                                             }
                                         >
                                             <button
                                                 type="button"
-                                                className="asset-board-row asset-tile flex h-full w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
+                                                className="asset-board-row asset-tile flex min-h-[132px] w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
                                                 style={{
                                                     background: `color-mix(in srgb, ${c.color} 30%, var(--ab-card))`,
                                                 }}
@@ -1157,7 +1159,7 @@ export default function AssetsPage() {
                                                 <ExpandChevron open={open} />
                                             </button>
                                             <AnimatedExpand open={open}>
-                                                <div className="border-t asset-board-line -mx-4">
+                                                <div className="border-t asset-board-line">
                                                     {renderHoldingList(
                                                         rows,
                                                         `class:${c.assetClass}`,
@@ -1346,10 +1348,17 @@ export default function AssetsPage() {
                                     );
                                 }
                                 return (
-                                    <div key={src.key}>
+                                    <div
+                                        key={src.key}
+                                        className={
+                                            open
+                                                ? "col-span-2 min-w-0 overflow-hidden rounded-[18px]"
+                                                : "min-w-0"
+                                        }
+                                    >
                                         <button
                                             type="button"
-                                            className="asset-board-row asset-tile flex h-full w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
+                                            className="asset-board-row asset-tile flex min-h-[132px] w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
                                             style={{
                                                 background: `color-mix(in srgb, ${color} 30%, var(--ab-card))`,
                                             }}
@@ -1398,7 +1407,7 @@ export default function AssetsPage() {
                                             <ExpandChevron open={open} />
                                         </button>
                                         <AnimatedExpand open={open}>
-                                            <div className="border-t asset-board-line -mx-4">
+                                            <div className="border-t asset-board-line">
                                                 {renderHoldingList(
                                                     rows,
                                                     `source:${src.key}`,
