@@ -654,16 +654,8 @@ export const structureOption = (dataset: any[], options?: ECOption) => {
                     },
                     // 使用处理后的带颜色数据
                     data: coloredData,
-                    selectedMode: "single",
-                    select: {
-                        itemStyle: {
-                            shadowBlur: 12,
-                            shadowColor: "rgba(0, 0, 0, 0.3)",
-                        },
-                    },
                     emphasis: {
-                        scale: true,
-                        scaleSize: 6,
+                        scale: false,
                         itemStyle: {
                             shadowBlur: 10,
                             shadowOffsetX: 0,
