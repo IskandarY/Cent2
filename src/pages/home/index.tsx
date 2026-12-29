@@ -138,38 +138,6 @@ export default function Page() {
                 className="relative mx-auto cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-5"
             >
                 <div className="pointer-events-none absolute -top-20 -right-14 h-44 w-44 rounded-full bg-sky-300/10 blur-2xl dark:bg-sky-400/15" />
-                <button
-                    type="button"
-                    aria-label={`${syncText}，点按同步`}
-                    className="cent-island relative z-10 mx-auto mb-4 flex h-9 max-w-full cursor-pointer items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-transform duration-200 active:scale-95"
-                    onClick={() => {
-                        StorageAPI.toSync();
-                    }}
-                >
-                    <span
-                        className={cn(
-                            "h-2 w-2 shrink-0 rounded-full",
-                            sync === "success" &&
-                                "bg-emerald-400 shadow-[0_0_0_5px_rgb(52_211_153/0.16)]",
-                            sync === "syncing" &&
-                                "animate-pulse bg-sky-300 shadow-[0_0_0_5px_rgb(125_211_252/0.16)]",
-                            sync === "wait" && "bg-amber-300",
-                            sync !== "success" &&
-                                sync !== "syncing" &&
-                                sync !== "wait" &&
-                                "bg-rose-400",
-                        )}
-                    />
-                    <span className="truncate">
-                        {syncText}
-                        {pendingCount > 0 && ` · 待整理 ${pendingCount}`}
-                    </span>
-                    {sync === "syncing" ? (
-                        <CloudLoopIcon width={16} height={16} />
-                    ) : (
-                        <i className={cn(syncIconClassName, "size-4")}></i>
-                    )}
-                </button>
                 <div className="pointer-events-none absolute -bottom-24 left-10 h-40 w-40 rounded-full bg-slate-300/10 blur-2xl dark:bg-slate-400/10" />
                 <div className="relative flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -179,6 +147,44 @@ export default function Page() {
                         <div className="mt-1 text-xs text-muted-foreground">
                             {denseDate(currentDate)}
                             {currentBook && ` · ${currentBook.name}`}
+                            <button
+                                type="button"
+                                aria-label={`${syncText}，点按同步`}
+                                className="cent-island ml-2 inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2 align-middle text-[10px] font-medium transition-transform duration-200 active:scale-95"
+                                onClick={() => {
+                                    StorageAPI.toSync();
+                                }}
+                            >
+                                <span
+                                    className={cn(
+                                        "h-2 w-2 shrink-0 rounded-full",
+                                        sync === "success" &&
+                                            "bg-emerald-400 shadow-[0_0_0_5px_rgb(52_211_153/0.16)]",
+                                        sync === "syncing" &&
+                                            "animate-pulse bg-sky-300 shadow-[0_0_0_5px_rgb(125_211_252/0.16)]",
+                                        sync === "wait" && "bg-amber-300",
+                                        sync !== "success" &&
+                                            sync !== "syncing" &&
+                                            sync !== "wait" &&
+                                            "bg-rose-400",
+                                    )}
+                                />
+                                <span className="truncate">
+                                    {syncText}
+                                    {pendingCount > 0 &&
+                                        ` · 待整理 ${pendingCount}`}
+                                </span>
+                                {sync === "syncing" ? (
+                                    <CloudLoopIcon width={16} height={16} />
+                                ) : (
+                                    <i
+                                        className={cn(
+                                            syncIconClassName,
+                                            "size-4",
+                                        )}
+                                    ></i>
+                                )}
+                            </button>
                         </div>
                     </div>
                     {currentBook && (
