@@ -171,7 +171,7 @@ const [LabSettingsProvider, showLabSettings] = createConfirmProvider(Form, {
     dialogTitle: "experimental-functions",
     dialogModalClose: true,
     contentClassName:
-        "h-full w-full max-h-full max-w-full rounded-none sm:rounded-md sm:max-h-[55vh] sm:w-[90vw] sm:max-w-[500px]",
+        "h-[85dvh] w-[calc(100vw-24px)] max-w-[500px] rounded-[24px] overflow-hidden",
 });
 
 export default function LabSettingsItem() {
