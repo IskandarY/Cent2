@@ -37,6 +37,8 @@ type LedgerStoreState = {
         | "success"
         /** 同步失败*/
         | "failed";
+    /** 上次同步成功时间 ISO，本地持久化 */
+    lastSyncAt?: string;
 };
 
 type LedgerStoreActions = {
@@ -225,9 +227,14 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
             console.log("start sync");
             try {
                 await finished;
+                const now = new Date().toISOString();
+                try {
+                    localStorage.setItem("cent-last-sync-at", now);
+                } catch {}
                 set(
                     produce((state: LedgerStoreState) => {
                         state.sync = "success";
+                        state.lastSyncAt = now;
                     }),
                 );
                 console.log("sync success");
@@ -296,6 +303,10 @@ export const useLedgerStore = create<LedgerStore>()((set, get) => {
     return {
         loading: false,
         sync: "success" as LedgerStore["sync"],
+        lastSyncAt:
+            (typeof localStorage !== "undefined" &&
+                localStorage.getItem("cent-last-sync-at")) ||
+            undefined,
         bills: [],
         actions: [],
         pendingCursor: undefined,

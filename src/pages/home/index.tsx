@@ -174,7 +174,11 @@ export default function Page() {
                     <button
                         type="button"
                         aria-label={`${syncText}，点按同步`}
-                        className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-[11px] text-muted-foreground transition-transform duration-200 active:scale-95"
+                        className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 px-1 text-[11px] text-muted-foreground transition-transform duration-200 active:scale-95",
+                            sync === "failed" &&
+                                "rounded-full bg-[#b0563f]/15 px-2.5 py-1 font-semibold text-[#b0563f]",
+                        )}
                         onClick={() => {
                             StorageAPI.toSync();
                         }}

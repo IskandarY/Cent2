@@ -1,4 +1,10 @@
-import type { AssetClass, AssetData, AssetHolding, Bill } from "@/ledger/type";
+import type {
+    AssetClass,
+    AssetData,
+    AssetHolding,
+    AssetReminder,
+    Bill,
+} from "@/ledger/type";
 
 /** 待整理标签：快速记录时可不选分类，先打此标签，整理后去掉 */
 export const PENDING_TAG_ID = "pending-organize";
@@ -455,8 +461,77 @@ export const todayStr = () => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+/** 事项下一次日期：重复事项已过期时滚动到下个周期 */
+export const reminderNextDate = (
+    r: AssetReminder,
+    today = todayStr(),
+): string => {
+    let date = r.date;
+    if (!r.repeat) return date;
+    const step = () => {
+        const d = new Date(`${date}T00:00:00`);
+        if (r.repeat === "monthly") d.setMonth(d.getMonth() + 1);
+        else d.setFullYear(d.getFullYear() + 1);
+        const pad = (n: number) => String(n).padStart(2, "0");
+        date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+    let guard = 0;
+    while (date < today && guard++ < 240) step();
+    return date;
+};
+
+export const daysUntil = (date: string, today = todayStr()): number =>
+    Math.round(
+        (new Date(`${date}T00:00:00`).getTime() -
+            new Date(`${today}T00:00:00`).getTime()) /
+            86400000,
+    );
+
+/** 未来 N 天内（含已逾期未处理）事项，按日期排序 */
+export const upcomingReminders = (
+    reminders: AssetReminder[] | undefined,
+    days = 30,
+    today = todayStr(),
+): (AssetReminder & { nextDate: string; daysLeft: number })[] =>
+    (reminders ?? [])
+        .map((r) => {
+            const nextDate = reminderNextDate(r, today);
+            return { ...r, nextDate, daysLeft: daysUntil(nextDate, today) };
+        })
+        .filter((r) => r.daysLeft <= days)
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+
+export const REMINDER_KIND_LABELS: Record<AssetReminder["kind"], string> = {
+    subscription: "订阅",
+    expiry: "到期",
+    arrival: "到账",
+    invest: "建仓",
+    document: "证件",
+    other: "其他",
+};
+
+/**
+ * 来源数据新鲜度：取该来源持仓最新的 priceAsOf/updatedAt；
+ * 全是手动余额且无日期时返回 undefined（调用方标注手动更新）。
+ */
+export const sourceFreshness = (
+    holdings: AssetHolding[],
+    today = todayStr(),
+): { date?: string; staleDays: number; manual: boolean } => {
+    const dates = holdings
+        .flatMap((h) => [h.priceAsOf, h.updatedAt?.slice(0, 10)])
+        .filter(Boolean) as string[];
+    const manual = holdings.every((h) => h.manualValue != null);
+    if (!dates.length) return { staleDays: 0, manual };
+    const date = dates.sort().at(-1);
+    return { date, staleDays: Math.max(0, -daysUntil(date!, today)), manual };
+};
+
 /** 把当日快照写入 AssetData（同日覆盖），返回新数据；无变化时返回原引用 */
-export const withTodaySnapshot = (data: AssetData): AssetData => {
+export const withTodaySnapshot = (
+    data: AssetData,
+    flows?: { expenseCny: number; incomeCny: number },
+): AssetData => {
     if (!data.holdings?.length) return data;
     const summary = summarizeAssets(data);
     const date = todayStr();
@@ -488,14 +563,23 @@ export const withTodaySnapshot = (data: AssetData): AssetData => {
                 ([, v]) => Math.abs(v) >= 0.005,
             ),
         ),
+        ...(flows ? { flows } : {}),
     };
     const snapshots = [...(data.snapshots ?? [])];
     const idx = snapshots.findIndex((s) => s.date === date);
     if (idx >= 0) {
-        if (Math.abs(snapshots[idx].totalCny - snapshot.totalCny) < 0.005) {
+        const prev = snapshots[idx];
+        const flowsSame =
+            !flows ||
+            (prev.flows?.expenseCny === flows.expenseCny &&
+                prev.flows?.incomeCny === flows.incomeCny);
+        if (Math.abs(prev.totalCny - snapshot.totalCny) < 0.005 && flowsSame) {
             return data;
         }
-        snapshots[idx] = snapshot;
+        snapshots[idx] = {
+            ...snapshot,
+            flows: flows ?? prev.flows,
+        };
     } else {
         snapshots.push(snapshot);
     }
@@ -552,12 +636,39 @@ export const parseAssetImport = (raw: unknown): AssetData => {
             updatedAt: h.updatedAt,
         } as AssetHolding;
     });
+    const reminders: AssetReminder[] | undefined = Array.isArray(obj.reminders)
+        ? (obj.reminders as Partial<AssetReminder>[])
+              .filter(
+                  (r) =>
+                      r &&
+                      typeof r.title === "string" &&
+                      typeof r.date === "string",
+              )
+              .map((r, i) => ({
+                  id: String(r.id ?? `reminder-imported-${Date.now()}-${i}`),
+                  title: r.title as string,
+                  date: r.date as string,
+                  amount: r.amount ?? null,
+                  currency: r.currency,
+                  kind: (Object.keys(REMINDER_KIND_LABELS).includes(
+                      r.kind ?? "",
+                  )
+                      ? r.kind
+                      : "other") as AssetReminder["kind"],
+                  repeat:
+                      r.repeat === "monthly" || r.repeat === "yearly"
+                          ? r.repeat
+                          : undefined,
+                  note: r.note,
+              }))
+        : undefined;
     return {
         holdings,
         fxRates: (obj.fxRates as AssetData["fxRates"]) ?? {},
         snapshots: Array.isArray(obj.snapshots)
             ? (obj.snapshots as AssetData["snapshots"])
             : [],
+        reminders,
         updatedAt: new Date().toISOString(),
     };
 };

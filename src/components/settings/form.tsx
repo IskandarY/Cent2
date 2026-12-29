@@ -9,6 +9,7 @@ import CurrencySettingsItem from "../currency";
 import DataManagerSettingsItem from "../data-manager";
 import modal from "../modal";
 import { Button } from "../ui/button";
+import BackupHealthCard from "./backup-health";
 import LabSettingsItem from "./lab";
 import LanguageSettingsItem from "./language";
 import RefreshSettingsItem from "./refresh";
@@ -139,6 +140,7 @@ export default function SettingsForm({
                             <LanguageSettingsItem />
                         </div>
                     </div>
+                    <BackupHealthCard />
                 </div>
             </div>
         </PopupLayout>

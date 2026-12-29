@@ -165,6 +165,24 @@ export type AssetSnapshot = {
     totalCny: number;
     byCurrency?: Record<string, { native: number; cny: number }>;
     bySource?: Record<string, number>;
+    /** 当日已知现金流分量（人民币），供资产变化拆因；旧快照无此字段 */
+    flows?: {
+        expenseCny: number;
+        incomeCny: number;
+    };
+};
+
+/** 到期/续费雷达事项，随 meta.json 的 assets 同步 */
+export type AssetReminder = {
+    id: string;
+    title: string;
+    /** 下一次日期 YYYY-MM-DD */
+    date: string;
+    amount?: number | null;
+    currency?: string;
+    kind: "subscription" | "expiry" | "arrival" | "invest" | "document" | "other";
+    repeat?: "monthly" | "yearly";
+    note?: string;
 };
 
 export type AssetData = {
@@ -172,6 +190,8 @@ export type AssetData = {
     /** 汇率：1 单位外币 = rateToCny 人民币 */
     fxRates?: Record<string, { rateToCny: number; asOf?: string }>;
     snapshots?: AssetSnapshot[];
+    /** 到期/续费雷达事项列表 */
+    reminders?: AssetReminder[];
     updatedAt?: string;
 };
 

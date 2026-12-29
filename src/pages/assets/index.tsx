@@ -38,7 +38,10 @@ import {
     KIND_LABELS,
     PENDING_TAG_ID,
     parseAssetImport,
+    REMINDER_KIND_LABELS,
     resolveAssetClass,
+    sourceFreshness,
+    upcomingReminders,
     resolveSourceKey,
     sortSourceKeys,
     sourceColor,
@@ -50,7 +53,12 @@ import {
 } from "@/asset-board";
 import { refreshHoldingPrices } from "@/asset-board/price-refresh";
 import { amountToNumber } from "@/ledger/bill";
-import type { AssetClass, AssetData, AssetHolding } from "@/ledger/type";
+import type {
+    AssetClass,
+    AssetData,
+    AssetHolding,
+    AssetReminder,
+} from "@/ledger/type";
 import { useCurrencyStore } from "@/store/currency";
 import { useLedgerStore } from "@/store/ledger";
 import { cn } from "@/utils";
@@ -243,6 +251,8 @@ export default function AssetsPage() {
     );
     const [showMore, setShowMore] = useState(false);
     const [pendingOpen, setPendingOpen] = useState(false);
+    const [reminderDraft, setReminderDraft] =
+        useState<Partial<AssetReminder> | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const sourceListId = useId();
     const currencyListId = useId();
@@ -265,19 +275,70 @@ export default function AssetsPage() {
         }));
     }, []);
 
+    // 当日已知现金流（不含待整理），随快照存下供资产变化拆因
+    const todayFlows = useMemo(() => {
+        const today = todayStr();
+        let expenseCny = 0;
+        let incomeCny = 0;
+        for (const b of bills) {
+            if (isPendingBill(b)) continue;
+            const d = new Date(b.time);
+            const pad = (n: number) => String(n).padStart(2, "0");
+            const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            if (date !== today) continue;
+            if (b.type === "expense") expenseCny += amountToNumber(b.amount);
+            else incomeCny += amountToNumber(b.amount);
+        }
+        return {
+            expenseCny: Math.round(expenseCny * 100) / 100,
+            incomeCny: Math.round(incomeCny * 100) / 100,
+        };
+    }, [bills]);
+
     // 打开资产页时记录当日快照（同日同额不重复写）
     useEffect(() => {
         useLedgerStore.getState().refreshBillList();
     }, []);
     useEffect(() => {
         if (!data.holdings?.length) return;
-        const next = withTodaySnapshot(data);
-        const key = `${todayStr()}-${summary.totalCny.toFixed(2)}`;
+        const next = withTodaySnapshot(data, todayFlows);
+        const key = `${todayStr()}-${summary.totalCny.toFixed(2)}-${todayFlows.expenseCny}-${todayFlows.incomeCny}`;
         if (next !== data && snapshotGuard.current !== key) {
             snapshotGuard.current = key;
             saveData(next);
         }
-    }, [data, summary.totalCny, saveData]);
+    }, [data, summary.totalCny, saveData, todayFlows]);
+
+
+    const saveReminder = async () => {
+        if (!reminderDraft?.title?.trim() || !reminderDraft.date) return;
+        const reminder: AssetReminder = {
+            id: reminderDraft.id ?? `reminder-${Date.now()}`,
+            title: reminderDraft.title.trim(),
+            date: reminderDraft.date,
+            amount: reminderDraft.amount ?? null,
+            currency: reminderDraft.currency || "CNY",
+            kind: reminderDraft.kind ?? "other",
+            repeat: reminderDraft.repeat,
+            note: reminderDraft.note || undefined,
+        };
+        const reminders = reminderDraft.id
+            ? (data.reminders ?? []).map((r) =>
+                  r.id === reminder.id ? reminder : r,
+              )
+            : [...(data.reminders ?? []), reminder];
+        await saveData({ ...data, reminders });
+        setReminderDraft(null);
+        setMessage("到期事项已保存，随账本同步");
+    };
+
+    const deleteReminder = async (id: string) => {
+        await saveData({
+            ...data,
+            reminders: (data.reminders ?? []).filter((r) => r.id !== id),
+        });
+        setReminderDraft(null);
+    };
 
     const saveHolding = async () => {
         if (!draft?.name.trim() || !draft.source.trim()) return;
@@ -332,6 +393,7 @@ export default function AssetsPage() {
                 snapshots: imported.snapshots?.length
                     ? imported.snapshots
                     : (data.snapshots ?? []),
+                reminders: imported.reminders ?? data.reminders,
             };
             await saveData(withTodaySnapshot(merged));
             setShowImport(false);
@@ -587,6 +649,32 @@ export default function AssetsPage() {
         snapshotRange === 0
             ? sortedSnapshots
             : sortedSnapshots.slice(-snapshotRange);
+    // 资产变化拆因：最新快照 vs 前一快照；支出/收入取账单（或快照已存 flows），
+    // 残差归估值变化（估算，含出入金与手动余额调整），三者勾稽等于总变化
+    const changeBreakdown = (() => {
+        if (sortedSnapshots.length < 2) return null;
+        const latest = sortedSnapshots.at(-1)!;
+        const prev = sortedSnapshots.at(-2)!;
+        const total = latest.totalCny - prev.totalCny;
+        let expense = latest.flows?.expenseCny;
+        let income = latest.flows?.incomeCny;
+        if (expense === undefined || income === undefined) {
+            expense = 0;
+            income = 0;
+            for (const b of bills) {
+                if (isPendingBill(b)) continue;
+                const d = new Date(b.time);
+                const pad = (n: number) => String(n).padStart(2, "0");
+                const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+                if (date <= prev.date || date > latest.date) continue;
+                if (b.type === "expense")
+                    expense += amountToNumber(b.amount);
+                else income += amountToNumber(b.amount);
+            }
+        }
+        const valuation = total + expense - income;
+        return { from: prev.date, to: latest.date, total, expense, income, valuation };
+    })();
     const valuationDates = [
         data.updatedAt?.slice(0, 10),
         ...data.holdings.map((h) => h.priceAsOf),
@@ -600,6 +688,9 @@ export default function AssetsPage() {
         sub: sourceSub(entry.source) ?? `${entry.count} 条持仓`,
         cny: entry.cny,
         count: entry.count,
+        freshness: sourceFreshness(
+            data.holdings.filter((h) => h.source === entry.source),
+        ),
     }));
     const existingSourceNames = Array.from(
         new Set(data.holdings.map((h) => sourceName(h.source))),
@@ -1085,6 +1176,195 @@ export default function AssetsPage() {
                     </section>
                 )}
 
+                {/* 到期/续费雷达：未来30天事项 */}
+                <section className="asset-board-card p-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
+                            未来30天
+                        </h2>
+                        <button
+                            type="button"
+                            className="asset-board-chip flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs cursor-pointer"
+                            onClick={() =>
+                                setReminderDraft({
+                                    title: "",
+                                    date: todayStr(),
+                                    kind: "subscription",
+                                    currency: "CNY",
+                                })
+                            }
+                        >
+                            <Plus size={13} /> 添加事项
+                        </button>
+                    </div>
+                    {(() => {
+                        const upcoming = upcomingReminders(data.reminders, 30);
+                        if (!upcoming.length && !reminderDraft) {
+                            return (
+                                <p className="mt-2 text-[13px] asset-board-muted">
+                                    未来30天没有到期事项，订阅、证件、到账都可以加进来
+                                </p>
+                            );
+                        }
+                        return (
+                            <div className="mt-2 divide-y asset-board-line">
+                                {upcoming.map((r) => (
+                                    <button
+                                        key={r.id}
+                                        type="button"
+                                        className="flex w-full items-center gap-2.5 py-2.5 text-left cursor-pointer"
+                                        onClick={() =>
+                                            setReminderDraft({ ...r })
+                                        }
+                                    >
+                                        <span
+                                            className={cn(
+                                                "h-2 w-2 shrink-0 rounded-full",
+                                                r.daysLeft <= 0
+                                                    ? "bg-[#b0563f]"
+                                                    : r.daysLeft <= 7
+                                                      ? "bg-[#c2a15c]"
+                                                      : "bg-[#4e7a6b]",
+                                            )}
+                                        />
+                                        <span className="flex-1 min-w-0">
+                                            <span className="block truncate text-sm font-medium">
+                                                {r.title}
+                                            </span>
+                                            <span className="block text-[11px] asset-board-faint">
+                                                {REMINDER_KIND_LABELS[r.kind]} ·{" "}
+                                                {r.nextDate}
+                                                {r.repeat === "monthly"
+                                                    ? " · 每月"
+                                                    : r.repeat === "yearly"
+                                                      ? " · 每年"
+                                                      : ""}
+                                                {r.amount != null &&
+                                                    ` · ${r.currency ?? "CNY"} ${money(r.amount)}`}
+                                            </span>
+                                        </span>
+                                        <span className="asset-board-num shrink-0 text-xs asset-board-muted">
+                                            {r.daysLeft < 0
+                                                ? `逾期${-r.daysLeft}天`
+                                                : r.daysLeft === 0
+                                                  ? "今天"
+                                                  : `${r.daysLeft}天后`}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        );
+                    })()}
+                    {reminderDraft && (
+                        <div className="mt-3 flex flex-col gap-2 border-t asset-board-line pt-3">
+                            <input
+                                className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                placeholder="事项名称，如：视频会员续费"
+                                value={reminderDraft.title ?? ""}
+                                onChange={(e) =>
+                                    setReminderDraft({
+                                        ...reminderDraft,
+                                        title: e.target.value,
+                                    })
+                                }
+                            />
+                            <div className="grid grid-cols-2 gap-2">
+                                <input
+                                    type="date"
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={reminderDraft.date ?? ""}
+                                    onChange={(e) =>
+                                        setReminderDraft({
+                                            ...reminderDraft,
+                                            date: e.target.value,
+                                        })
+                                    }
+                                />
+                                <input
+                                    type="number"
+                                    inputMode="decimal"
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    placeholder="金额（可选）"
+                                    value={reminderDraft.amount ?? ""}
+                                    onChange={(e) =>
+                                        setReminderDraft({
+                                            ...reminderDraft,
+                                            amount:
+                                                e.target.value === ""
+                                                    ? null
+                                                    : Number(e.target.value),
+                                        })
+                                    }
+                                />
+                                <select
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={reminderDraft.kind ?? "other"}
+                                    onChange={(e) =>
+                                        setReminderDraft({
+                                            ...reminderDraft,
+                                            kind: e.target
+                                                .value as AssetReminder["kind"],
+                                        })
+                                    }
+                                >
+                                    {Object.entries(REMINDER_KIND_LABELS).map(
+                                        ([k, label]) => (
+                                            <option key={k} value={k}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                                <select
+                                    className="asset-board-input rounded-lg px-2.5 py-2 text-sm"
+                                    value={reminderDraft.repeat ?? ""}
+                                    onChange={(e) =>
+                                        setReminderDraft({
+                                            ...reminderDraft,
+                                            repeat:
+                                                e.target.value === ""
+                                                    ? undefined
+                                                    : (e.target
+                                                          .value as AssetReminder["repeat"]),
+                                        })
+                                    }
+                                >
+                                    <option value="">不重复</option>
+                                    <option value="monthly">每月</option>
+                                    <option value="yearly">每年</option>
+                                </select>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    className="asset-board-chip rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                                    onClick={saveReminder}
+                                >
+                                    保存
+                                </button>
+                                <button
+                                    type="button"
+                                    className="rounded-full px-3 py-1.5 text-xs asset-board-muted cursor-pointer"
+                                    onClick={() => setReminderDraft(null)}
+                                >
+                                    取消
+                                </button>
+                                {reminderDraft.id && (
+                                    <button
+                                        type="button"
+                                        className="ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-[#b0563f] cursor-pointer"
+                                        onClick={() =>
+                                            deleteReminder(reminderDraft.id!)
+                                        }
+                                    >
+                                        <Trash2 size={13} /> 删除
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </section>
+
                 {/* 资产大类：钱实际投在哪，最显眼 */}
                 <section className="asset-board-card p-4">
                     <div className="flex items-baseline justify-between gap-3">
@@ -1317,6 +1597,67 @@ export default function AssetsPage() {
                             </div>
                         </div>
                     )}
+                    {changeBreakdown && (
+                        <div className="mt-3 border-t asset-board-line pt-3">
+                            <div className="flex items-baseline justify-between">
+                                <span className="text-xs font-medium">
+                                    变化拆因
+                                </span>
+                                <span className="text-[11px] asset-board-faint">
+                                    {changeBreakdown.from.slice(5)} →{" "}
+                                    {changeBreakdown.to.slice(5)} · 合计{" "}
+                                    {signedMoney(changeBreakdown.total)}
+                                </span>
+                            </div>
+                            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                                <div className="asset-board-soft rounded-[14px] px-2 py-2">
+                                    <div className="text-[11px] asset-board-faint">
+                                        估值变化（估算）
+                                    </div>
+                                    <div
+                                        className={cn(
+                                            "asset-board-num mt-0.5 text-[13px] font-semibold whitespace-nowrap",
+                                            changeBreakdown.valuation > 0 &&
+                                                "asset-board-up",
+                                            changeBreakdown.valuation < 0 &&
+                                                "asset-board-down",
+                                        )}
+                                    >
+                                        {signedMoney(
+                                            changeBreakdown.valuation,
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="asset-board-soft rounded-[14px] px-2 py-2">
+                                    <div className="text-[11px] asset-board-faint">
+                                        日常支出
+                                    </div>
+                                    <div className="asset-board-num mt-0.5 text-[13px] font-semibold whitespace-nowrap">
+                                        {changeBreakdown.expense > 0
+                                            ? signedMoney(
+                                                  -changeBreakdown.expense,
+                                              )
+                                            : "¥0"}
+                                    </div>
+                                </div>
+                                <div className="asset-board-soft rounded-[14px] px-2 py-2">
+                                    <div className="text-[11px] asset-board-faint">
+                                        收入/转入
+                                    </div>
+                                    <div className="asset-board-num mt-0.5 text-[13px] font-semibold whitespace-nowrap">
+                                        {changeBreakdown.income > 0
+                                            ? signedMoney(
+                                                  changeBreakdown.income,
+                                              )
+                                            : "¥0"}
+                                    </div>
+                                </div>
+                            </div>
+                            <p className="mt-1.5 text-[11px] asset-board-faint">
+                                估值变化含市场涨跌、出入金与手动余额调整，为残差估算
+                            </p>
+                        </div>
+                    )}
                 </section>
 
                 {/* 资产来源：默认只显示各平台小计，点开看明细 */}
@@ -1414,6 +1755,17 @@ export default function AssetsPage() {
                                                 </div>
                                                 <div className="text-[11px] asset-board-faint">
                                                     占 {pct.toFixed(1)}%
+                                                </div>
+                                                <div className="mt-0.5 flex items-center gap-1 text-[11px] asset-board-faint">
+                                                    {src.freshness.staleDays >
+                                                        7 && (
+                                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#c2a15c]" />
+                                                    )}
+                                                    <span>
+                                                        {src.freshness.date
+                                                            ? `${src.freshness.manual ? "手动更新" : "更新"} ${src.freshness.date.slice(5)}${src.freshness.staleDays > 7 ? ` · 已${src.freshness.staleDays}天未更新` : ""}`
+                                                            : "手动更新 · 日期未知"}
+                                                    </span>
                                                 </div>
                                             </div>
                                             <ExpandChevron open={open} />
