@@ -204,15 +204,198 @@ button {
 			-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
 			"Microsoft YaHei", sans-serif;
 		letter-spacing: -0.01em;
-		background: linear-gradient(180deg, #f7f3ea 0%, #f7f3ea 100%);
+		background: #f7f3ea;
 		background-attachment: fixed;
 	}
 	.dark body {
-		background: linear-gradient(180deg, #f7f3ea 0%, #f7f3ea 100%);
+		background: #0a0a0a;
+		background-attachment: fixed;
+	}
+}
+
+.page-show {
+	animation: page-show 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes page-show {
+	from {
+		opacity: 0;
+		scale: 0.985;
+		translate: 14px 0;
+		filter: blur(3px);
+	}
+
+	to {
+		opacity: 1;
+		scale: 1;
+		translate: 0 0;
+		filter: blur(0);
+	}
+}
+
+/* Tag基础变量定义 (Light Mode) */
+:root {
+	--tag-red: #ff5f57;
+	--tag-orange: #ffbd2e;
+	--tag-yellow: #b28200;
+	--tag-green: #28c941;
+	--tag-blue: #007aff;
+	--tag-purple: #a550a7;
+	--tag-gray: #8e8e93;
+}
+
+/* Tag深色模式变量覆盖 (Dark Mode) */
+@media (prefers-color-scheme: dark) {
+	:root {
+		--tag-red: #ff6961;
+		--tag-orange: #ffb340;
+		--tag-yellow: #ffd426;
+		--tag-green: #32d74b;
+		--tag-blue: #0a84ff;
+		--tag-purple: #bf5af2;
+		--tag-gray: #98989d;
+	}
+}
+
+/* Tag功能类实现：通过组合类名自动映射变量 */
+.with-tag-color.tag-red {
+	--current-tag-color: var(--tag-red);
+}
+.with-tag-color.tag-orange {
+	--current-tag-color: var(--tag-orange);
+}
+.with-tag-color.tag-yellow {
+	--current-tag-color: var(--tag-yellow);
+}
+.with-tag-color.tag-green {
+	--current-tag-color: var(--tag-green);
+}
+.with-tag-color.tag-blue {
+	--current-tag-color: var(--tag-blue);
+}
+.with-tag-color.tag-purple {
+	--current-tag-color: var(--tag-purple);
+}
+.with-tag-color.tag-gray {
+	--current-tag-color: var(--tag-gray);
+}
+
+/* 图表分类 / 协作者系列色（ECharts 风格调色板，供 `src/utils/color.ts` 读取） */
+:root {
+	--category-color-1: #5470c6;
+	--category-color-2: #91cc75;
+	--category-color-3: #fac858;
+	--category-color-4: #ee6666;
+	--category-color-5: #73c0de;
+	--category-color-6: #3ba272;
+	--category-color-7: #fc8452;
+	--category-color-8: #9a60b4;
+	--category-color-9: #ea7ccc;
+	--collaborator-color-1: var(--category-color-1);
+	--collaborator-color-2: var(--category-color-2);
+	--collaborator-color-3: var(--category-color-3);
+	--collaborator-color-4: var(--category-color-4);
+	--collaborator-color-5: var(--category-color-5);
+	--collaborator-color-6: var(--category-color-6);
+	--collaborator-color-7: var(--category-color-7);
+	--collaborator-color-8: var(--category-color-8);
+	--collaborator-color-9: var(--category-color-9);
+}
+
+/* A 清透玻璃：静态渐变 + 半透明层级；模糊只给导航和弹窗，避免滚动掉帧 */
+.cent-serif {
+	font-family: inherit;
+	letter-spacing: -0.025em;
+}
+.cent-num {
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.035em;
+}
+.cent-card {
+	background: rgb(255 255 255 / 0.92);
+	border: 1px solid rgb(20 33 58 / 0.055);
+	border-radius: 24px;
+	box-shadow: 0 1px 2px rgb(20 33 58 / 0.035);
+}
+.dark .cent-card {
+	background: rgb(255 255 255 / 0.055);
+	border-color: rgb(255 255 255 / 0.075);
+	box-shadow: none;
+}
+.cent-glass {
+	background: linear-gradient(
+		145deg,
+		rgb(255 255 255 / 0.72),
+		rgb(255 255 255 / 0.5)
+	);
+	border: 1px solid rgb(255 255 255 / 0.78);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.75),
+		0 20px 52px rgb(70 105 160 / 0.18);
+	backdrop-filter: blur(22px) saturate(1.55);
+	-webkit-backdrop-filter: blur(22px) saturate(1.55);
+}
+.dark .cent-glass {
+	background: linear-gradient(
+		145deg,
+		rgb(255 255 255 / 0.12),
+		rgb(255 255 255 / 0.065)
+	);
+	border-color: rgb(255 255 255 / 0.16);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.12),
+		0 20px 52px rgb(0 0 0 / 0.32);
+}
+.cent-island {
+	background: rgb(16 24 39 / 0.94);
+	color: #fff;
+	border: 1px solid rgb(255 255 255 / 0.14);
+	box-shadow: 0 14px 34px rgb(16 24 39 / 0.24);
+	backdrop-filter: blur(18px) saturate(1.4);
+	-webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 2px solid rgb(50 145 255 / 0.78);
+	outline-offset: 2px;
+}
+[data-slot="select-content"] {
+	border-radius: 24px !important;
+	border: 1px solid rgb(255 255 255 / 0.72) !important;
+	background: rgb(255 255 255 / 0.9) !important;
+	box-shadow: 0 28px 80px rgb(30 55 90 / 0.24) !important;
+	backdrop-filter: blur(24px) saturate(1.5);
+	-webkit-backdrop-filter: blur(24px) saturate(1.5);
+}
+.dark [data-slot="select-content"] {
+	border-color: rgb(255 255 255 / 0.16) !important;
+	background: rgb(24 36 56 / 0.92) !important;
+}
+.cent-dialog-surface {
+	background: #f7f3ea;
 	box-shadow: 0 28px 80px rgb(30 55 90 / 0.24);
 }
 .dark .cent-dialog-surface {
-	background: linear-gradient(180deg, #f7f3ea 0%, #f7f3ea 100%);
+	background: #0a0a0a;
+	box-shadow: 0 28px 80px rgb(0 0 0 / 0.42);
+}
+body:has([data-slot="dialog-content"]) nav[aria-label="主导航"] {
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(18px);
+}
+nav[aria-label="主导航"] {
+	transition:
+		opacity 0.22s ease,
+		transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+	.cent-dialog-surface {
+		background: #f7f3ea;
 		box-shadow: 0 28px 80px rgb(30 55 90 / 0.24);
 	}
 	.dark .cent-dialog-surface {
