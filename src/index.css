@@ -625,3 +625,5 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 
 .cent-ledger-head { background: #fffdf8; }
 .dark .cent-ledger-head { background: #0a0a0a; }
+
+button.cent-no-focus-ring:focus-visible { outline: none; }

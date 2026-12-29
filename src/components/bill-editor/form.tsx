@@ -306,7 +306,7 @@ export default function EditorForm({
                                 onBlur={() => {
                                     setMonitorFocused(false);
                                 }}
-                                className="flex flex-1 flex-col items-end justify-center overflow-x-scroll rounded-full outline-none focus-visible:outline-none"
+                                className="cent-no-focus-ring flex flex-1 flex-col items-end justify-center overflow-x-scroll rounded-full outline-none focus-visible:outline-none"
                             >
                                 {billState.currency && (
                                     <div className="absolute text-muted-foreground text-[8px] top-0.5 cent-num">

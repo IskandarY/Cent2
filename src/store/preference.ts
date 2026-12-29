@@ -56,6 +56,7 @@ export const usePreferenceStore = create<Store>()(
             init();
             return {
                 locale: getBrowserLang(),
+                enterAddBillWhenReduceMotionChanged: true,
                 readClipboardWhenReduceMotionChanged: false,
             };
         },
