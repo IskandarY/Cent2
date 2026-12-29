@@ -77,9 +77,16 @@ const Chart = forwardRef<ChartInstance | undefined, ChartProps>(function _Chart(
         }
         const chart = echarts.init(el);
         chartRef.current = chart;
-        chart.on("click", onClick as any);
+        const handleClick = (params: any) => {
+            if (params?.seriesType === "pie") {
+                chart.dispatchAction({ type: "downplay", seriesIndex: params.seriesIndex });
+                chart.dispatchAction({ type: "highlight", seriesIndex: params.seriesIndex, dataIndex: params.dataIndex });
+            }
+            return onClick?.(params);
+        };
+        chart.on("click", handleClick as any);
         return () => {
-            chart.off("click", onClick as any);
+            chart.off("click", handleClick as any);
             chart.dispose();
         };
     }, [onClick]);
