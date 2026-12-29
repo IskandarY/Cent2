@@ -13,6 +13,7 @@ import {
     structureOption,
     userTrendOption,
 } from "@/utils/charts";
+import { getCSSVariable } from "@/utils/color";
 import CategoryIcon from "../category/icon";
 import Chart, { type ChartInstance } from "../chart";
 import { Button } from "../ui/button";
@@ -105,6 +106,7 @@ export function useChartPart({
             return [
                 overallTrendOption(dataSources.overallTrend, {
                     title: {
+                        textStyle: { color: getCSSVariable("--foreground") },
                         text: t("overall-trend"),
                     },
                     legend: {
@@ -117,39 +119,80 @@ export function useChartPart({
                 }),
                 focusType === "expense"
                     ? structureOption(dataSources.expenseStructure, {
-                          title: { text: t("expense-structure") },
+                          title: {
+                              textStyle: {
+                                  color: getCSSVariable("--foreground"),
+                              },
+                              text: t("expense-structure"),
+                          },
                       })
                     : focusType === "income"
                       ? structureOption(dataSources.incomeStructure, {
-                            title: { text: t("income-structure") },
+                            title: {
+                                textStyle: {
+                                    color: getCSSVariable("--foreground"),
+                                },
+                                text: t("income-structure"),
+                            },
                         })
                       : structureOption(dataSources.expenseStructure, {
-                            title: { text: t("expense-structure") },
+                            title: {
+                                textStyle: {
+                                    color: getCSSVariable("--foreground"),
+                                },
+                                text: t("expense-structure"),
+                            },
                         }),
             ];
         }
         return [
             focusType === "expense"
                 ? userTrendOption(dataSources.userExpenseTrend, {
-                      title: { text: t("users-expense-trend") },
+                      title: {
+                          textStyle: { color: getCSSVariable("--foreground") },
+                          text: t("users-expense-trend"),
+                      },
                   })
                 : focusType === "income"
                   ? userTrendOption(dataSources.userIncomeTrend, {
-                        title: { text: t("users-income-trend") },
+                        title: {
+                            textStyle: {
+                                color: getCSSVariable("--foreground"),
+                            },
+                            text: t("users-income-trend"),
+                        },
                     })
                   : userTrendOption(dataSources.userBalanceTrend, {
-                        title: { text: t("users-balance-trend") },
+                        title: {
+                            textStyle: {
+                                color: getCSSVariable("--foreground"),
+                            },
+                            text: t("users-balance-trend"),
+                        },
                     }),
             focusType === "expense"
                 ? structureOption(dataSources.userExpenseStructure, {
-                      title: { text: t("expense-structure") },
+                      title: {
+                          textStyle: { color: getCSSVariable("--foreground") },
+                          text: t("expense-structure"),
+                      },
                   })
                 : focusType === "income"
                   ? structureOption(dataSources.userIncomeStructure, {
-                        title: { text: t("income-structure") },
+                        title: {
+                            textStyle: {
+                                color: getCSSVariable("--foreground"),
+                            },
+                            text: t("income-structure"),
+                        },
                     })
                   : structureOption(dataSources.userBalanceStructure, {
-                        title: { text: t("expense-structure") },
+                        title: {
+                            textStyle: {
+                                color: getCSSVariable("--foreground"),
+                            },
+                            text: t("expense-structure"),
+                        },
                     }),
         ];
     }, [
@@ -189,7 +232,10 @@ export function useChartPart({
             return undefined;
         }
         return structureOption(data, {
-            title: { text: selectedCategory.name },
+            title: {
+                textStyle: { color: getCSSVariable("--foreground") },
+                text: selectedCategory.name,
+            },
         });
     }, [dimension, dataSources.subCategoryStructure, selectedCategory]);
 

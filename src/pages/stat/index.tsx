@@ -337,7 +337,7 @@ export default function Page() {
 
     return (
         <div className="w-full h-full overflow-hidden flex page-show">
-            <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] transition-width sm:pb-3">
+            <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-3 pb-0 transition-width sm:pb-3">
                 <div className="cent-hero w-full mx-2 max-w-[600px] flex flex-col gap-2 rounded-[24px] p-4 text-white [&_button]:text-white">
                     <div className="w-full flex flex-col gap-2">
                         <div className="w-full flex">
@@ -438,7 +438,7 @@ export default function Page() {
                                 <i className="icon-[mdi--arrow-up-right]"></i>
                             </Button>
                         </div>
-                        <div className="w-full h-20 flex-shrink-0"></div>
+                        <div className="w-full h-[calc(5.6rem+env(safe-area-inset-bottom))] flex-shrink-0"></div>
                     </div>
                 </div>
                 <BillFilterViewProvider />
