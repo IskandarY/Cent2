@@ -249,7 +249,7 @@ function Form({ onCancel }: { onCancel?: () => void }) {
                         href={t("quick-entry-help-url")}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs opacity-60 hover:opacity-80 transition-opacity flex items-center gap-1 text-blue-500 hover:text-blue-600 underline"
+                        className="text-xs opacity-60 hover:opacity-80 transition-opacity flex items-center gap-1 text-[#4e7a6b] hover:text-[#406355] underline"
                     >
                         <i className="icon-[mdi--help-circle-outline] size-4"></i>
                         {t("quick-entry-help-link")}

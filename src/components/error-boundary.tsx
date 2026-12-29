@@ -40,7 +40,7 @@ class Boundary extends Component<Props, State> {
                 <div className="flex gap-3">
                     <button
                         type="button"
-                        className="rounded-full bg-[#16283f] px-5 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
+                        className="rounded-full bg-[#1e3a32] px-5 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8e2d2] dark:text-[#1c2420]"
                         onClick={() => window.location.reload()}
                     >
                         重新加载

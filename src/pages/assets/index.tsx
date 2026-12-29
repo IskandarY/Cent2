@@ -718,7 +718,7 @@ export default function AssetsPage() {
                     {expiry && (
                         <div
                             className="mt-0.5 text-[11px] font-medium"
-                            style={{ color: "#d97706" }}
+                            style={{ color: "#c2a15c" }}
                         >
                             {expiry}到期
                         </div>
@@ -1131,7 +1131,8 @@ export default function AssetsPage() {
                                                 type="button"
                                                 className="asset-board-row asset-tile flex min-h-[132px] w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
                                                 style={{
-                                                    background: `color-mix(in srgb, ${c.color} 30%, var(--ab-card))`,
+                                                    background: `color-mix(in srgb, ${c.color} 12%, var(--ab-card))`,
+                                                    borderTop: `3px solid ${c.color}`,
                                                 }}
                                                 onClick={() =>
                                                     setExpandedClass(
@@ -1370,7 +1371,8 @@ export default function AssetsPage() {
                                             type="button"
                                             className="asset-board-row asset-tile flex min-h-[132px] w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
                                             style={{
-                                                background: `color-mix(in srgb, ${color} 30%, var(--ab-card))`,
+                                                background: `color-mix(in srgb, ${color} 12%, var(--ab-card))`,
+                                                borderTop: `3px solid ${color}`,
                                             }}
                                             onClick={() =>
                                                 setExpandedSource(
@@ -1650,7 +1652,7 @@ export default function AssetsPage() {
                                     <div className="flex gap-2 text-[13px]">
                                         <button
                                             type="button"
-                                            className="rounded-xl bg-[#16283f] px-3.5 py-2 text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
+                                            className="rounded-xl bg-[#1e3a32] px-3.5 py-2 text-white cursor-pointer dark:bg-[#e8e2d2] dark:text-[#1c2420]"
                                             onClick={() => doImport(importText)}
                                         >
                                             确认导入
@@ -1985,7 +1987,7 @@ export default function AssetsPage() {
                             <div className="mt-4 flex items-center gap-2">
                                 <button
                                     type="button"
-                                    className="rounded-xl bg-[#16283f] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8eef7] dark:text-[#16283f]"
+                                    className="rounded-xl bg-[#1e3a32] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8e2d2] dark:text-[#1c2420]"
                                     onClick={saveHolding}
                                 >
                                     保存
@@ -2142,7 +2144,7 @@ function SnapshotChart({
         }
         return (
             <div className="asset-board-soft mt-3 rounded-xl px-4 py-7 text-center">
-                <div className="mx-auto h-2.5 w-2.5 rounded-full bg-[#16283f] dark:bg-[#e8eef7]" />
+                <div className="mx-auto h-2.5 w-2.5 rounded-full bg-[#1e3a32] dark:bg-[#e8eef7]" />
                 <div className="asset-board-num asset-board-ink mt-3 text-xl font-semibold">
                     ¥{hideAmounts ? "••••••" : fmtMoney(snap.totalCny)}
                 </div>
@@ -2390,15 +2392,15 @@ function SnapshotChart({
                         })}
                     {mode === "total" && (
                         <>
-                            <path d={area} fill="#16283f" fillOpacity="0.10" />
+                            <path d={area} fill="#4e7a6b" fillOpacity="0.10" />
                             <path
                                 d={line}
                                 fill="none"
-                                stroke="#16283f"
+                                stroke="#4e7a6b"
                                 strokeWidth="2.5"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="dark:stroke-[#e8eef7]"
+                                className="dark:stroke-[#7fa893]"
                             />
                         </>
                     )}
@@ -2418,7 +2420,7 @@ function SnapshotChart({
                         cx={selX}
                         cy={selY}
                         r="5"
-                        fill="#d92d20"
+                        fill="#c2a15c"
                         stroke="white"
                         strokeWidth="2"
                     />

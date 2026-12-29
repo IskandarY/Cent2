@@ -102,72 +102,72 @@ button {
 
 :root {
 	--radius: 1.25rem;
-	--background: #edf4fb;
-	--foreground: #14213a;
-	--card: rgb(255 255 255 / 0.72);
-	--card-foreground: #1d2a3a;
-	--popover: rgb(255 255 255 / 0.88);
-	--popover-foreground: #1d2a3a;
-	--primary: #17263f;
-	--primary-foreground: #ffffff;
-	--secondary: rgb(255 255 255 / 0.58);
-	--secondary-foreground: #16283f;
-	--muted: rgb(226 238 250 / 0.62);
-	--muted-foreground: #718096;
-	--accent: rgb(255 255 255 / 0.66);
-	--accent-foreground: #16283f;
-	--destructive: #d92d20;
+	--background: #f3efe7;
+	--foreground: #1c2420;
+	--card: #fbf8f1;
+	--card-foreground: #1c2420;
+	--popover: #fbf8f1;
+	--popover-foreground: #1c2420;
+	--primary: #1e3a32;
+	--primary-foreground: #f3efe7;
+	--secondary: #ece5d5;
+	--secondary-foreground: #1e3a32;
+	--muted: #ece5d5;
+	--muted-foreground: #7d7a6e;
+	--accent: #e4ddcb;
+	--accent-foreground: #1e3a32;
+	--destructive: #b0563f;
 	--destructive-foreground: oklch(0.984 0.003 247.858);
-	--border: rgb(255 255 255 / 0.72);
-	--input: rgb(148 178 210 / 0.34);
-	--ring: #7d9bbd;
-	--chart-1: #2f5d8a;
-	--chart-2: #0e9f6e;
-	--chart-3: #16283f;
+	--border: #e6dfce;
+	--input: rgb(30 58 50 / 0.18);
+	--ring: #4e7a6b;
+	--chart-1: #4e7a6b;
+	--chart-2: #c2a15c;
+	--chart-3: #1e3a32;
 	--chart-4: oklch(0.828 0.189 84.429);
 	--chart-5: oklch(0.769 0.188 70.08);
-	--sidebar: #ffffff;
-	--sidebar-foreground: #1d2a3a;
-	--sidebar-primary: #16283f;
+	--sidebar: #fbf8f1;
+	--sidebar-foreground: #1c2420;
+	--sidebar-primary: #1e3a32;
 	--sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-accent: #e8edf3;
-	--sidebar-accent-foreground: #16283f;
-	--sidebar-border: #e3e8ef;
-	--sidebar-ring: #7d9bbd;
+	--sidebar-accent: #ece5d5;
+	--sidebar-accent-foreground: #1e3a32;
+	--sidebar-border: #e6dfce;
+	--sidebar-ring: #4e7a6b;
 }
 
 .dark {
-	--background: #0b1220;
-	--foreground: #e8eef7;
-	--card: rgb(255 255 255 / 0.085);
-	--card-foreground: #e8eef7;
-	--popover: rgb(24 36 56 / 0.92);
-	--popover-foreground: #e8eef7;
-	--primary: #e8eef7;
-	--primary-foreground: #16283f;
-	--secondary: rgb(255 255 255 / 0.09);
-	--secondary-foreground: #e8eef7;
-	--muted: rgb(255 255 255 / 0.075);
-	--muted-foreground: #9fb0c3;
-	--accent: rgb(255 255 255 / 0.12);
-	--accent-foreground: #e8eef7;
-	--destructive: #f04438;
-	--border: rgb(255 255 255 / 0.14);
-	--input: rgb(255 255 255 / 0.14);
-	--ring: #5b7ea6;
+	--background: #131714;
+	--foreground: #ede9df;
+	--card: #1d2320;
+	--card-foreground: #ede9df;
+	--popover: #1d2320;
+	--popover-foreground: #ede9df;
+	--primary: #e8e2d2;
+	--primary-foreground: #1c2420;
+	--secondary: #262e29;
+	--secondary-foreground: #ede9df;
+	--muted: #262e29;
+	--muted-foreground: #a39e8f;
+	--accent: #2e3631;
+	--accent-foreground: #ede9df;
+	--destructive: #c97b63;
+	--border: #2e3631;
+	--input: rgb(237 233 223 / 0.16);
+	--ring: #7fa893;
 	--chart-1: oklch(0.488 0.243 264.376);
 	--chart-2: oklch(0.696 0.17 162.48);
 	--chart-3: oklch(0.769 0.188 70.08);
 	--chart-4: oklch(0.627 0.265 303.9);
 	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: #16202f;
-	--sidebar-foreground: #e8eef7;
-	--sidebar-primary: #7d9bbd;
+	--sidebar: #1d2320;
+	--sidebar-foreground: #ede9df;
+	--sidebar-primary: #7fa893;
 	--sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-accent: #22344d;
-	--sidebar-accent-foreground: #e8eef7;
-	--sidebar-border: rgb(255 255 255 / 0.09);
-	--sidebar-ring: #5b7ea6;
+	--sidebar-accent: #2e3631;
+	--sidebar-accent-foreground: #ede9df;
+	--sidebar-border: #2e3631;
+	--sidebar-ring: #7fa893;
 }
 
 /* Semantic expense/income color variables (defaults match Tailwind's default palette)
@@ -178,20 +178,20 @@ button {
 	/* Semantic expense/income colors: keep minimal set
 	   - Primary semantic color
 	   - Legacy '-medium' alias kept for compatibility */
-	--color-expense: #d92d20; /* primary expense color */
-	--color-expense-medium-legacy: #f87171; /* medium (legacy) */
+	--color-expense: #b0563f; /* primary expense color */
+	--color-expense-medium-legacy: #c97b63; /* medium (legacy) */
 
-	--color-income: #0e9f6e; /* primary income color */
-	--color-income-medium-legacy: #34d399; /* medium (legacy) */
+	--color-income: #4e7a6b; /* primary income color */
+	--color-income-medium-legacy: #7fa893; /* medium (legacy) */
 }
 
 /* Dark mode overrides for semantic colors (optional) */
 .dark {
-	--color-expense: #f97066;
-	--color-expense-medium-legacy: #fb7185;
+	--color-expense: #c97b63;
+	--color-expense-medium-legacy: #c97b63;
 
-	--color-income: #32d583;
-	--color-income-medium-legacy: #34d399;
+	--color-income: #7fa893;
+	--color-income-medium-legacy: #7fa893;
 }
 
 @layer base {
@@ -204,11 +204,11 @@ button {
 			-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
 			"Microsoft YaHei", sans-serif;
 		letter-spacing: -0.01em;
-		background: #f7f3ea;
+		background: #f3efe7;
 		background-attachment: fixed;
 	}
 	.dark body {
-		background: #0a0a0a;
+		background: #131714;
 		background-attachment: fixed;
 	}
 }
@@ -282,15 +282,15 @@ button {
 
 /* 图表分类 / 协作者系列色（ECharts 风格调色板，供 `src/utils/color.ts` 读取） */
 :root {
-	--category-color-1: #5470c6;
-	--category-color-2: #91cc75;
-	--category-color-3: #fac858;
-	--category-color-4: #ee6666;
-	--category-color-5: #73c0de;
-	--category-color-6: #3ba272;
-	--category-color-7: #fc8452;
-	--category-color-8: #9a60b4;
-	--category-color-9: #ea7ccc;
+	--category-color-1: #4e7a6b;
+	--category-color-2: #c2a15c;
+	--category-color-3: #a66a5b;
+	--category-color-4: #8a9b8e;
+	--category-color-5: #7a8b99;
+	--category-color-6: #b08d6a;
+	--category-color-7: #6b7f76;
+	--category-color-8: #9a8aa6;
+	--category-color-9: #c4b49a;
 	--collaborator-color-1: var(--category-color-1);
 	--collaborator-color-2: var(--category-color-2);
 	--collaborator-color-3: var(--category-color-3);
@@ -376,11 +376,11 @@ select:focus-visible {
 	background: rgb(24 36 56 / 0.92) !important;
 }
 .cent-dialog-surface {
-	background: #f7f3ea;
+	background: #f3efe7;
 	box-shadow: 0 28px 80px rgb(30 55 90 / 0.24);
 }
 .dark .cent-dialog-surface {
-	background: #0a0a0a;
+	background: #131714;
 	box-shadow: 0 28px 80px rgb(0 0 0 / 0.42);
 }
 body:has([data-slot="dialog-content"]) nav[aria-label="主导航"] {
@@ -395,11 +395,11 @@ nav[aria-label="主导航"] {
 }
 @media (min-width: 640px) {
 	.cent-dialog-surface {
-		background: #f7f3ea;
+		background: #f3efe7;
 		box-shadow: 0 28px 80px rgb(30 55 90 / 0.24);
 	}
 	.dark .cent-dialog-surface {
-		background: #0a0a0a;
+		background: #131714;
 		box-shadow: 0 28px 80px rgb(0 0 0 / 0.42);
 	}
 	body:has([data-slot="dialog-content"]) nav[aria-label="主导航"] {
@@ -495,10 +495,10 @@ button:active {
 	--cent-accent-ink: #162006;
 }
 body {
-	background: #f7f3ea;
+	background: #f3efe7;
 }
 .dark body {
-	background: #0a0a0a;
+	background: #131714;
 }
 .cent-hero {
 	background: var(--cent-hero);
@@ -509,7 +509,7 @@ body {
 	box-shadow: 0 2px 0 rgb(194 65 12 / 0.08);
 }
 .dark .cent-card {
-	background: #0a0a0a;
+	background: #131714;
 	border-color: rgb(251 191 36 / 0.16);
 	box-shadow: none;
 }
@@ -544,7 +544,7 @@ body {
 	border-color: rgb(194 65 12 / 0.14);
 }
 .dark .asset-board-card {
-	background: #0a0a0a;
+	background: #131714;
 	border-color: rgb(251 191 36 / 0.15);
 }
 
@@ -554,7 +554,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 .asset-tile > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .cent-ledger-head { background: #fffdf8; }
-.dark .cent-ledger-head { background: #0a0a0a; }
+.dark .cent-ledger-head { background: #131714; }
 
 button.cent-no-focus-ring:focus-visible { outline: none; }
 
@@ -562,4 +562,198 @@ button.cent-no-focus-ring:focus-visible { outline: none; }
 	.cent-dialog-surface.h-full {
 		padding-top: env(safe-area-inset-top);
 	}
+}
+
+/* taste-skill 重新设计（2026-12-29 用户批准）：暖纸底+深墨绿+低饱和青绿，
+   金色只给黄金与记账按钮；无渐变、无光晕、无玻璃，发丝边框+小卡片 */
+:root {
+	--cent-hero: #1e3a32;
+	--cent-accent: #4e7a6b;
+	--cent-accent-ink: #f3efe7;
+	--cent-gold: #c2a15c;
+	--cent-nav-capsule: rgb(255 255 255 / 0.16);
+	--cent-nav-active: #ffffff;
+}
+.dark {
+	--cent-hero: #e8e2d2;
+	--cent-accent: #7fa893;
+	--cent-accent-ink: #1c2420;
+	--cent-nav-capsule: #1e3a32;
+	--cent-nav-active: #f3efe7;
+}
+body {
+	background: #f3efe7;
+}
+.dark body {
+	background: #131714;
+}
+.cent-serif {
+	font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+	letter-spacing: 0.01em;
+}
+.cent-card {
+	background: #fbf8f1;
+	border: 1px solid #e6dfce;
+	border-radius: 19px;
+	box-shadow: none;
+}
+.dark .cent-card {
+	background: #1d2320;
+	border-color: #2e3631;
+	box-shadow: none;
+}
+.cent-glass {
+	background: #fbf8f1;
+	border: 1px solid #e6dfce;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.dark .cent-glass {
+	background: #1d2320;
+	border-color: #2e3631;
+	box-shadow: none;
+}
+/* 悬浮胶囊导航：浅色深墨绿底、深色米色底 */
+nav[aria-label="主导航"] {
+	background: #1e3a32;
+	color: #cfc9b8;
+	border: 1px solid rgb(255 255 255 / 0.08);
+	box-shadow: 0 14px 34px rgb(30 58 50 / 0.28);
+}
+nav[aria-label="主导航"] .text-muted-foreground {
+	color: #cfc9b8;
+}
+.dark nav[aria-label="主导航"] {
+	background: #e8e2d2;
+	color: #6b7268;
+	border-color: rgb(28 36 32 / 0.08);
+	box-shadow: 0 14px 34px rgb(0 0 0 / 0.4);
+}
+.dark nav[aria-label="主导航"] .text-muted-foreground {
+	color: #6b7268;
+}
+.cent-hero {
+	background: #1e3a32;
+	color: #f3efe7;
+	box-shadow: none;
+}
+.dark .cent-hero {
+	background: #e8e2d2;
+	color: #1c2420;
+}
+.dark .cent-hero .text-muted-foreground,
+.dark .cent-hero button {
+	color: rgb(28 36 32 / 0.62);
+}
+.cent-island {
+	background: rgb(243 239 231 / 0.14);
+	color: #f3efe7;
+	border: 1px solid rgb(243 239 231 / 0.25);
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.dark .cent-island {
+	background: rgb(30 58 50 / 0.08);
+	color: #1e3a32;
+	border-color: rgb(30 58 50 / 0.2);
+}
+.asset-board-hero {
+	background: #1e3a32 !important;
+	border-color: transparent !important;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.dark .asset-board-hero {
+	background: #e8e2d2 !important;
+}
+.asset-board-hero .asset-board-ink {
+	color: #f3efe7;
+}
+.asset-board-hero .asset-board-muted {
+	color: rgb(243 239 231 / 0.72);
+}
+.asset-board-hero .asset-board-faint {
+	color: rgb(243 239 231 / 0.55);
+}
+.asset-board-hero .asset-board-soft {
+	background: rgb(243 239 231 / 0.12);
+}
+.asset-board-hero .asset-board-chip {
+	background: rgb(243 239 231 / 0.12);
+	color: #f3efe7;
+	border-color: rgb(243 239 231 / 0.2);
+}
+.dark .asset-board-hero .asset-board-ink {
+	color: #1c2420;
+}
+.dark .asset-board-hero .asset-board-muted {
+	color: rgb(28 36 32 / 0.66);
+}
+.dark .asset-board-hero .asset-board-faint {
+	color: rgb(28 36 32 / 0.52);
+}
+.dark .asset-board-hero .asset-board-soft {
+	background: rgb(30 58 50 / 0.08);
+}
+.dark .asset-board-hero .asset-board-chip {
+	background: rgb(30 58 50 / 0.08);
+	color: #1e3a32;
+	border-color: rgb(30 58 50 / 0.18);
+}
+.asset-board-card {
+	background: #fbf8f1;
+	border: 1px solid #e6dfce;
+	border-radius: 19px;
+	box-shadow: none;
+}
+.dark .asset-board-card {
+	background: #1d2320;
+	border-color: #2e3631;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 2px solid rgb(78 122 107 / 0.8);
+	outline-offset: 2px;
+}
+[data-slot="select-content"] {
+	border-radius: 19px !important;
+	border: 1px solid #e6dfce !important;
+	background: #fbf8f1 !important;
+	box-shadow: 0 18px 44px rgb(60 50 30 / 0.18) !important;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.dark [data-slot="select-content"] {
+	border-color: #2e3631 !important;
+	background: #1d2320 !important;
+}
+.cent-dialog-surface {
+	background: #f3efe7;
+	box-shadow: 0 18px 44px rgb(60 50 30 / 0.2);
+}
+.dark .cent-dialog-surface {
+	background: #131714;
+	box-shadow: 0 18px 44px rgb(0 0 0 / 0.45);
+}
+[data-slot="dialog-overlay"] {
+	background: rgb(28 36 32 / 0.42) !important;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.cent-ledger-head {
+	background: #fbf8f1;
+}
+.dark .cent-ledger-head {
+	background: #1d2320;
+}
+.home-tile {
+	border-top: 3px solid rgb(243 239 231 / 0.35);
+}
+.dark .home-tile {
+	border-top-color: rgb(30 58 50 / 0.3);
 }

@@ -10,7 +10,7 @@ export function BaseButton({
         <button
             type="button"
             className={cn(
-                "h-14 w-14 shrink-0 rounded-full bg-[var(--cent-hero)] text-white ring-4 ring-white/45 shadow-[0_14px_32px_rgb(23_38_63/0.36)] flex items-center justify-center cursor-pointer transform transition-transform duration-200 hover:scale-105 active:scale-95 dark:bg-[var(--cent-hero)] dark:text-white dark:ring-white/10 sm:my-1",
+                "h-14 w-14 shrink-0 rounded-full bg-[var(--cent-gold)] text-[#1c2420] ring-4 ring-[#f3efe7]/60 shadow-[0_14px_32px_rgb(60_50_30/0.3)] flex items-center justify-center cursor-pointer transform transition-transform duration-200 hover:scale-105 active:scale-95 dark:bg-[var(--cent-gold)] dark:text-[#1c2420] dark:ring-black/20 sm:my-1",
                 className,
             )}
             {...props}

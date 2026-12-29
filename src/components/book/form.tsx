@@ -67,7 +67,7 @@ export function BookForm() {
                                 return (
                                     <Label
                                         key={book.id}
-                                        className="flex-shrink-0 cursor-pointer hover:bg-accent/50 overflow-hidden flex items-center gap-3 rounded-lg border p-3 has-[[aria-checked=true]]:border-blue-600 has-[[aria-checked=true]]:bg-blue-50 dark:has-[[aria-checked=true]]:border-blue-900 dark:has-[[aria-checked=true]]:bg-blue-950"
+                                        className="flex-shrink-0 cursor-pointer hover:bg-accent/50 overflow-hidden flex items-center gap-3 rounded-lg border p-3 has-[[aria-checked=true]]:border-[#4e7a6b] has-[[aria-checked=true]]:bg-[#ece5d5] dark:has-[[aria-checked=true]]:border-[#7fa893] dark:has-[[aria-checked=true]]:bg-[#262e29]"
                                     >
                                         <Checkbox
                                             checked={book.id === currentBookId}
@@ -76,7 +76,7 @@ export function BookForm() {
                                                     toSwitchBook(book.id);
                                                 }
                                             }}
-                                            className="inline-flex items-center data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white dark:data-[state=checked]:border-blue-700 dark:data-[state=checked]:bg-blue-700"
+                                            className="inline-flex items-center data-[state=checked]:border-[#4e7a6b] data-[state=checked]:bg-[#4e7a6b] data-[state=checked]:text-white dark:data-[state=checked]:border-[#7fa893] dark:data-[state=checked]:bg-[#4e7a6b]"
                                         />
                                         <div className="flex-1 flex justify-between gap-1.5 font-normal overflow-hidden">
                                             <div className="flex-1 text-sm leading-none font-medium flex flex-col gap-1 overflow-hidden">

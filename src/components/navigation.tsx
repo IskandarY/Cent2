@@ -36,7 +36,7 @@ export default function Navigation() {
                 aria-current={active ? "page" : undefined}
                 className={`relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-[color,transform] duration-200 active:scale-95 sm:h-14 sm:w-full sm:flex-none ${
                     active
-                        ? "text-[#111111]"
+                        ? "text-[var(--cent-nav-active)]"
                         : "text-muted-foreground hover:text-foreground"
                 }`}
                 onClick={() => navigate(value)}
@@ -44,7 +44,7 @@ export default function Navigation() {
                 {active && (
                     <motion.span
                         layoutId="cent-bottom-nav-capsule"
-                        className="absolute inset-0 rounded-full bg-[var(--cent-accent)] shadow-[0_10px_24px_rgb(23_38_63/0.28)]"
+                        className="absolute inset-0 rounded-full bg-[var(--cent-nav-capsule)]"
                         transition={capsuleTransition}
                     />
                 )}

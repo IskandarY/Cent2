@@ -136,10 +136,8 @@ export default function Page() {
         <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
             <section
                 data-today-overview
-                className="relative mx-auto cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-4"
+                className="relative mx-auto cent-hero [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-4"
             >
-                <div className="pointer-events-none absolute -top-20 -right-14 h-44 w-44 rounded-full bg-sky-300/10 blur-2xl dark:bg-sky-400/15" />
-                <div className="pointer-events-none absolute -bottom-24 left-10 h-40 w-40 rounded-full bg-slate-300/10 blur-2xl dark:bg-slate-400/10" />
                 <div className="relative flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <div className="text-[24px] leading-tight font-bold tracking-[-0.04em]">
@@ -160,14 +158,14 @@ export default function Page() {
                                     className={cn(
                                         "h-2 w-2 shrink-0 rounded-full",
                                         sync === "success" &&
-                                            "bg-emerald-400 shadow-[0_0_0_5px_rgb(52_211_153/0.16)]",
+                                            "bg-[#7fa893]",
                                         sync === "syncing" &&
-                                            "animate-pulse bg-sky-300 shadow-[0_0_0_5px_rgb(125_211_252/0.16)]",
-                                        sync === "wait" && "bg-amber-300",
+                                            "animate-pulse bg-[#c2a15c]",
+                                        sync === "wait" && "bg-[#c2a15c]",
                                         sync !== "success" &&
                                             sync !== "syncing" &&
                                             sync !== "wait" &&
-                                            "bg-rose-400",
+                                            "bg-[#c97b63]",
                                     )}
                                 />
                                 <span className="truncate">
@@ -192,7 +190,7 @@ export default function Page() {
                         <button
                             type="button"
                             aria-label="切换账本"
-                            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-medium shadow-sm transition-transform duration-200 active:scale-95 dark:border-white/15 dark:bg-white/10"
+                            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-medium shadow-sm transition-transform duration-200 active:scale-95 dark:border-black/15 dark:bg-black/5"
                             onClick={() => {
                                 showBookGuide();
                             }}
@@ -215,13 +213,13 @@ export default function Page() {
                     {pendingCount > 0 ? (
                         <button
                             type="button"
-                            className="cent-num shrink-0 cursor-pointer rounded-full bg-[#17263f] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_rgb(23_38_63/0.28)] transition-transform duration-200 active:scale-95 dark:bg-[#eef4ff] dark:text-[#14213a]"
+                            className="cent-num shrink-0 cursor-pointer rounded-full bg-[#1e3a32] px-3.5 py-2 text-xs font-semibold text-white  transition-transform duration-200 active:scale-95 dark:bg-[#e8e2d2] dark:text-[#1c2420]"
                             onClick={() => navigate("/assets")}
                         >
                             待整理 {pendingCount}
                         </button>
                     ) : (
-                        <div className="shrink-0 rounded-full border border-white/70 bg-white/45 px-3 py-1.5 text-xs text-muted-foreground dark:border-white/15 dark:bg-white/10">
+                        <div className="shrink-0 rounded-full border border-white/70 bg-white/45 px-3 py-1.5 text-xs text-muted-foreground dark:border-black/15 dark:bg-black/5">
                             {currentDateBills.length} 笔
                         </div>
                     )}
@@ -234,7 +232,7 @@ export default function Page() {
                     ].map(([label, value]) => (
                         <div
                             key={label}
-                            className="home-tile rounded-[16px] bg-white/12 px-3 py-2.5"
+                            className="home-tile rounded-[16px] bg-white/10 dark:bg-black/5 px-3 py-2.5"
                         >
                             <div className="text-[11px] text-muted-foreground">
                                 {label}
@@ -266,7 +264,7 @@ export default function Page() {
                                 <div
                                     className={
                                         i === 6
-                                            ? "w-full rounded-full bg-[#17263f] dark:bg-[#eef4ff]"
+                                            ? "w-full rounded-full bg-[#1e3a32] dark:bg-[#eef4ff]"
                                             : "w-full rounded-full bg-slate-300/80 dark:bg-white/25"
                                     }
                                     style={{
@@ -338,7 +336,7 @@ export default function Page() {
             </div>
 
             {ledgerOpen && (
-                <div className="fixed inset-0 z-50 flex flex-col bg-[#f7f3ea] p-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] dark:bg-[#0a0a0a]">
+                <div className="fixed inset-0 z-50 flex flex-col bg-[#f3efe7] p-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] dark:bg-[#131714]">
                     <div className="mx-auto flex w-full max-w-[680px] items-center justify-between px-1.5 py-1">
                         <h2 className="text-[15px] font-bold">流水</h2>
                         <button
