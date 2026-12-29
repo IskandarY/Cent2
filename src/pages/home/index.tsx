@@ -133,11 +133,15 @@ export default function Page() {
 
     return (
         <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
-            <div className="mx-auto flex w-full max-w-[680px] flex-col items-center">
+            <section
+                data-today-overview
+                className="relative mx-auto cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-5"
+            >
+                <div className="pointer-events-none absolute -top-20 -right-14 h-44 w-44 rounded-full bg-sky-300/10 blur-2xl dark:bg-sky-400/15" />
                 <button
                     type="button"
                     aria-label={`${syncText}，点按同步`}
-                    className="cent-island flex h-9 max-w-full cursor-pointer items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-transform duration-200 active:scale-95"
+                    className="cent-island relative z-10 mx-auto mb-4 flex h-9 max-w-full cursor-pointer items-center gap-2 rounded-full px-3.5 text-xs font-medium transition-transform duration-200 active:scale-95"
                     onClick={() => {
                         StorageAPI.toSync();
                     }}
@@ -166,13 +170,6 @@ export default function Page() {
                         <i className={cn(syncIconClassName, "size-4")}></i>
                     )}
                 </button>
-            </div>
-
-            <section
-                data-today-overview
-                className="relative mx-auto mt-3 cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-5"
-            >
-                <div className="pointer-events-none absolute -top-20 -right-14 h-44 w-44 rounded-full bg-sky-300/10 blur-2xl dark:bg-sky-400/15" />
                 <div className="pointer-events-none absolute -bottom-24 left-10 h-40 w-40 rounded-full bg-slate-300/10 blur-2xl dark:bg-slate-400/10" />
                 <div className="relative flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -265,7 +262,9 @@ export default function Page() {
                                             ? "w-full rounded-full bg-[#17263f] dark:bg-[#eef4ff]"
                                             : "w-full rounded-full bg-slate-300/80 dark:bg-white/25"
                                     }
-                                    style={{ height: `${Math.max(3, (d.height / 100) * 28)}px` }}
+                                    style={{
+                                        height: `${Math.max(3, (d.height / 100) * 28)}px`,
+                                    }}
                                 />
                                 <span className="text-[9px] leading-none text-muted-foreground">
                                     {d.label}

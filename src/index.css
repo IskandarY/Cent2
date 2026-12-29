@@ -579,7 +579,7 @@ body {
 	box-shadow: 0 2px 0 rgb(194 65 12 / 0.08);
 }
 .dark .cent-card {
-	background: #141a2e;
+	background: #0a0a0a;
 	border-color: rgb(251 191 36 / 0.16);
 	box-shadow: none;
 }
@@ -614,6 +614,11 @@ body {
 	border-color: rgb(194 65 12 / 0.14);
 }
 .dark .asset-board-card {
-	background: #141a2e;
+	background: #0a0a0a;
 	border-color: rgb(251 191 36 / 0.15);
 }
+
+/* 防横向溢出：备注再长也不撑宽页面 */
+html, body { overflow-x: hidden; max-width: 100vw; }
+.asset-tile { min-width: 0; overflow: hidden; }
+.asset-tile > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
