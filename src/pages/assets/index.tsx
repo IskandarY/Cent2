@@ -992,17 +992,27 @@ export default function AssetsPage() {
                             ` · 缺汇率：${summary.missingFx.join("、")}`}
                     </div>
                     <div className="mt-4 grid grid-cols-4 gap-2">
-                        {[
-                            ["持仓", `${data.holdings.length} 条`],
-                            ["来源", `${summary.bySource.length} 个`],
-                            ["快照", `${sortedSnapshots.length} 天`],
-                            [
-                                "最大大类",
+                        {(() => {
+                            const pctOf = (...keys: string[]) =>
+                                summary.byClass
+                                    .filter((c) => keys.includes(c.assetClass))
+                                    .reduce((sum, c) => sum + c.pct, 0);
+                            const fmtPct = (v: number) =>
                                 summary.byClass.length
-                                    ? `${Math.max(...summary.byClass.map((c) => c.pct)).toFixed(1)}%`
-                                    : "—",
-                            ],
-                        ].map(([label, value]) => (
+                                    ? `${v.toFixed(1)}%`
+                                    : "—";
+                            return [
+                                ["权益 · 目标33%", fmtPct(pctOf("equity"))],
+                                ["黄金 · 目标5%", fmtPct(pctOf("gold"))],
+                                [
+                                    "固收现金 · 目标62%",
+                                    fmtPct(
+                                        pctOf("liquid", "short_term", "bond"),
+                                    ),
+                                ],
+                                ["高风险", fmtPct(pctOf("high_risk"))],
+                            ] as [string, string][];
+                        })().map(([label, value]) => (
                             <div
                                 key={label}
                                 className="asset-board-soft rounded-[16px] px-3 py-2.5"
