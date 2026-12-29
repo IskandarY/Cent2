@@ -58,15 +58,17 @@ export default function Navigation() {
     return createPortal(
         <nav
             aria-label="主导航"
-            className="cent-glass fixed right-3 bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 z-[3] flex h-[68px] items-center gap-1 rounded-[999px] p-1.5 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-[calc(.75rem+env(safe-area-inset-left))] sm:h-auto sm:w-[72px] sm:-translate-y-1/2 sm:flex-col sm:rounded-[36px] sm:p-2"
+            className="cent-glass fixed right-3 bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 z-[3] grid h-[68px] grid-cols-5 items-center gap-1 sm:flex rounded-[999px] p-1.5 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-[calc(.75rem+env(safe-area-inset-left))] sm:h-auto sm:w-[72px] sm:-translate-y-1/2 sm:flex-col sm:rounded-[36px] sm:p-2"
         >
             {tabButton("/assets", "资产", "icon-[mdi--wallet-outline]")}
             {tabButton("/", "记账", "icon-[mdi--format-align-center]")}
-            <ComplexAddButton
-                onClick={() => {
-                    goAddBill();
-                }}
-            />
+            <div className="flex min-w-0 items-center justify-center">
+                <ComplexAddButton
+                    onClick={() => {
+                        goAddBill();
+                    }}
+                />
+            </div>
             {tabButton("/stat", "统计", "icon-[mdi--chart-box-outline]")}
             <button
                 type="button"
