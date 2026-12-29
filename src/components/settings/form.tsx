@@ -97,7 +97,7 @@ export default function SettingsForm({
         <PopupLayout
             hideBack={page}
             onBack={onCancel}
-            title={t("settings")}
+            title={page ? "" : t("settings")}
             className={
                 page ? "h-full overflow-hidden pt-1" : "h-full overflow-hidden"
             }
