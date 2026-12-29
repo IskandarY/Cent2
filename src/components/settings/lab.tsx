@@ -42,7 +42,7 @@ function Form({ onCancel }: { onCancel?: () => void }) {
             className="h-full overflow-hidden"
         >
             <div className="flex-1 flex flex-col overflow-y-auto gap-3 py-3">
-                <div className="cent-card mx-3 overflow-hidden pb-1">
+                <div className="cent-card mx-3 shrink-0 overflow-hidden pb-1">
                     <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                         {t("bill-record-settings")}
                     </div>
@@ -77,7 +77,7 @@ function Form({ onCancel }: { onCancel?: () => void }) {
                         <KeyboardHeightSettings />
                     </div>
                 </div>
-                <div className="cent-card mx-3 overflow-hidden pb-1">
+                <div className="cent-card mx-3 shrink-0 overflow-hidden pb-1">
                     <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                         {t("experimental-functions")}
                     </div>

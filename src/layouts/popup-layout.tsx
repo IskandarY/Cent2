@@ -21,7 +21,7 @@ export default function PopupLayout({
     return (
         <div
             className={cn(
-                "flex-1 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+                "flex-1 flex flex-col overflow-hidden",
                 className,
             )}
         >
@@ -42,7 +42,7 @@ export default function PopupLayout({
                     </button>
                 )}
                 {right && <div className="absolute right-0 pr-1">{right}</div>}
-                <div className="flex min-h-10 w-full items-center justify-center text-[17px] font-bold tracking-[-0.025em]">
+                <div className="flex min-h-10 w-full items-center justify-center px-28 text-center text-[17px] font-bold tracking-[-0.025em]">
                     {title}
                 </div>
             </div>
