@@ -154,7 +154,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                 {enableDivideAsOrdered && stickyDate && (
                     <div
                         key={stickyDate.format("YYYY-MM-DD")}
-                        className="sticky top-0 z-10 pl-12 pr-4 py-1.5 text-sm ledger-divider cent-serif font-semibold text-muted-foreground bg-card/85 backdrop-blur-sm cursor-pointer"
+                        className="sticky top-0 z-10 pl-12 pr-4 py-1.5 text-sm ledger-divider cent-serif font-semibold text-muted-foreground cent-ledger-head cursor-pointer"
                         onClick={() => onDateClick?.(stickyDate)}
                     >
                         {denseDate(stickyDate)}

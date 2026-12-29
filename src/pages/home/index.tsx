@@ -45,6 +45,7 @@ export default function Page() {
         [bills],
     );
     const [currentDate, setCurrentDate] = useState(dayjs());
+    const [ledgerOpen, setLedgerOpen] = useState(false);
     const ledgerRef = useRef<any>(null);
 
     const currentDateBills = useMemo(() => {
@@ -285,23 +286,33 @@ export default function Page() {
                 <h2 className="text-[15px] font-bold tracking-[-0.02em]">
                     流水
                 </h2>
-                <button
-                    type="button"
-                    aria-label="刷新账单"
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 hover:bg-white/55 hover:text-foreground active:scale-95 dark:hover:bg-white/10"
-                    onClick={() => {
-                        if (loading) {
-                            return;
-                        }
-                        useLedgerStore.getState().initCurrentBook();
-                    }}
-                >
-                    {loading ? (
-                        <Loading className="[&_i]:size-[18px]" />
-                    ) : (
-                        <i className="icon-[mdi--refresh] size-[18px]"></i>
-                    )}
-                </button>
+                <div className="flex items-center gap-1">
+                    <button
+                        type="button"
+                        aria-label="展开流水"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 hover:bg-white/55 hover:text-foreground active:scale-95 dark:hover:bg-white/10"
+                        onClick={() => setLedgerOpen(true)}
+                    >
+                        <i className="icon-[mdi--arrow-expand] size-[18px]"></i>
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="刷新账单"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 hover:bg-white/55 hover:text-foreground active:scale-95 dark:hover:bg-white/10"
+                        onClick={() => {
+                            if (loading) {
+                                return;
+                            }
+                            useLedgerStore.getState().initCurrentBook();
+                        }}
+                    >
+                        {loading ? (
+                            <Loading className="[&_i]:size-[18px]" />
+                        ) : (
+                            <i className="icon-[mdi--refresh] size-[18px]"></i>
+                        )}
+                    </button>
+                </div>
             </div>
 
             <div className="cent-card mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 translate-0 overflow-hidden px-1.5 py-1">
@@ -325,6 +336,33 @@ export default function Page() {
                     )}
                 </div>
             </div>
+
+            {ledgerOpen && (
+                <div className="fixed inset-0 z-50 flex flex-col bg-[#f7f3ea] p-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] dark:bg-[#0a0a0a]">
+                    <div className="mx-auto flex w-full max-w-[680px] items-center justify-between px-1.5 py-1">
+                        <h2 className="text-[15px] font-bold">流水</h2>
+                        <button
+                            type="button"
+                            aria-label="收起流水"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground active:scale-95"
+                            onClick={() => setLedgerOpen(false)}
+                        >
+                            <i className="icon-[mdi--close] size-5"></i>
+                        </button>
+                    </div>
+                    <div className="cent-card mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 overflow-hidden px-1.5 py-1">
+                        <Ledger
+                            bills={bills}
+                            enableDivideAsOrdered
+                            showTime
+                            onItemShow={onItemShow}
+                            onVisibleDateChange={setCurrentDate}
+                            onDateClick={onDateClick}
+                            presence={false}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
