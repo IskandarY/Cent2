@@ -132,7 +132,7 @@ export default function Page() {
                 : "同步失败，点按重试";
 
     return (
-        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
+        <div className="page-show flex h-full w-full flex-col overflow-y-auto px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
             <section
                 data-today-overview
                 className="relative mx-auto cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-5"
@@ -304,7 +304,7 @@ export default function Page() {
                 </button>
             </div>
 
-            <div className="cent-card mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 translate-0 overflow-hidden px-1.5 py-1">
+            <div className="cent-card mx-auto mt-1 h-[68dvh] min-h-[420px] w-full max-w-[680px] shrink-0 translate-0 overflow-hidden px-1.5 py-1">
                 <div className="h-full w-full">
                     {bills.length > 0 ? (
                         <Ledger
