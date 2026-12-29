@@ -5,6 +5,7 @@ import { toFixed, toThousand } from "@/utils/number";
 
 type AnimatedNumberProps = {
     value: number;
+    showSign?: boolean;
 } & HTMLMotionProps<"span">;
 
 const withPM = (v: string) => {
@@ -16,6 +17,7 @@ const withPM = (v: string) => {
 
 const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     value,
+    showSign = true,
     ...restProps
 }) => {
     const previousValueRef = useRef(value);
@@ -42,17 +44,17 @@ const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
 
             if (isInteger) {
                 // 如果 value 是整数，只显示整数
-                setDisplayValue(
-                    withPM(toThousand(Math.round(latest)).toString()),
-                );
+                const text = toThousand(Math.round(latest)).toString();
+                setDisplayValue(showSign ? withPM(text) : text);
             } else {
                 // 如果 value 是小数，使用自动计算的精度
-                setDisplayValue(withPM(toThousand(toFixed(latest, precision))));
+                const text = toThousand(toFixed(latest, precision));
+                setDisplayValue(showSign ? withPM(text) : text);
             }
         });
 
         return () => unsubscribe();
-    }, [springValue, value, precision]);
+    }, [springValue, value, precision, showSign]);
 
     useEffect(() => {
         previousValueRef.current = value;

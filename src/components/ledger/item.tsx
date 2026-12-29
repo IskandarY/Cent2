@@ -9,7 +9,7 @@ import type { Bill } from "@/ledger/type";
 import { useIntl } from "@/locale";
 import { useUserStore } from "@/store/user";
 import { cn } from "@/utils";
-import { denseTime, shortTime } from "@/utils/time";
+import { denseTime } from "@/utils/time";
 import CategoryIcon from "../category/icon";
 import Money from "../money";
 
@@ -51,7 +51,7 @@ export default function BillItem({
         <button
             type="button"
             className={cn(
-                "bill-item flex justify-between items-center px-3 py-3.5 buttoned cursor-pointer rounded-[14px] transition-colors active:bg-muted",
+                "bill-item flex justify-between items-center px-2.5 py-2 buttoned cursor-pointer rounded-[14px] transition-colors active:bg-muted",
                 className,
             )}
             data-bill-tags={tags?.map((v) => v.name).join(" ")}
@@ -59,11 +59,11 @@ export default function BillItem({
         >
             {/* 左侧图标 + 信息 */}
             <div className="flex items-center overflow-hidden">
-                <div className="rounded-full bg-muted border w-10 h-10 flex-shrink-0 flex items-center justify-center text-primary dark:text-foreground">
+                <div className="rounded-full bg-[#efe7d3] dark:bg-[#2a322d] w-[38px] h-[38px] flex-shrink-0 flex items-center justify-center text-[#1e3a32] dark:text-[#e8e2d2]">
                     {category?.icon && <CategoryIcon icon={category.icon} />}
                 </div>
-                <div className="flex flex-col px-4 overflow-hidden">
-                    <div className="flex text-md gap-1 h-6">
+                <div className="flex flex-col px-3 overflow-hidden text-left">
+                    <div className="flex items-center text-[15px] gap-1.5">
                         <div className="flex-shrink-0 font-medium">
                             {category ? category.name : ""}
                         </div>
@@ -78,9 +78,10 @@ export default function BillItem({
                             ))}
                         </div>
                     </div>
-                    <div className="flex text-xs text-muted-foreground">
+                    <div className="flex text-[11px] text-muted-foreground">
                         <div>
                             {isMe ? t("me") : (creator?.name ?? "unknown-user")}
+                            {showTime && ` · ${denseTime(bill.time)}`}
                         </div>
                         {bill.comment && (
                             <>
@@ -95,7 +96,7 @@ export default function BillItem({
             {/* 金额 */}
             <div className="bill-item-tail text-right">
                 <div
-                    className={`text-lg font-bold cent-num truncate flex-shrink-0 flex flex-col items-end ${
+                    className={`text-[15px] font-bold cent-num truncate flex-shrink-0 flex flex-col items-end ${
                         bill.type === "expense"
                             ? "text-semantic-expense"
                             : bill.type === "income"
@@ -103,7 +104,14 @@ export default function BillItem({
                               : ""
                     }`}
                 >
-                    <Money value={amountToNumber(bill.amount)} accurate />
+                    <span className="flex items-baseline whitespace-nowrap">
+                        {bill.type === "expense"
+                            ? "-"
+                            : bill.type === "income"
+                              ? "+"
+                              : ""}
+                        <Money value={amountToNumber(bill.amount)} accurate />
+                    </span>
 
                     {currency && (
                         <div className="text-xs">
@@ -116,11 +124,6 @@ export default function BillItem({
                     )}
                 </div>
 
-                {showTime && (
-                    <div className="text-[10px] text-muted-foreground cent-num">
-                        {denseTime(bill.time)}
-                    </div>
-                )}
             </div>
         </button>
     );

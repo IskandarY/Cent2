@@ -10,7 +10,9 @@ import {
     useRef,
     useState,
 } from "react";
+import { isPendingBill } from "@/asset-board";
 import type { OutputType } from "@/database/stash";
+import { amountToNumber } from "@/ledger/bill";
 import type { Bill } from "@/ledger/type";
 import { cn } from "@/utils";
 import { denseDate } from "@/utils/time";
@@ -21,19 +23,25 @@ import "./style.scss";
 
 function Divider({
     date: day,
+    total,
     onClick,
 }: {
     date: Dayjs;
+    total?: number;
     onClick?: () => void;
 }) {
     return (
         <div
-            className={
-                "pl-12 pr-4 pt-4 pb-2 text-sm ledger-divider cursor-pointer cent-serif font-semibold text-muted-foreground"
-            }
+            className="flex items-baseline justify-between px-3 pt-3.5 pb-1 text-xs ledger-divider cursor-pointer text-muted-foreground"
             onClick={onClick}
         >
-            {denseDate(day)}
+            <span>{denseDate(day)}</span>
+            {total !== undefined && (
+                <span className="cent-num">
+                    {total > 0 ? "+" : ""}
+                    {total.toFixed(2)}
+                </span>
+            )}
         </div>
     );
 }
@@ -89,12 +97,28 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
             getScrollElement: () => parentRef.current,
             // 使用一个合理的预估高度，这个值可以帮助虚拟化器在初次渲染时计算总高度
             // 它不必须非常精确，但越接近实际平均值，用户体验越好
-            estimateSize: () => 60, // 假设一个合理的平均高度
+            estimateSize: () => 54, // 假设一个合理的平均高度
             overscan: 5,
             paddingEnd: 80,
         });
 
         const enableSelect = selectedIds !== undefined;
+
+        const dayTotals = (() => {
+            const map = new Map<string, number>();
+            if (!enableDivideAsOrdered) return map;
+            for (const bill of bills) {
+                if (isPendingBill(bill)) continue;
+                const key = dayjs.unix(bill.time / 1000).format("YYYY-MM-DD");
+                const signed =
+                    bill.amount * (bill.type === "income" ? 1 : -1);
+                map.set(key, (map.get(key) ?? 0) + signed);
+            }
+            for (const [key, value] of map) {
+                map.set(key, amountToNumber(value));
+            }
+            return map;
+        })();
 
         useEffect(() => {
             const el = parentRef.current;
@@ -154,17 +178,26 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                 {enableDivideAsOrdered && stickyDate && (
                     <div
                         key={stickyDate.format("YYYY-MM-DD")}
-                        className="sticky top-0 z-10 pl-12 pr-4 py-1.5 text-sm ledger-divider cent-serif font-semibold text-muted-foreground cent-ledger-head cursor-pointer"
+                        className="sticky top-0 z-10 flex items-baseline justify-between px-3 py-2 text-xs ledger-divider text-muted-foreground cent-ledger-head cursor-pointer"
                         onClick={() => onDateClick?.(stickyDate)}
                     >
-                        {denseDate(stickyDate)}
+                        <span>{denseDate(stickyDate)}</span>
+                        <span className="cent-num">
+                            {(() => {
+                                const total = dayTotals.get(
+                                    stickyDate.format("YYYY-MM-DD"),
+                                );
+                                return total === undefined
+                                    ? ""
+                                    : `${total > 0 ? "+" : ""}${total.toFixed(2)}`;
+                            })()}
+                        </span>
                     </div>
                 )}
                 <div
                     data-main-ledger
                     className={cn(
-                        enableDivideAsOrdered &&
-                            "translate-x-0 before:block before:fixed before:top-0 before:left-9 before:w-[1px] before:h-[calc(100%-95px)] before:bg-border",
+                        enableDivideAsOrdered && "translate-x-0",
                     )}
                     style={{
                         height: `${rowVirtualizer.getTotalSize()}px`,
@@ -242,12 +275,15 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                                 {isDivider && (
                                     <Divider
                                         date={isDivider}
+                                        total={dayTotals.get(
+                                            isDivider.format("YYYY-MM-DD"),
+                                        )}
                                         onClick={() => onDateClick?.(isDivider)}
                                     />
                                 )}
                                 {enableDivideAsOrdered &&
                                     virtualRow.index === bills.length - 1 && (
-                                        <div className="ledger-end flex items-center py-1 pl-12 text-xs before:absolute before:-translate-x-[15px] before:block before:size-2 before:rounded-full before:border">
+                                        <div className="ledger-end flex items-center py-2 px-3 text-xs text-muted-foreground">
                                             The end
                                         </div>
                                     )}

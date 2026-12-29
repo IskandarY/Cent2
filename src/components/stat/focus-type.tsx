@@ -16,57 +16,55 @@ export function FocusTypeSelector({
     money: number[];
 }) {
     const t = useIntl();
-    const btnClass = `cent-num flex min-w-[96px] flex-1 cursor-pointer items-center justify-center rounded-full px-3 py-2 text-sm transition-all duration-200 active:scale-95`;
+    const btnClass = `cent-card cent-num min-w-0 flex-1 cursor-pointer p-3 text-left transition-all duration-200 active:scale-[0.98]`;
+    const selectedClass = `ring-2 ring-[#4e7a6b]/70 dark:ring-[#7fa893]/70`;
     return (
-        <div className="cent-card flex w-full max-w-[360px] items-center gap-1 rounded-full p-1">
+        <div className="flex w-full max-w-[600px] items-stretch gap-2.5 px-0.5">
             <button
                 type="button"
                 className={cn(
                     btnClass,
-                    focusType === "income" &&
-                        "!bg-primary !text-primary-foreground [&_span]:text-semantic-income-medium",
+                    focusType === "income" && selectedClass,
                 )}
                 onClick={() => {
                     setFocusType("income");
                 }}
             >
-                <div className="flex flex-col items-center justify-center">
-                    <span className="text-semantic-income">
-                        +<Money value={money[0]} />
-                    </span>
-                    <div className="text-[10px] opacity-60"> {t("income")}</div>
+                <div className="text-[11px] tracking-[0.06em] text-muted-foreground">
+                    {t("income")}
+                </div>
+                <div className="mt-1 truncate text-[17px] font-bold text-semantic-income">
+                    +<Money value={money[0]} />
                 </div>
             </button>
             <button
                 type="button"
                 className={cn(
                     btnClass,
-                    focusType === "expense" &&
-                        "!bg-primary !text-primary-foreground [&_span]:text-semantic-expense-medium",
+                    focusType === "expense" && selectedClass,
                 )}
                 onClick={() => setFocusType("expense")}
             >
-                <div className="flex flex-col items-center justify-center">
-                    <span className="text-semantic-expense">
-                        -<Money value={money[1]} />
-                    </span>
-                    <div className="text-[10px] opacity-60">{t("expense")}</div>
+                <div className="text-[11px] tracking-[0.06em] text-muted-foreground">
+                    {t("expense")}
+                </div>
+                <div className="mt-1 truncate text-[17px] font-bold text-semantic-expense">
+                    -<Money value={money[1]} />
                 </div>
             </button>
             <button
                 type="button"
                 className={cn(
                     btnClass,
-                    focusType === "balance" &&
-                        "!bg-primary !text-primary-foreground",
+                    focusType === "balance" && selectedClass,
                 )}
                 onClick={() => setFocusType("balance")}
             >
-                <div className="flex flex-col items-center justify-center">
-                    <span>
-                        <Money value={money[2]} />
-                    </span>
-                    <div className="text-[10px] opacity-60">{t("Balance")}</div>
+                <div className="text-[11px] tracking-[0.06em] text-muted-foreground">
+                    {t("Balance")}
+                </div>
+                <div className="mt-1 truncate text-[17px] font-bold">
+                    <Money value={money[2]} />
                 </div>
             </button>
         </div>

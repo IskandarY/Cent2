@@ -121,18 +121,19 @@ export function DateSliced({
     const selectedSlice = value?.split("|")?.[1];
     return (
         <div className="w-full flex flex-col gap-2">
-            <div className="w-full flex">
-                <div className="flex-1 flex gap-2 overflow-x-auto scrollbar-hidden">
+            <div className="w-full flex items-center gap-1">
+                <div className="flex-1 flex rounded-full bg-white/10 p-1 dark:bg-[#1e3a32]/10">
                     {StaticViews.map((view) => (
                         <Button
                             key={view.id}
                             size={"sm"}
                             className={cn(
-                                selectedViewId !== view.id && "text-primary/50",
+                                "flex-1 rounded-full",
+                                selectedViewId === view.id
+                                    ? "!bg-[#e8e2d2] font-bold !text-[#1e3a32] hover:!bg-[#e8e2d2] dark:!bg-[#1e3a32] dark:!text-[#f3efe7] dark:hover:!bg-[#1e3a32]"
+                                    : "!text-white/60 hover:!bg-white/10 dark:!text-[#1c2420]/55 dark:hover:!bg-[#1e3a32]/10",
                             )}
-                            variant={
-                                selectedViewId === view.id ? "default" : "ghost"
-                            }
+                            variant="ghost"
                             onClick={() => {
                                 if (view.id === "custom") {
                                     onValueChange?.();
@@ -150,7 +151,11 @@ export function DateSliced({
 
                 <div className="h-9">
                     {onClickSettings && (
-                        <Button variant="ghost" onClick={onClickSettings}>
+                        <Button
+                            variant="ghost"
+                            className="!text-white/80 hover:!bg-white/10 dark:!text-[#1c2420]/70 dark:hover:!bg-[#1e3a32]/10"
+                            onClick={onClickSettings}
+                        >
                             <i className="icon-[mdi--mixer-settings] size-4"></i>
                         </Button>
                     )}
@@ -165,9 +170,9 @@ export function DateSliced({
                                 variant="ghost"
                                 size="sm"
                                 className={cn(
-                                    "rounded-full px-3 text-white/60",
+                                    "rounded-full px-3 !text-white/60 hover:!bg-white/10 dark:!text-[#1c2420]/55 dark:hover:!bg-[#1e3a32]/10",
                                     selectedSlice === slice.label &&
-                                        "bg-white/25 font-semibold text-white",
+                                        "!bg-[#e8e2d2] font-bold !text-[#1e3a32] hover:!bg-[#e8e2d2] dark:!bg-[#1e3a32] dark:!text-[#f3efe7] dark:hover:!bg-[#1e3a32]",
                                 )}
                                 onClick={() => {
                                     onValueChange?.(

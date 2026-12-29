@@ -16,7 +16,6 @@ import { useLedgerStore } from "@/store/ledger";
 import { usePreferenceStore } from "@/store/preference";
 import { cn } from "@/utils";
 import { filterOrderedBillListByTimeRange } from "@/utils/filter";
-import { denseDate } from "@/utils/time";
 
 let ledgerAnimationShows = false;
 
@@ -44,17 +43,30 @@ export default function Page() {
         () => bills.filter(isPendingBill).length,
         [bills],
     );
-    const [currentDate, setCurrentDate] = useState(dayjs());
+    const [, setCurrentDate] = useState(dayjs());
     const [ledgerOpen, setLedgerOpen] = useState(false);
     const ledgerRef = useRef<any>(null);
 
+    const today = useMemo(() => dayjs(), []);
     const currentDateBills = useMemo(() => {
-        const today = filterOrderedBillListByTimeRange(bills, [
-            currentDate.startOf("day"),
-            currentDate.endOf("day"),
+        return filterOrderedBillListByTimeRange(bills, [
+            today.startOf("day"),
+            today.endOf("day"),
         ]);
-        return today;
-    }, [bills, currentDate]);
+    }, [bills, today]);
+
+    const monthExpense = useMemo(() => {
+        return amountToNumber(
+            bills
+                .filter(
+                    (b) =>
+                        !isPendingBill(b) &&
+                        b.type !== "income" &&
+                        dayjs(b.time).isSame(today, "month"),
+                )
+                .reduce((sum, b) => sum + Math.abs(b.amount), 0),
+        );
+    }, [bills, today]);
 
     const currentDateAmount = useMemo(() => {
         return amountToNumber(
@@ -68,7 +80,7 @@ export default function Page() {
 
     const last7 = useMemo(() => {
         const days = Array.from({ length: 7 }, (_, i) =>
-            currentDate.subtract(6 - i, "day"),
+            today.subtract(6 - i, "day"),
         );
         const values = days.map((d) =>
             bills
@@ -85,8 +97,9 @@ export default function Page() {
             label: "日一二三四五六"[d.day()],
             value: values[i],
             height: Math.max(8, (values[i] / max) * 100),
+            isMax: values[i] > 0 && values[i] === max,
         }));
-    }, [bills, currentDate]);
+    }, [bills, today]);
 
     const allLoaded = useRef(false);
 
@@ -134,169 +147,157 @@ export default function Page() {
 
     return (
         <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
-            <section
-                data-today-overview
-                className="relative mx-auto cent-hero [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-4"
-            >
-                <div className="relative flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                        <div className="text-[24px] leading-tight font-bold tracking-[-0.04em]">
-                            今天
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            {denseDate(currentDate)}
-                            {currentBook && ` · ${currentBook.name}`}
-                            <button
-                                type="button"
-                                aria-label={`${syncText}，点按同步`}
-                                className="cent-island ml-2 inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2 align-middle text-[10px] font-medium transition-transform duration-200 active:scale-95"
-                                onClick={() => {
-                                    StorageAPI.toSync();
-                                }}
-                            >
-                                <span
-                                    className={cn(
-                                        "h-2 w-2 shrink-0 rounded-full",
-                                        sync === "success" &&
-                                            "bg-[#7fa893]",
-                                        sync === "syncing" &&
-                                            "animate-pulse bg-[#c2a15c]",
-                                        sync === "wait" && "bg-[#c2a15c]",
-                                        sync !== "success" &&
-                                            sync !== "syncing" &&
-                                            sync !== "wait" &&
-                                            "bg-[#c97b63]",
-                                    )}
-                                />
-                                <span className="truncate">
-                                    {syncText}
-                                    {pendingCount > 0 &&
-                                        ` · 待整理 ${pendingCount}`}
-                                </span>
-                                {sync === "syncing" ? (
-                                    <CloudLoopIcon width={16} height={16} />
-                                ) : (
-                                    <i
-                                        className={cn(
-                                            syncIconClassName,
-                                            "size-4",
-                                        )}
-                                    ></i>
-                                )}
-                            </button>
-                        </div>
+            <div className="mx-auto flex w-full max-w-[680px] shrink-0 items-end justify-between gap-4 px-1">
+                <div className="min-w-0">
+                    <div className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
+                        {today.format("M月D日")} · 周
+                        {"日一二三四五六"[today.day()]}
                     </div>
+                    <h1 className="cent-serif mt-0.5 text-[27px] leading-tight font-bold">
+                        记账
+                    </h1>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
                     {currentBook && (
                         <button
                             type="button"
                             aria-label="切换账本"
-                            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-medium shadow-sm transition-transform duration-200 active:scale-95 dark:border-black/15 dark:bg-black/5"
+                            className="cent-card flex cursor-pointer items-center gap-1.5 !rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-200 active:scale-95"
                             onClick={() => {
                                 showBookGuide();
                             }}
                         >
                             <i className="icon-[mdi--book-outline] size-4"></i>
-                            账本
+                            账本 · {currentBook.name}
                         </button>
                     )}
-                </div>
-                <div className="relative mt-3 flex items-end justify-between gap-4">
-                    <div className="min-w-0">
-                        <div className="text-xs font-medium text-muted-foreground">
-                            今日收支
-                        </div>
-                        <AnimatedNumber
-                            value={currentDateAmount}
-                            className="cent-num block truncate text-[34px] leading-[1.05] font-extrabold tracking-[-0.055em]"
-                        />
-                    </div>
-                    {pendingCount > 0 ? (
-                        <button
-                            type="button"
-                            className="cent-num shrink-0 cursor-pointer rounded-full bg-[#1e3a32] px-3.5 py-2 text-xs font-semibold text-white  transition-transform duration-200 active:scale-95 dark:bg-[#e8e2d2] dark:text-[#1c2420]"
-                            onClick={() => navigate("/assets")}
-                        >
-                            待整理 {pendingCount}
-                        </button>
-                    ) : (
-                        <div className="shrink-0 rounded-full border border-white/70 bg-white/45 px-3 py-1.5 text-xs text-muted-foreground dark:border-black/15 dark:bg-black/5">
-                            {currentDateBills.length} 笔
-                        </div>
-                    )}
-                </div>
-                <div className="relative mt-4 grid grid-cols-3 gap-2">
-                    {[
-                        ["今日笔数", `${currentDateBills.length} 笔`],
-                        ["待整理", `${pendingCount} 笔`],
-                        ["账本", currentBook?.name ?? "—"],
-                    ].map(([label, value]) => (
-                        <div
-                            key={label}
-                            className="home-tile rounded-[16px] bg-white/10 dark:bg-black/5 px-3 py-2.5"
-                        >
-                            <div className="text-[11px] text-muted-foreground">
-                                {label}
-                            </div>
-                            <div className="cent-num mt-0.5 truncate text-sm font-semibold">
-                                {value}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-                <div className="relative mt-2 rounded-[16px] bg-white/12 px-3 py-2.5">
-                    <div className="flex items-baseline justify-between">
-                        <span className="text-[11px] text-muted-foreground">
-                            近 7 天支出
-                        </span>
-                        <span className="cent-num text-[11px] text-muted-foreground">
-                            合计{" "}
-                            {amountToNumber(
-                                last7.reduce((a, d) => a + d.value, 0),
+                    <button
+                        type="button"
+                        aria-label={`${syncText}，点按同步`}
+                        className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-[11px] text-muted-foreground transition-transform duration-200 active:scale-95"
+                        onClick={() => {
+                            StorageAPI.toSync();
+                        }}
+                    >
+                        <span
+                            className={cn(
+                                "h-2 w-2 shrink-0 rounded-full",
+                                sync === "success" && "bg-[#4e7a6b]",
+                                sync === "syncing" &&
+                                    "animate-pulse bg-[#c2a15c]",
+                                sync === "wait" && "bg-[#c2a15c]",
+                                sync !== "success" &&
+                                    sync !== "syncing" &&
+                                    sync !== "wait" &&
+                                    "bg-[#c97b63]",
                             )}
+                        />
+                        {syncText}
+                        {sync === "syncing" ? (
+                            <CloudLoopIcon width={14} height={14} />
+                        ) : (
+                            <i className={cn(syncIconClassName, "size-3.5")}></i>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            <section
+                data-today-overview
+                className="cent-hero mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-end justify-between gap-4 rounded-[22px] px-5 py-4"
+            >
+                <div className="min-w-0">
+                    <div className="text-[11px] font-medium tracking-[0.1em] opacity-65">
+                        本月支出
+                    </div>
+                    <div className="cent-num mt-1 flex items-baseline gap-0.5 text-[31px] leading-[1.05] font-bold tracking-[-0.03em]">
+                        <span className="text-[22px]">¥</span>
+                        <AnimatedNumber value={monthExpense} showSign={false} />
+                    </div>
+                </div>
+                <div className="cent-num shrink-0 text-right text-xs leading-6 opacity-90">
+                    <div>
+                        今日{" "}
+                        <span className="text-[15px] font-semibold">
+                            {currentDateAmount > 0 ? "+" : ""}
+                            {currentDateAmount.toFixed(2)}
                         </span>
                     </div>
-                    <div className="mt-1.5 flex h-8 items-end gap-1.5">
+                    <div>{currentDateBills.length} 笔</div>
+                </div>
+            </section>
+
+            <div className="mx-auto mt-2.5 grid w-full max-w-[680px] shrink-0 grid-cols-[1fr_1.35fr] gap-2.5">
+                <button
+                    type="button"
+                    className="cent-card cursor-pointer p-3.5 text-left transition-transform duration-200 active:scale-[0.98]"
+                    onClick={() => {
+                        if (pendingCount > 0) {
+                            navigate("/assets");
+                        }
+                    }}
+                >
+                    <div className="text-[11px] tracking-[0.06em] text-muted-foreground">
+                        待整理
+                    </div>
+                    <div className="cent-num mt-1 text-xl font-bold">
+                        {pendingCount} 笔
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-muted-foreground">
+                        {pendingCount > 0 ? "点按查看" : "今晚小白整理"}
+                    </div>
+                </button>
+                <div className="cent-card p-3.5">
+                    <div className="cent-num text-[11px] tracking-[0.06em] text-muted-foreground">
+                        近 7 天支出 · 合计{" "}
+                        {amountToNumber(
+                            last7.reduce((a, d) => a + d.value, 0),
+                        ).toFixed(2)}
+                    </div>
+                    <div className="mt-2 flex h-10 items-end gap-[7px]">
                         {last7.map((d, i) => (
                             <div
                                 key={i}
-                                className="flex flex-1 flex-col items-center gap-1"
+                                className="flex flex-1 flex-col items-center justify-end gap-1 self-stretch"
                             >
                                 <div
-                                    className={
+                                    className={cn(
+                                        "w-full max-w-[26px] rounded-[4px]",
                                         i === 6
-                                            ? "w-full rounded-full bg-[#1e3a32] dark:bg-[#eef4ff]"
-                                            : "w-full rounded-full bg-slate-300/80 dark:bg-white/25"
-                                    }
+                                            ? "bg-[#c2a15c]"
+                                            : d.isMax
+                                              ? "bg-[#4e7a6b]"
+                                              : "bg-[#b9c4b8] dark:bg-[#3d4a42]",
+                                    )}
                                     style={{
-                                        height: `${Math.max(3, (d.height / 100) * 28)}px`,
+                                        height: `${Math.max(3, (d.height / 100) * 30)}px`,
                                     }}
                                 />
-                                <span className="text-[9px] leading-none text-muted-foreground">
+                                <span className="text-[10px] leading-none text-muted-foreground">
                                     {d.label}
                                 </span>
                             </div>
                         ))}
                     </div>
                 </div>
-            </section>
+            </div>
 
             <div className="mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-center justify-between px-1.5">
-                <h2 className="text-[15px] font-bold tracking-[-0.02em]">
-                    流水
-                </h2>
-                <div className="flex items-center gap-1">
+                <h2 className="cent-serif text-[17px] font-bold">流水</h2>
+                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <button
                         type="button"
                         aria-label="展开流水"
-                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 hover:bg-white/55 hover:text-foreground active:scale-95 dark:hover:bg-white/10"
+                        className="cursor-pointer rounded-full px-2 py-1.5 transition-transform duration-200 active:scale-95"
                         onClick={() => setLedgerOpen(true)}
                     >
-                        <i className="icon-[mdi--arrow-expand] size-[18px]"></i>
+                        展开全部
                     </button>
+                    <span aria-hidden="true">·</span>
                     <button
                         type="button"
                         aria-label="刷新账单"
-                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-200 hover:bg-white/55 hover:text-foreground active:scale-95 dark:hover:bg-white/10"
+                        className="flex cursor-pointer items-center rounded-full px-2 py-1.5 transition-transform duration-200 active:scale-95"
                         onClick={() => {
                             if (loading) {
                                 return;
@@ -305,9 +306,9 @@ export default function Page() {
                         }}
                     >
                         {loading ? (
-                            <Loading className="[&_i]:size-[18px]" />
+                            <Loading className="[&_i]:size-3.5" />
                         ) : (
-                            <i className="icon-[mdi--refresh] size-[18px]"></i>
+                            "刷新"
                         )}
                     </button>
                 </div>
