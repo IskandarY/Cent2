@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "motion/react";
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
@@ -8,6 +9,7 @@ import { showSettings } from "./settings";
 export default function Navigation() {
     const location = useLocation();
     const navigate = useNavigate();
+    const reduceMotion = useReducedMotion();
 
     const currentTab = useMemo(() => {
         return ["/stat", "/", "/assets"].find((x) => location.pathname === x);
@@ -15,6 +17,45 @@ export default function Navigation() {
 
     const switchTab = (value: "/" | "/stat" | "/assets") => {
         navigate(`${value}`);
+    };
+
+    const capsuleTransition = reduceMotion
+        ? { duration: 0 }
+        : {
+              type: "spring" as const,
+              stiffness: 430,
+              damping: 36,
+              mass: 0.85,
+          };
+
+    const centerButton = (
+        value: "/" | "/stat",
+        label: string,
+        iconClass: string,
+    ) => {
+        const active = currentTab === value;
+        return (
+            <button
+                type="button"
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex-1 h-full w-full rounded-full flex items-center justify-center cursor-pointer transition-colors duration-300 hover:bg-accent active:scale-95 ${
+                    active
+                        ? "text-primary-foreground hover:bg-transparent"
+                        : "text-muted-foreground"
+                }`}
+                onClick={() => switchTab(value)}
+            >
+                {active && (
+                    <motion.span
+                        layoutId="cent-bottom-nav-capsule"
+                        className="absolute inset-0 rounded-full bg-primary"
+                        transition={capsuleTransition}
+                    />
+                )}
+                <i className={`relative z-10 ${iconClass} size-5`}></i>
+            </button>
+        );
     };
 
     return createPortal(
@@ -28,8 +69,9 @@ export default function Navigation() {
             <button
                 type="button"
                 aria-label="资产"
+                aria-current={currentTab === "/assets" ? "page" : undefined}
                 title="资产"
-                className={`w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-all hover:bg-accent active:scale-95 ${
+                className={`w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-[background-color,color,border-color,transform] duration-300 hover:bg-accent active:scale-95 ${
                     currentTab === "/assets"
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-card text-foreground"
@@ -40,18 +82,8 @@ export default function Navigation() {
             </button>
 
             {/* middle group */}
-            <div className="flex items-center rounded-full p-1 bg-card border w-56 h-14 m-2 shadow-[0_8px_24px_rgb(22_40_63/0.14)] sm:flex-col sm:w-10 sm:h-50 sm:-order-1">
-                <button
-                    type="button"
-                    className={`flex-1 h-full w-full transition rounded-full flex items-center justify-center cursor-pointer hover:bg-accent active:scale-95 ${
-                        currentTab === "/"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground"
-                    }`}
-                    onClick={() => switchTab("/")}
-                >
-                    <i className="icon-[mdi--format-align-center] size-5"></i>
-                </button>
+            <div className="relative flex items-center rounded-full p-1 bg-card border w-56 h-14 m-2 shadow-[0_8px_24px_rgb(22_40_63/0.14)] sm:flex-col sm:w-10 sm:h-50 sm:-order-1">
+                {centerButton("/", "记账", "icon-[mdi--format-align-center]")}
 
                 <ComplexAddButton
                     onClick={() => {
@@ -59,25 +91,14 @@ export default function Navigation() {
                     }}
                 />
 
-                <button
-                    type="button"
-                    className={`flex-1 h-full w-full transition-all rounded-full flex items-center justify-center cursor-pointer hover:bg-accent active:scale-95 ${
-                        currentTab === "/stat"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground"
-                    }`}
-                    onClick={() => switchTab("/stat")}
-                >
-                    {/* <div className="transform translate-x-[25%] translate-y-[-25%]"> */}
-                    <i className="icon-[mdi--chart-box-outline] size-5"></i>
-                    {/* </div> */}
-                </button>
+                {centerButton("/stat", "统计", "icon-[mdi--chart-box-outline]")}
             </div>
 
             {/* settings */}
             <button
                 type="button"
-                className="w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border bg-card text-muted-foreground shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-all hover:bg-accent active:scale-95"
+                aria-label="设置"
+                className="w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border bg-card text-muted-foreground shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-[background-color,color,transform] duration-300 hover:bg-accent active:scale-95"
                 onClick={() => {
                     showSettings();
                 }}

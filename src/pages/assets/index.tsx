@@ -1,15 +1,18 @@
 import {
-    ChevronDown,
+    Check,
     ChevronRight,
     Download,
     Eye,
     EyeOff,
     Plus,
+    RefreshCw,
     Trash2,
     Upload,
     X,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+    type ReactNode,
     useCallback,
     useEffect,
     useId,
@@ -92,6 +95,112 @@ const CURRENCY_SUGGEST = [
     "ETH",
 ];
 
+/**
+ * 总资产逐位滚动：首次渲染直接落在最终数字，只有金额变化时才滚动；
+ * 隐藏金额时不滚动。数字列按距小数点的位置对齐，位数变化也不会串位。
+ */
+function RollingMoney({ value, hidden }: { value: number; hidden: boolean }) {
+    const formatted = fmtMoney(value);
+    if (hidden) {
+        return (
+            <span role="img" aria-label="总资产已隐藏">
+                ••••••
+            </span>
+        );
+    }
+    return (
+        <span
+            className="asset-roll-money"
+            role="img"
+            aria-label={`¥${formatted}`}
+        >
+            {[...formatted].map((char, index) => {
+                const key = index - formatted.length;
+                if (!/\d/.test(char)) {
+                    return (
+                        <span key={key} aria-hidden="true">
+                            {char}
+                        </span>
+                    );
+                }
+                const delay = Math.min(
+                    180,
+                    Math.max(0, (formatted.length - index - 1) * 18),
+                );
+                return (
+                    <span
+                        key={key}
+                        className="asset-roll-digit"
+                        aria-hidden="true"
+                    >
+                        <span
+                            className="asset-roll-track"
+                            style={{
+                                transform: `translateY(-${Number(char) * 1.08}em)`,
+                                transitionDelay: `${delay}ms`,
+                            }}
+                        >
+                            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
+                                <span key={digit}>{digit}</span>
+                            ))}
+                        </span>
+                    </span>
+                );
+            })}
+        </span>
+    );
+}
+
+/** 展开/收起只动画高度与透明度，内容本身不做入场位移。 */
+function AnimatedExpand({
+    open,
+    children,
+    className,
+}: {
+    open: boolean;
+    children: ReactNode;
+    className?: string;
+}) {
+    const reduceMotion = useReducedMotion();
+    return (
+        <AnimatePresence initial={false}>
+            {open && (
+                <motion.div
+                    key="content"
+                    className={className}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={
+                        reduceMotion
+                            ? { duration: 0 }
+                            : {
+                                  height: {
+                                      duration: 0.34,
+                                      ease: [0.22, 1, 0.36, 1],
+                                  },
+                                  opacity: { duration: 0.22 },
+                              }
+                    }
+                    style={{ overflow: "hidden" }}
+                >
+                    {children}
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+}
+
+function ExpandChevron({ open }: { open: boolean }) {
+    return (
+        <ChevronRight
+            size={15}
+            data-open={open}
+            className="asset-chevron shrink-0 asset-board-faint"
+        />
+    );
+}
+
 const HIDE_AMOUNTS_KEY = "cent-assets-hide-amounts";
 
 type Draft = Partial<AssetHolding> & { name: string; source: string };
@@ -118,6 +227,8 @@ export default function AssetsPage() {
     const [fxMessage, setFxMessage] = useState("");
     const [priceRefreshing, setPriceRefreshing] = useState(false);
     const [priceMessage, setPriceMessage] = useState("");
+    const [topRefreshing, setTopRefreshing] = useState(false);
+    const [topRefreshDone, setTopRefreshDone] = useState(false);
     const [hideAmounts, setHideAmounts] = useState(
         () => localStorage.getItem(HIDE_AMOUNTS_KEY) === "1",
     );
@@ -136,6 +247,16 @@ export default function AssetsPage() {
     const sourceListId = useId();
     const currencyListId = useId();
     const snapshotGuard = useRef("");
+    const topRefreshTimer = useRef<number | null>(null);
+
+    useEffect(
+        () => () => {
+            if (topRefreshTimer.current !== null) {
+                window.clearTimeout(topRefreshTimer.current);
+            }
+        },
+        [],
+    );
 
     const saveData = useCallback(async (next: AssetData) => {
         await useLedgerStore.getState().updateGlobalMeta((prev) => ({
@@ -261,11 +382,19 @@ export default function AssetsPage() {
      * 把持仓实际涉及的外币写入资产 fxRates；数据源不支持的币种
      * （USDT/BTC 等）保留手动值并提示，失败不覆盖旧汇率。
      */
-    const refreshFx = async () => {
-        const targets = summary.byCurrency
-            .map((c) => c.currency)
-            .filter((c) => c !== "CNY");
-        if (!targets.length || fxRefreshing) return;
+    const refreshFxData = async (
+        baseData: AssetData,
+    ): Promise<{ nextData: AssetData; ok: boolean }> => {
+        const targets = Array.from(
+            new Set(
+                baseData.holdings
+                    .filter((h) => h.counted !== false)
+                    .map((h) => (h.currency || "CNY").toUpperCase())
+                    .filter((c) => c !== "CNY"),
+            ),
+        );
+        if (!targets.length) return { nextData: baseData, ok: true };
+        if (fxRefreshing) return { nextData: baseData, ok: false };
         setFxRefreshing(true);
         setFxMessage("");
         try {
@@ -276,7 +405,7 @@ export default function AssetsPage() {
                 .getState()
                 .refresh()
                 .catch(() => {});
-            const nextFx = { ...(data.fxRates ?? {}) };
+            const nextFx = { ...(baseData.fxRates ?? {}) };
             const updated: string[] = [];
             const missing: string[] = [];
             for (const cur of targets) {
@@ -291,8 +420,11 @@ export default function AssetsPage() {
                     missing.push(cur);
                 }
             }
+            const nextData = updated.length
+                ? { ...baseData, fxRates: nextFx }
+                : baseData;
             if (updated.length) {
-                await saveData(withTodaySnapshot({ ...data, fxRates: nextFx }));
+                await saveData(withTodaySnapshot(nextData));
             }
             setFxMessage(
                 [
@@ -306,30 +438,42 @@ export default function AssetsPage() {
                     .filter(Boolean)
                     .join("；"),
             );
+            return { nextData, ok: missing.length === 0 };
         } catch (e) {
             setFxMessage(`汇率刷新失败：${(e as Error).message}，旧汇率保留`);
+            return { nextData: baseData, ok: false };
         } finally {
             setFxRefreshing(false);
         }
+    };
+
+    const refreshFx = async () => {
+        await refreshFxData(data);
     };
 
     /**
      * 刷新净值：基金确认净值、场内 ETF/A 股、美股、加密货币按代码自动更新；
      * 现金/银行卡/期货权益等手动类跳过，失败保留旧价格。
      */
-    const refreshPrices = async () => {
-        if (priceRefreshing || !data.holdings.length) return;
+    const refreshPricesData = async (
+        baseData: AssetData,
+    ): Promise<{ nextData: AssetData; ok: boolean }> => {
+        if (!baseData.holdings.length) {
+            return { nextData: baseData, ok: true };
+        }
+        if (priceRefreshing) return { nextData: baseData, ok: false };
         setPriceRefreshing(true);
         setPriceMessage("");
         try {
             const result = await refreshHoldingPrices(
-                data.holdings,
+                baseData.holdings,
                 todayStr(),
             );
+            const nextData = result.updated.length
+                ? { ...baseData, holdings: result.holdings }
+                : baseData;
             if (result.updated.length) {
-                await saveData(
-                    withTodaySnapshot({ ...data, holdings: result.holdings }),
-                );
+                await saveData(withTodaySnapshot(nextData));
             }
             setPriceMessage(
                 [
@@ -346,12 +490,52 @@ export default function AssetsPage() {
                     .filter(Boolean)
                     .join("；"),
             );
+            return { nextData, ok: result.failed.length === 0 };
         } catch (e) {
             setPriceMessage(
                 `净值刷新失败：${(e as Error).message}，旧价格保留`,
             );
+            return { nextData: baseData, ok: false };
         } finally {
             setPriceRefreshing(false);
+        }
+    };
+
+    const refreshPrices = async () => {
+        await refreshPricesData(data);
+    };
+
+    /** 顶部一键刷新：先净值、后汇率，串行使用最新数据，避免互相覆盖。 */
+    const refreshAll = async () => {
+        if (
+            topRefreshing ||
+            priceRefreshing ||
+            fxRefreshing ||
+            !data.holdings.length
+        ) {
+            return;
+        }
+        setTopRefreshing(true);
+        setTopRefreshDone(false);
+        setMessage("");
+        try {
+            const priceResult = await refreshPricesData(data);
+            const fxResult = await refreshFxData(priceResult.nextData);
+            const ok = priceResult.ok && fxResult.ok;
+            setTopRefreshDone(true);
+            setMessage(
+                ok
+                    ? "估值与汇率已刷新，随账本同步"
+                    : "刷新完成，部分数据保留旧值，可在底部「更多」查看详情",
+            );
+            if (topRefreshTimer.current !== null) {
+                window.clearTimeout(topRefreshTimer.current);
+            }
+            topRefreshTimer.current = window.setTimeout(() => {
+                setTopRefreshDone(false);
+            }, 1400);
+        } finally {
+            setTopRefreshing(false);
         }
     };
 
@@ -663,25 +847,15 @@ export default function AssetsPage() {
                                         占 {pct.toFixed(1)}%
                                     </div>
                                 </div>
-                                {open ? (
-                                    <ChevronDown
-                                        size={15}
-                                        className="shrink-0 asset-board-faint"
-                                    />
-                                ) : (
-                                    <ChevronRight
-                                        size={15}
-                                        className="shrink-0 asset-board-faint"
-                                    />
-                                )}
+                                <ExpandChevron open={open} />
                             </button>
-                            {open && (
+                            <AnimatedExpand open={open}>
                                 <div className="divide-y asset-board-line border-t asset-board-line">
                                     {item.rows.map((h) =>
                                         renderHoldingRow(h, true),
                                     )}
                                 </div>
-                            )}
+                            </AnimatedExpand>
                         </div>
                     );
                 })}
@@ -714,30 +888,63 @@ export default function AssetsPage() {
                             <span className="mx-1.5 asset-board-faint">·</span>
                             {todayStr()} 快照
                         </div>
-                        <button
-                            type="button"
-                            aria-label={hideAmounts ? "显示金额" : "隐藏金额"}
-                            className="asset-board-chip h-8 w-8 shrink-0 rounded-full grid place-items-center cursor-pointer"
-                            onClick={() => {
-                                const next = !hideAmounts;
-                                setHideAmounts(next);
-                                localStorage.setItem(
-                                    HIDE_AMOUNTS_KEY,
-                                    next ? "1" : "0",
-                                );
-                            }}
-                        >
-                            {hideAmounts ? (
-                                <EyeOff size={16} />
-                            ) : (
-                                <Eye size={16} />
-                            )}
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                                type="button"
+                                aria-label="刷新估值与汇率"
+                                title="刷新估值与汇率"
+                                disabled={
+                                    topRefreshing ||
+                                    priceRefreshing ||
+                                    fxRefreshing ||
+                                    !data.holdings.length
+                                }
+                                className="asset-board-chip h-8 w-8 rounded-full grid place-items-center cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
+                                onClick={refreshAll}
+                            >
+                                {topRefreshDone && !topRefreshing ? (
+                                    <Check size={16} />
+                                ) : (
+                                    <RefreshCw
+                                        size={16}
+                                        className={
+                                            topRefreshing
+                                                ? "asset-refresh-spin"
+                                                : undefined
+                                        }
+                                    />
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={
+                                    hideAmounts ? "显示金额" : "隐藏金额"
+                                }
+                                className="asset-board-chip h-8 w-8 rounded-full grid place-items-center cursor-pointer transition-transform active:scale-95"
+                                onClick={() => {
+                                    const next = !hideAmounts;
+                                    setHideAmounts(next);
+                                    localStorage.setItem(
+                                        HIDE_AMOUNTS_KEY,
+                                        next ? "1" : "0",
+                                    );
+                                }}
+                            >
+                                {hideAmounts ? (
+                                    <EyeOff size={16} />
+                                ) : (
+                                    <Eye size={16} />
+                                )}
+                            </button>
+                        </div>
                     </div>
 
                     <div className="asset-board-num asset-board-ink mt-1 text-[42px] leading-[1.08] font-semibold whitespace-nowrap overflow-hidden text-ellipsis">
                         <span className="text-[25px] align-[3px] mr-1">¥</span>
-                        {money(summary.totalCny)}
+                        <RollingMoney
+                            value={summary.totalCny}
+                            hidden={hideAmounts}
+                        />
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
@@ -799,19 +1006,9 @@ export default function AssetsPage() {
                             <span className="flex-1 text-xs asset-board-faint">
                                 未计入收支统计
                             </span>
-                            {pendingOpen ? (
-                                <ChevronDown
-                                    size={15}
-                                    className="asset-board-faint"
-                                />
-                            ) : (
-                                <ChevronRight
-                                    size={15}
-                                    className="asset-board-faint"
-                                />
-                            )}
+                            <ExpandChevron open={pendingOpen} />
                         </button>
-                        {pendingOpen && (
+                        <AnimatedExpand open={pendingOpen}>
                             <div className="mt-1 divide-y asset-board-line border-t asset-board-line">
                                 {pending.map((b) => (
                                     <div
@@ -842,7 +1039,7 @@ export default function AssetsPage() {
                                     </div>
                                 ))}
                             </div>
-                        )}
+                        </AnimatedExpand>
                     </section>
                 )}
 
@@ -862,6 +1059,7 @@ export default function AssetsPage() {
                                 {summary.byClass.map((c) => (
                                     <div
                                         key={c.assetClass}
+                                        className="asset-stack-segment"
                                         title={`${c.name} ${c.pct.toFixed(1)}%`}
                                         style={{
                                             width: `${Math.max(0, c.pct)}%`,
@@ -916,26 +1114,16 @@ export default function AssetsPage() {
                                                         占 {c.pct.toFixed(1)}%
                                                     </div>
                                                 </div>
-                                                {open ? (
-                                                    <ChevronDown
-                                                        size={15}
-                                                        className="shrink-0 asset-board-faint"
-                                                    />
-                                                ) : (
-                                                    <ChevronRight
-                                                        size={15}
-                                                        className="shrink-0 asset-board-faint"
-                                                    />
-                                                )}
+                                                <ExpandChevron open={open} />
                                             </button>
-                                            {open && (
+                                            <AnimatedExpand open={open}>
                                                 <div className="border-t asset-board-line -mx-4">
                                                     {renderHoldingList(
                                                         rows,
                                                         `class:${c.assetClass}`,
                                                     )}
                                                 </div>
-                                            )}
+                                            </AnimatedExpand>
                                         </div>
                                     );
                                 })}
@@ -960,17 +1148,17 @@ export default function AssetsPage() {
 
                 {/* 每日快照 / 资产变化：保留快照区 */}
                 <section className="asset-board-card p-4">
-                    <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
-                                每日快照
-                            </h2>
-                            <p className="mt-0.5 text-xs asset-board-faint">
-                                资产变化 · 共 {sortedSnapshots.length} 天 ·
-                                点图看当天
-                            </p>
-                        </div>
-                        <div className="flex shrink-0 gap-1">
+                    <div>
+                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                            每日快照
+                        </h2>
+                        <p className="mt-0.5 text-xs asset-board-faint">
+                            资产变化 · 共 {sortedSnapshots.length} 天 ·
+                            点图看当天
+                        </p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                        <div className="asset-segmented asset-segmented-range shrink-0">
                             {(
                                 [
                                     [30, "30天"],
@@ -982,39 +1170,66 @@ export default function AssetsPage() {
                                     key={label}
                                     type="button"
                                     data-active={snapshotRange === value}
-                                    className="asset-board-chip rounded-full px-2.5 py-1 text-[11px] cursor-pointer"
+                                    className="rounded-full px-2 py-1.5 text-[11px]"
                                     onClick={() => setSnapshotRange(value)}
                                 >
-                                    {label}
+                                    {snapshotRange === value && (
+                                        <motion.span
+                                            layoutId="asset-snapshot-range-pill"
+                                            className="asset-segmented-pill"
+                                            transition={{
+                                                type: "spring",
+                                                stiffness: 430,
+                                                damping: 36,
+                                                mass: 0.85,
+                                            }}
+                                        />
+                                    )}
+                                    <span className="relative z-10">
+                                        {label}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                        <div className="asset-segmented asset-segmented-mode shrink-0">
+                            {(
+                                [
+                                    ["total", "总资产"],
+                                    ["source", "分来源"],
+                                ] as const
+                            ).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    data-active={snapshotMode === value}
+                                    className="rounded-full px-3 py-1.5 text-xs"
+                                    onClick={() => setSnapshotMode(value)}
+                                >
+                                    {snapshotMode === value && (
+                                        <motion.span
+                                            layoutId="asset-snapshot-mode-pill"
+                                            className="asset-segmented-pill"
+                                            transition={{
+                                                type: "spring",
+                                                stiffness: 430,
+                                                damping: 36,
+                                                mass: 0.85,
+                                            }}
+                                        />
+                                    )}
+                                    <span className="relative z-10">
+                                        {label}
+                                    </span>
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    <div className="mt-3 flex gap-1">
-                        {(
-                            [
-                                ["total", "总资产"],
-                                ["source", "分来源"],
-                            ] as const
-                        ).map(([value, label]) => (
-                            <button
-                                key={value}
-                                type="button"
-                                data-active={snapshotMode === value}
-                                className="asset-board-chip rounded-full px-3 py-1 text-xs cursor-pointer"
-                                onClick={() => setSnapshotMode(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-
                     <SnapshotChart
-                        key={`${snapshotMode}-${snapshotRange}-${visibleSnapshots.length}-${visibleSnapshots.at(-1)?.date ?? ""}`}
                         snapshots={visibleSnapshots}
                         mode={snapshotMode}
                         hideAmounts={hideAmounts}
+                        resetKey={`${snapshotMode}-${snapshotRange}`}
                     />
 
                     {sortedSnapshots.length > 0 && (
@@ -1137,26 +1352,16 @@ export default function AssetsPage() {
                                                     占 {pct.toFixed(1)}%
                                                 </div>
                                             </div>
-                                            {open ? (
-                                                <ChevronDown
-                                                    size={15}
-                                                    className="shrink-0 asset-board-faint"
-                                                />
-                                            ) : (
-                                                <ChevronRight
-                                                    size={15}
-                                                    className="shrink-0 asset-board-faint"
-                                                />
-                                            )}
+                                            <ExpandChevron open={open} />
                                         </button>
-                                        {open && (
+                                        <AnimatedExpand open={open}>
                                             <div className="border-t asset-board-line -mx-4">
                                                 {renderHoldingList(
                                                     rows,
                                                     `source:${src.key}`,
                                                 )}
                                             </div>
-                                        )}
+                                        </AnimatedExpand>
                                     </div>
                                 );
                             })}
@@ -1185,6 +1390,7 @@ export default function AssetsPage() {
                                 {summary.byCurrency.map((c) => (
                                     <div
                                         key={c.currency}
+                                        className="asset-stack-segment"
                                         title={`${c.currency} ${summary.totalCny > 0 ? ((c.cny / summary.totalCny) * 100).toFixed(1) : 0}%`}
                                         style={{
                                             width: `${summary.totalCny > 0 ? Math.max(0, (c.cny / summary.totalCny) * 100) : 0}%`,
@@ -1270,15 +1476,11 @@ export default function AssetsPage() {
                         更多
                         {archivedHoldings.length > 0 &&
                             ` · 已归档 ${archivedHoldings.length}`}
-                        {showMore ? (
-                            <ChevronDown size={15} />
-                        ) : (
-                            <ChevronRight size={15} />
-                        )}
+                        <ExpandChevron open={showMore} />
                     </button>
                 </div>
 
-                {showMore && (
+                <AnimatedExpand open={showMore}>
                     <section className="asset-board-card p-4">
                         {/* 汇率校准 */}
                         <div className="flex items-start justify-between gap-3">
@@ -1470,12 +1672,8 @@ export default function AssetsPage() {
                             )}
                         </div>
                     </section>
-                )}
+                </AnimatedExpand>
             </div>
-
-            {/* 添加 / 编辑持仓：底部抽屉。
-                用 Portal 挂到 body：页面根节点的入场动画 scale 会让
-                fixed 相对整页定位，滚到底部点添加时弹窗会跑到页面顶部 */}
             {draft &&
                 createPortal(
                     <div className="asset-board-modal-backdrop fixed inset-0 z-50 flex items-end justify-center">
@@ -1764,16 +1962,29 @@ function SnapshotChart({
     snapshots,
     mode,
     hideAmounts,
+    resetKey,
 }: {
     snapshots: NonNullable<AssetData["snapshots"]>;
     mode: "total" | "source";
     hideAmounts: boolean;
+    resetKey: string;
 }) {
     const wrapRef = useRef<HTMLDivElement>(null);
     const draggingRef = useRef(false);
+    const [dragging, setDragging] = useState(false);
     const [chartWidth, setChartWidth] = useState(340);
-    // 默认选中最新一天；切换范围/模式后重置为该范围内最新一天
+    // 默认选中最新一天；切换范围/模式后重置为该范围内最新一天。
+    // 不用 key 重挂载，提示框和选中点才能平滑移动。
     const [selected, setSelected] = useState(snapshots.length - 1);
+    const snapshotKey = `${snapshots.length}-${snapshots.at(-1)?.date ?? ""}`;
+    const [prevResetKey, setPrevResetKey] = useState(
+        `${resetKey}|${snapshotKey}`,
+    );
+    const currentResetKey = `${resetKey}|${snapshotKey}`;
+    if (currentResetKey !== prevResetKey) {
+        setPrevResetKey(currentResetKey);
+        setSelected(snapshots.length - 1);
+    }
     useEffect(() => {
         const el = wrapRef.current;
         if (!el) return;
@@ -1821,6 +2032,7 @@ function SnapshotChart({
                                 {entries.map(([key, value]) => (
                                     <div
                                         key={key}
+                                        className="asset-stack-segment"
                                         title={`${sourceName(key)} ${((value / sum) * 100).toFixed(1)}%`}
                                         style={{
                                             width: `${(value / sum) * 100}%`,
@@ -1966,7 +2178,7 @@ function SnapshotChart({
     };
 
     // 提示框放在选中点的另一侧，夹在卡片内，不遮挡选中点
-    const tipWidth = mode === "source" ? 278 : 172;
+    const tipWidth = mode === "source" ? 278 : 188;
     const tipLeft =
         mode === "source"
             ? Math.min(Math.max(2, selX - tipWidth / 2), width - tipWidth - 2)
@@ -1983,12 +2195,14 @@ function SnapshotChart({
         <div className="mt-2">
             <div
                 ref={wrapRef}
-                className="relative select-none"
+                className="asset-snapshot-chart relative select-none"
+                data-dragging={dragging}
                 style={{ touchAction: "pan-y" }}
                 role="img"
                 aria-label="每日快照资产变化曲线，点按或拖动查看某天数据"
                 onPointerDown={(e) => {
                     draggingRef.current = true;
+                    setDragging(true);
                     e.currentTarget.setPointerCapture?.(e.pointerId);
                     pickFromClientX(e.clientX);
                 }}
@@ -1997,9 +2211,11 @@ function SnapshotChart({
                 }}
                 onPointerUp={() => {
                     draggingRef.current = false;
+                    setDragging(false);
                 }}
                 onPointerCancel={() => {
                     draggingRef.current = false;
+                    setDragging(false);
                 }}
             >
                 <svg
@@ -2126,6 +2342,7 @@ function SnapshotChart({
                     )}
                     {/* 选中日引导线 + 高亮点 */}
                     <line
+                        className="asset-snapshot-guide"
                         x1={selX}
                         x2={selX}
                         y1={padTop}
@@ -2135,6 +2352,7 @@ function SnapshotChart({
                         strokeDasharray="3 4"
                     />
                     <circle
+                        className="asset-snapshot-point"
                         cx={selX}
                         cy={selY}
                         r="5"
@@ -2146,7 +2364,7 @@ function SnapshotChart({
 
                 {/* 选中日提示框 */}
                 <div
-                    className="asset-board-card pointer-events-none absolute z-10 px-3 py-2.5"
+                    className="asset-board-card asset-snapshot-tooltip pointer-events-none absolute z-10 px-3 py-2.5"
                     style={{
                         left: tipLeft,
                         top: tipTop,
