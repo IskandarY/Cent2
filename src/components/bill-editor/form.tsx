@@ -14,20 +14,14 @@ import type { EditBill } from "@/store/ledger";
 import { useLedgerStore } from "@/store/ledger";
 import { usePreferenceStore } from "@/store/preference";
 import { cn } from "@/utils";
-import { getPredictNow } from "@/utils/predict";
 import { showTagList } from "../bill-tag";
 import { showCategoryList } from "../category";
 import { CategoryItem } from "../category/item";
 import { DatePicker } from "../date-picker";
-import Deletable from "../deletable";
-import { FORMAT_IMAGE_SUPPORTED, showFilePicker } from "../file-picker";
-import SmartImage from "../image";
 import IOSUnscrolledInput from "../input";
 import Calculator from "../keyboard";
-import CurrentLocation from "../simple-location";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "../ui/select";
 import { goAddBill } from ".";
-import { RemarkHint } from "./remark";
 import ResizeHandle from "./resize";
 import TagGroupSelector from "./tag-group";
 
@@ -59,30 +53,6 @@ export default function EditorForm({
 
     const isCreate = edit === undefined;
 
-    const predictCategory = useMemo(() => {
-        // 只有新增账单时才展示预测
-        if (!isCreate) {
-            return;
-        }
-        const predict = getPredictNow();
-        const pc = predict?.category?.[0];
-        if (!pc) {
-            return;
-        }
-        const category = allCategories.find((v) => v.id === pc);
-        return category;
-    }, [isCreate, allCategories]);
-
-    const predictComments = useMemo(() => {
-        // 只有新增账单时才展示预测
-        if (!isCreate) {
-            return;
-        }
-        const predict = getPredictNow();
-        const pc = predict?.comment;
-        return pc;
-    }, [isCreate]);
-
     const getMatchDefaultCategory = (categoryId: string) => {
         const category = [...incomes, ...expenses].find(
             (c) => c.id === categoryId,
@@ -101,11 +71,9 @@ export default function EditorForm({
             ...defaultBill,
             time: Date.now(),
             ...edit,
-            categoryId:
-                predictCategory?.id ??
-                getMatchDefaultCategory(
-                    edit?.categoryId ?? defaultBill.categoryId,
-                ),
+            categoryId: getMatchDefaultCategory(
+                edit?.categoryId ?? defaultBill.categoryId,
+            ),
         };
         if (edit?.currency?.target === baseCurrency.id) {
             delete init.currency;
@@ -168,25 +136,6 @@ export default function EditorForm({
             ...billState,
         });
     }, [onConfirm, billState]);
-
-    const chooseImage = async () => {
-        const [file] = await showFilePicker({ accept: FORMAT_IMAGE_SUPPORTED });
-        setBillState((v) => {
-            return { ...v, images: [...(v.images ?? []), file] };
-        });
-    };
-
-    const locationRef = useRef<HTMLButtonElement>(null);
-    const isAdd = useRef(!edit);
-    useEffect(() => {
-        if (
-            !isAdd.current ||
-            !usePreferenceStore.getState().autoLocateWhenAddBill
-        ) {
-            return;
-        }
-        locationRef.current?.click?.();
-    }, []);
 
     const monitorRef = useRef<HTMLButtonElement>(null);
     const [monitorFocused, setMonitorFocused] = useState(false);
@@ -292,10 +241,10 @@ export default function EditorForm({
                 className="h-full gap-2 pb-0 scrollbar-hidden"
                 onBack={goBack}
                 title={
-                    <div className="pl-[54px] w-full min-h-12 rounded-lg flex pt-2 pb-0 overflow-hidden scrollbar-hidden">
+                    <div className="w-full pl-[88px] min-h-12 rounded-lg flex pt-2 pb-0 overflow-hidden scrollbar-hidden">
                         <div className="text-white">
                             <Switch.Root
-                                className="w-24 h-12 relative bg-[#16283f] dark:bg-card dark:border rounded-[12px] p-1 flex justify-center items-center shadow-sm"
+                                className="relative flex h-12 w-24 items-center justify-center rounded-full bg-[#17263f] p-1 shadow-[0_12px_28px_rgb(23_38_63/0.28)] dark:border dark:border-white/15 dark:bg-white/10"
                                 checked={billState.type === "income"}
                                 onCheckedChange={() => {
                                     setBillState((v) => ({
@@ -311,7 +260,7 @@ export default function EditorForm({
                                     }));
                                 }}
                             >
-                                <Switch.Thumb className="w-1/2 h-full flex justify-center items-center transition-all rounded-md bg-semantic-expense -translate-x-[22px] data-[state=checked]:bg-semantic-income data-[state=checked]:translate-x-[21px]">
+                                <Switch.Thumb className="flex h-full w-1/2 -translate-x-[22px] items-center justify-center rounded-full bg-semantic-expense transition-all duration-300 data-[state=checked]:translate-x-[21px] data-[state=checked]:bg-semantic-income">
                                     <span className="text-[8px]">
                                         {billState.type === "expense"
                                             ? t("expense")
@@ -320,7 +269,7 @@ export default function EditorForm({
                                 </Switch.Thumb>
                             </Switch.Root>
                         </div>
-                        <div className="flex-1 flex bg-card border shadow-sm focus:outline rounded-[12px] ml-2 px-3 relative">
+                        <div className="cent-glass relative ml-2 flex flex-1 rounded-full px-4 focus:outline">
                             {quickCurrencies.length > 0 && (
                                 <Select
                                     value={targetCurrency?.id}
@@ -357,7 +306,7 @@ export default function EditorForm({
                                 onBlur={() => {
                                     setMonitorFocused(false);
                                 }}
-                                className="flex-1 flex flex-col justify-center items-end overflow-x-scroll outline-none"
+                                className="flex flex-1 flex-col items-end justify-center overflow-x-scroll rounded-full outline-none focus-visible:outline-none"
                             >
                                 {billState.currency && (
                                     <div className="absolute text-muted-foreground text-[8px] top-0.5 cent-num">
@@ -405,7 +354,7 @@ export default function EditorForm({
                             <button
                                 type="button"
                                 className={cn(
-                                    `rounded-[10px] border bg-card flex-1 py-1 px-2 h-9 flex gap-2 items-center justify-center whitespace-nowrap cursor-pointer`,
+                                    `flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/70 bg-white/55 px-2 py-1 whitespace-nowrap shadow-sm transition-transform duration-200 active:scale-95 dark:border-white/15 dark:bg-white/10`,
                                 )}
                                 onClick={() => {
                                     showCategoryList(billState.type);
@@ -454,7 +403,7 @@ export default function EditorForm({
                     <button
                         type="button"
                         className={cn(
-                            "rounded-full border bg-card py-1 px-3 h-8 flex gap-1 items-center justify-center whitespace-nowrap cursor-pointer shrink-0",
+                            "flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border border-white/70 bg-white/55 px-3.5 py-1 whitespace-nowrap shadow-sm transition-transform duration-200 active:scale-95 dark:border-white/15 dark:bg-white/10",
                             billState.tagIds?.includes(PENDING_TAG_ID) &&
                                 "bg-primary text-primary-foreground border-primary",
                         )}
@@ -501,7 +450,7 @@ export default function EditorForm({
                     <button
                         type="button"
                         className={cn(
-                            `rounded-full border bg-card py-1 px-3 h-8 flex gap-2 items-center justify-center whitespace-nowrap cursor-pointer`,
+                            `flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/70 bg-white/55 px-3.5 py-1 whitespace-nowrap shadow-sm transition-transform duration-200 active:scale-95 dark:border-white/15 dark:bg-white/10`,
                         )}
                         onClick={() => {
                             showTagList();
@@ -516,75 +465,12 @@ export default function EditorForm({
                 <div
                     className={cn(
                         "h-[calc(480px+160px*(var(--bekh,0.5)-0.5))] sm:h-[calc(380px+160px*(var(--bekh,0.5)-0.5))] min-h-[264px] max-h-[calc(100%-124px)]",
-                        "keyboard-field relative flex gap-2 flex-col justify-start bg-[#16283f] dark:bg-[#101a29] rounded-t-[18px] sm:rounded-b-md text-[white] p-3 pb-[max(env(safe-area-inset-bottom),8px)] shadow-[0_-8px_28px_rgb(22_40_63/0.18)]",
+                        "keyboard-field relative flex flex-col justify-start gap-2 rounded-t-[30px] border-t border-white/15 bg-[linear-gradient(160deg,#1b2c47,#101a29)] p-3 pb-[max(env(safe-area-inset-bottom),8px)] text-white shadow-[0_-18px_48px_rgb(23_38_63/0.28)] sm:rounded-b-[24px]",
                     )}
                 >
                     <ResizeHandle />
                     <div className="flex justify-between items-center">
                         <div className="flex gap-2 items-center h-10">
-                            <div className="flex items-center h-full">
-                                {(billState.images?.length ?? 0) > 0 && (
-                                    <div className="pr-2 flex gap-[6px] items-center overflow-x-auto max-w-22 h-full scrollbar-hidden">
-                                        {billState.images?.map((img, index) => (
-                                            <Deletable
-                                                // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
-                                                key={index}
-                                                onDelete={() => {
-                                                    setBillState((v) => ({
-                                                        ...v,
-                                                        images: v.images?.filter(
-                                                            (m) => m !== img,
-                                                        ),
-                                                    }));
-                                                }}
-                                            >
-                                                <SmartImage
-                                                    source={img}
-                                                    alt=""
-                                                    className="w-6 h-6 object-cover rounded"
-                                                />
-                                            </Deletable>
-                                        ))}
-                                    </div>
-                                )}
-                                {(billState.images?.length ?? 0) < 3 && (
-                                    <button
-                                        type="button"
-                                        className="px-1 flex justify-center items-center rounded-full transition-all cursor-pointer"
-                                        onClick={chooseImage}
-                                    >
-                                        <i className="icon-xs icon-[mdi--image-plus-outline] text-[white]"></i>
-                                    </button>
-                                )}
-                            </div>
-                            <div className="h-full flex items-center">
-                                {billState?.location ? (
-                                    <Deletable
-                                        onDelete={() => {
-                                            setBillState((prev) => {
-                                                return {
-                                                    ...prev,
-                                                    location: undefined,
-                                                };
-                                            });
-                                        }}
-                                    >
-                                        <i className="w-5 icon-[mdi--location-radius]"></i>
-                                    </Deletable>
-                                ) : (
-                                    <CurrentLocation
-                                        ref={locationRef}
-                                        className="px-1 flex items-center justify-center"
-                                        onValueChange={(v) => {
-                                            setBillState((prev) => {
-                                                return { ...prev, location: v };
-                                            });
-                                        }}
-                                    >
-                                        <i className="icon-[mdi--add-location]" />
-                                    </CurrentLocation>
-                                )}
-                            </div>
                             <div className="rounded-full transition-all hover:(bg-stone-700) active:(bg-stone-500)">
                                 <DatePicker
                                     fixedTime
@@ -624,36 +510,26 @@ export default function EditorForm({
                                 />
                             </div>
                         </div>
-                        <RemarkHint
-                            recommends={predictComments}
-                            onSelect={(v) => {
-                                setBillState((prev) => ({
-                                    ...prev,
-                                    comment: `${prev.comment} ${v}`,
-                                }));
-                            }}
-                        >
-                            <div className="flex h-full flex-1">
-                                <IOSUnscrolledInput
-                                    value={billState.comment}
-                                    onChange={(e) => {
-                                        setBillState((v) => ({
-                                            ...v,
-                                            comment: e.target.value,
-                                        }));
-                                    }}
-                                    type="text"
-                                    className="w-full bg-transparent text-white text-right placeholder:text-white/40 outline-none"
-                                    placeholder={t("comment")}
-                                    enterKeyHint="done"
-                                />
-                            </div>
-                        </RemarkHint>
+                        <div className="flex h-full flex-1">
+                            <IOSUnscrolledInput
+                                value={billState.comment}
+                                onChange={(e) => {
+                                    setBillState((v) => ({
+                                        ...v,
+                                        comment: e.target.value,
+                                    }));
+                                }}
+                                type="text"
+                                className="w-full bg-transparent text-white text-right placeholder:text-white/40 outline-none"
+                                placeholder={t("comment")}
+                                enterKeyHint="done"
+                            />
+                        </div>
                     </div>
 
                     <button
                         type="button"
-                        className="flex h-[80px] min-h-[48px] justify-center items-center bg-[#0e9f6e] hover:bg-[#0b8a5f] active:scale-[0.99] transition rounded-[12px] font-bold text-lg cursor-pointer shadow-sm"
+                        className="flex h-[72px] min-h-[48px] cursor-pointer items-center justify-center rounded-full bg-[#0e9f6e] text-lg font-bold shadow-[0_14px_32px_rgb(14_159_110/0.32)] transition hover:bg-[#0b8a5f] active:scale-[0.985]"
                         onClick={toConfirm}
                     >
                         <i className="icon-[mdi--check] icon-md"></i>

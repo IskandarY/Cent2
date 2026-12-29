@@ -5,14 +5,14 @@ import { v4 } from "uuid";
 import { useShallow } from "zustand/shallow";
 import { getQuickCurrencies } from "@/hooks/use-currency";
 import PopupLayout from "@/layouts/popup-layout";
+import {
+    getCategoriesStr,
+    textToBillSystemPrompt,
+} from "@/ledger/text-to-bill";
 import { useIntl } from "@/locale";
 import { useLedgerStore } from "@/store/ledger";
 import { usePreferenceStore } from "@/store/preference";
 import { generateSymmetricKey } from "@/utils/encrypt";
-import {
-    getCategoriesStr,
-    textToBillSystemPrompt,
-} from "../assistant/text-to-bill";
 import createConfirmProvider from "../confirm";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";

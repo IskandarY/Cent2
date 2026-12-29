@@ -567,15 +567,6 @@ export default function BillFilterForm({
                     >
                         {t("by-scheduled")}
                     </Tag>
-                    <Tag
-                        checked={form.assets}
-                        onCheckedChange={(v) => {
-                            setForm((prev) => ({ ...prev, assets: v }));
-                        }}
-                        className="text-xs bg-transparent shadow-md"
-                    >
-                        {t("with-assets")}
-                    </Tag>
                 </div>
             </div>
             {/* placeholder */}

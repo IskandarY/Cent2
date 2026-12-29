@@ -8,21 +8,13 @@ import { getBrowserLang, type LocaleName } from "@/locale/utils";
 
 type State = {
     locale: LocaleName;
-    autoLocateWhenAddBill?: boolean;
     enterAddBillWhenReduceMotionChanged?: boolean;
     readClipboardWhenReduceMotionChanged?: boolean;
-    smartPredict?: boolean;
     multiplyKey?: string;
     /** 是否禁用路由返回模式 */
     disableHashModeOnAndroidStandaloneMode?: boolean;
     /** 键盘高度百分比（基于最大和最小高度） */
     keyboardHeight?: number;
-    /** 在账单列表中直接展示附件图片 */
-    showAssetsInLedger?: boolean;
-    /** 是否开启语音记账 */
-    voiceRecordingEnabled?: boolean;
-    /** 是否使用键盘输入代替语言识别 */
-    voiceByKeyboard?: boolean;
     /** relayr中转服务配置 */
     relayr?: {
         enable?: boolean;
@@ -64,9 +56,7 @@ export const usePreferenceStore = create<Store>()(
             init();
             return {
                 locale: getBrowserLang(),
-                autoLocateWhenAddBill: false,
                 readClipboardWhenReduceMotionChanged: false,
-                smartPredict: false,
             };
         },
         {

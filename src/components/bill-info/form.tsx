@@ -15,7 +15,6 @@ import { useUserStore } from "@/store/user";
 import { formatTime } from "@/utils/time";
 import { showBillEditor } from "../bill-editor";
 import CategoryIcon from "../category/icon";
-import SmartImage from "../image";
 import Money from "../money";
 import { Button } from "../ui/button";
 import {
@@ -185,12 +184,6 @@ export default function BillInfo({
                                 </div>
                             </div>
                         )}
-                        {edit.location && (
-                            <div className="flex justify-between items-center my-1 gap-2">
-                                <div>{t("location")}:</div>
-                                <div>{`(${edit.location.latitude.toFixed(4)},${edit.location.longitude.toFixed(4)})`}</div>
-                            </div>
-                        )}
                         {(tags?.length ?? 0) > 0 && (
                             <div className="flex justify-between items-start my-1">
                                 <div>{t("tags")}:</div>
@@ -202,19 +195,6 @@ export default function BillInfo({
                             </div>
                         )}
                     </div>
-
-                    {edit.images && (
-                        <div className="flex-1 py-2 flex gap-2 items-center justify-center max-w-full overflow-x-auto hidden-scrollbar">
-                            {edit.images.map((img, i) => (
-                                <SmartImage
-                                    key={i}
-                                    source={img}
-                                    alt=""
-                                    className="max-h-[200px] object-cover rounded min-w-24 min-h-24 data-[state=loading]:animate-pulse bg-primary/10"
-                                />
-                            ))}
-                        </div>
-                    )}
 
                     {edit.extra?.scheduledId && (
                         <div className="text-xs opacity-60 text-right">

@@ -16,9 +16,9 @@ export function FocusTypeSelector({
     money: number[];
 }) {
     const t = useIntl();
-    const btnClass = `min-w-[96px] text-sm py-2 cent-num flex items-center justify-center cursor-pointer transition-all duration-200`;
+    const btnClass = `cent-num flex min-w-[96px] flex-1 cursor-pointer items-center justify-center rounded-full px-3 py-2 text-sm transition-all duration-200 active:scale-95`;
     return (
-        <div className="flex items-center rounded-[14px] cent-card overflow-hidden divide-x">
+        <div className="cent-card flex w-full max-w-[360px] items-center gap-1 rounded-full p-1">
             <button
                 type="button"
                 className={cn(

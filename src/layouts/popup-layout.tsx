@@ -29,7 +29,7 @@ export default function PopupLayout({
                 {!hideBack && (
                     <button
                         type="button"
-                        className="absolute left-0 flex buttoned rounded-full border bg-card shadow-sm py-1 pl-1 pr-3 cursor-pointer text-sm"
+                        className="cent-glass absolute left-3 flex cursor-pointer items-center rounded-full py-1.5 pr-3 pl-1.5 text-sm font-medium transition-transform duration-200 active:scale-95"
                         onClick={(e) => {
                             onBack?.();
                             e.stopPropagation();
@@ -42,7 +42,7 @@ export default function PopupLayout({
                     </button>
                 )}
                 {right && <div className="absolute right-0 pr-1">{right}</div>}
-                <div className="min-h-4 w-full flex justify-center items-center cent-serif font-semibold text-[17px]">
+                <div className="flex min-h-10 w-full items-center justify-center text-[17px] font-bold tracking-[-0.025em]">
                     {title}
                 </div>
             </div>

@@ -12,16 +12,10 @@ import {
     SelectValue,
 } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { AssetsSettings } from "./assets";
 import KeyboardHeightSettings from "./keyboard";
-import { PredictSettings } from "./predict";
 
 function Form({ onCancel }: { onCancel?: () => void }) {
     const t = useIntl();
-
-    const [autoLocateWhenAddBill, setAutoLocateWhenAddBill] = usePreference(
-        "autoLocateWhenAddBill",
-    );
 
     const [
         enterAddBillWhenReduceMotionChanged,
@@ -49,23 +43,10 @@ function Form({ onCancel }: { onCancel?: () => void }) {
         >
             <div className="flex-1 flex flex-col overflow-y-auto gap-3 py-3">
                 <div className="cent-card mx-3 overflow-hidden pb-1">
-                    <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                    <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                         {t("bill-record-settings")}
                     </div>
                     <div className="flex-shrink-0 divide-y divide-solid flex flex-col overflow-hidden gap-2 px-1">
-                        <PredictSettings />
-                        <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
-                            <div className="text-sm">
-                                <div>{t("auto-locate-when-add-bill")}</div>
-                                <div className="text-xs opacity-60">
-                                    {t("auto-locate-when-add-bill-description")}
-                                </div>
-                            </div>
-                            <Switch
-                                checked={autoLocateWhenAddBill}
-                                onCheckedChange={setAutoLocateWhenAddBill}
-                            />
-                        </div>
                         <div className="w-full min-h-10 pb-2 flex justify-between items-center px-4 [&>div:first-child]:flex-1 [&>div:first-child]:min-w-0 [&>div:first-child]:pr-3">
                             <div className="text-sm">
                                 <div>{t("multiply-key")}</div>
@@ -96,11 +77,8 @@ function Form({ onCancel }: { onCancel?: () => void }) {
                         <KeyboardHeightSettings />
                     </div>
                 </div>
-                <div className="cent-card mx-3 overflow-hidden py-1">
-                    <AssetsSettings />
-                </div>
                 <div className="cent-card mx-3 overflow-hidden pb-1">
-                    <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                    <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                         {t("experimental-functions")}
                     </div>
                     <div className="flex-shrink-0 divide-y divide-solid flex flex-col overflow-hidden gap-2 px-1">

@@ -56,7 +56,6 @@ type LedgerProps = {
     onItemShow?: (index: number) => void;
     onVisibleDateChange?: (date: Dayjs) => void;
     onDateClick?: (date: Dayjs) => void;
-    showAssets?: boolean;
 };
 
 const Ledger = forwardRef<LedgerRef, LedgerProps>(
@@ -73,7 +72,6 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
             onItemShow,
             onVisibleDateChange,
             onDateClick,
-            showAssets,
         },
         ref,
     ) => {
@@ -239,7 +237,6 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                                                   }
                                         }
                                         showTime={showTime}
-                                        showAssets={showAssets}
                                     />
                                 </div>
                                 {isDivider && (

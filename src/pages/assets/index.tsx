@@ -724,7 +724,7 @@ export default function AssetsPage() {
                         </div>
                     )}
                 </div>
-                <div className="shrink-0 text-right">
+                <div className="mt-1 shrink-0">
                     <div className="asset-board-num text-sm font-medium whitespace-nowrap">
                         {fxMissing ? "缺汇率" : `¥${money(cny)}`}
                     </div>
@@ -839,7 +839,7 @@ export default function AssetsPage() {
                                             .join(" · ")}
                                     </div>
                                 </div>
-                                <div className="shrink-0 text-right">
+                                <div className="mt-1 shrink-0">
                                     <div className="asset-board-num text-sm font-medium whitespace-nowrap">
                                         ¥{money(item.cny)}
                                     </div>
@@ -877,16 +877,23 @@ export default function AssetsPage() {
 
     return (
         <div className="asset-board-page w-full h-full overflow-y-auto page-show">
-            <div className="max-w-[680px] mx-auto px-4 pt-5 pb-32 flex flex-col gap-3.5">
-                {/* 总资产 Hero：账本式排版，不做卡片 */}
-                <header className="px-1 pt-1 pb-1">
+            <div className="mx-auto flex max-w-[680px] flex-col gap-3 px-3 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10">
+                {/* A 清透玻璃总资产 Hero */}
+                <header className="asset-board-hero p-5">
                     <div className="flex items-center justify-between gap-3">
-                        <div className="text-[13px] asset-board-muted">
-                            总资产
-                            <span className="mx-1.5 asset-board-faint">·</span>
-                            人民币
-                            <span className="mx-1.5 asset-board-faint">·</span>
-                            {todayStr()} 快照
+                        <div className="text-[24px] leading-tight font-bold tracking-[-0.04em] asset-board-ink">
+                            资产
+                            <div className="mt-1 text-xs font-normal tracking-normal asset-board-muted">
+                                总资产
+                                <span className="mx-1.5 asset-board-faint">
+                                    ·
+                                </span>
+                                人民币
+                                <span className="mx-1.5 asset-board-faint">
+                                    ·
+                                </span>
+                                {todayStr()} 快照
+                            </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                             <button
@@ -939,8 +946,8 @@ export default function AssetsPage() {
                         </div>
                     </div>
 
-                    <div className="asset-board-num asset-board-ink mt-1 text-[42px] leading-[1.08] font-semibold whitespace-nowrap overflow-hidden text-ellipsis">
-                        <span className="text-[25px] align-[3px] mr-1">¥</span>
+                    <div className="asset-board-num asset-board-ink mt-5 overflow-hidden text-[40px] leading-[1.05] font-extrabold tracking-[-0.055em] whitespace-nowrap text-ellipsis">
+                        <span className="text-[23px] align-[3px] mr-1">¥</span>
                         <RollingMoney
                             value={summary.totalCny}
                             hidden={hideAmounts}
@@ -983,6 +990,31 @@ export default function AssetsPage() {
                             : "勾稽不一致，请检查持仓与汇率"}
                         {summary.missingFx.length > 0 &&
                             ` · 缺汇率：${summary.missingFx.join("、")}`}
+                    </div>
+                    <div className="mt-4 grid grid-cols-4 gap-2">
+                        {[
+                            ["持仓", `${data.holdings.length} 条`],
+                            ["来源", `${summary.bySource.length} 个`],
+                            ["快照", `${sortedSnapshots.length} 天`],
+                            [
+                                "最大大类",
+                                summary.byClass.length
+                                    ? `${Math.max(...summary.byClass.map((c) => c.pct)).toFixed(1)}%`
+                                    : "—",
+                            ],
+                        ].map(([label, value]) => (
+                            <div
+                                key={label}
+                                className="asset-board-soft rounded-[16px] px-3 py-2.5"
+                            >
+                                <div className="text-[11px] asset-board-faint">
+                                    {label}
+                                </div>
+                                <div className="asset-board-num mt-0.5 text-sm font-semibold asset-board-ink">
+                                    {value}
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </header>
 
@@ -1046,7 +1078,7 @@ export default function AssetsPage() {
                 {/* 资产大类：钱实际投在哪，最显眼 */}
                 <section className="asset-board-card p-4">
                     <div className="flex items-baseline justify-between gap-3">
-                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                        <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             资产大类
                         </h2>
                         <span className="text-xs asset-board-faint">
@@ -1068,7 +1100,7 @@ export default function AssetsPage() {
                                     />
                                 ))}
                             </div>
-                            <div className="mt-1.5 divide-y asset-board-line">
+                            <div className="mt-3 grid grid-cols-2 gap-2">
                                 {summary.byClass.map((c) => {
                                     const open = expandedClass === c.assetClass;
                                     const rows = visibleHoldings.filter(
@@ -1077,10 +1109,18 @@ export default function AssetsPage() {
                                             c.assetClass,
                                     );
                                     return (
-                                        <div key={c.assetClass}>
+                                        <div
+                                            key={c.assetClass}
+                                            className={
+                                                open ? "col-span-2" : undefined
+                                            }
+                                        >
                                             <button
                                                 type="button"
-                                                className="asset-board-row w-full py-3 flex items-center gap-2.5 text-left cursor-pointer"
+                                                className="asset-board-row asset-tile flex h-full w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
+                                                style={{
+                                                    background: `color-mix(in srgb, ${c.color} 30%, var(--ab-card))`,
+                                                }}
                                                 onClick={() =>
                                                     setExpandedClass(
                                                         open
@@ -1106,7 +1146,7 @@ export default function AssetsPage() {
                                                         {c.sub}
                                                     </div>
                                                 </div>
-                                                <div className="shrink-0 text-right">
+                                                <div className="mt-1 shrink-0">
                                                     <div className="asset-board-num text-sm font-semibold whitespace-nowrap">
                                                         ¥{money(c.cny)}
                                                     </div>
@@ -1149,7 +1189,7 @@ export default function AssetsPage() {
                 {/* 每日快照 / 资产变化：保留快照区 */}
                 <section className="asset-board-card p-4">
                     <div>
-                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                        <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             每日快照
                         </h2>
                         <p className="mt-0.5 text-xs asset-board-faint">
@@ -1269,7 +1309,7 @@ export default function AssetsPage() {
                 {/* 资产来源：默认只显示各平台小计，点开看明细 */}
                 <section className="asset-board-card p-4">
                     <div className="flex items-baseline justify-between gap-3">
-                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                        <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             资产来源
                         </h2>
                         <button
@@ -1283,7 +1323,7 @@ export default function AssetsPage() {
                         </button>
                     </div>
                     {sourceGroups.length > 0 ? (
-                        <div className="mt-1.5 divide-y asset-board-line">
+                        <div className="mt-3 grid grid-cols-2 gap-2">
                             {sourceGroups.map((src) => {
                                 const open = expandedSource === src.key;
                                 const rows = visibleHoldings.filter(
@@ -1309,7 +1349,10 @@ export default function AssetsPage() {
                                     <div key={src.key}>
                                         <button
                                             type="button"
-                                            className="asset-board-row w-full py-3 flex items-center gap-2.5 text-left cursor-pointer"
+                                            className="asset-board-row asset-tile flex h-full w-full cursor-pointer flex-col items-start gap-1 rounded-[18px] p-3 text-left"
+                                            style={{
+                                                background: `color-mix(in srgb, ${color} 30%, var(--ab-card))`,
+                                            }}
                                             onClick={() =>
                                                 setExpandedSource(
                                                     open ? null : src.key,
@@ -1344,7 +1387,7 @@ export default function AssetsPage() {
                                                             .join(" · ")}`}
                                                 </div>
                                             </div>
-                                            <div className="shrink-0 text-right">
+                                            <div className="mt-1 shrink-0">
                                                 <div className="asset-board-num text-sm font-semibold whitespace-nowrap">
                                                     ¥{money(src.cny)}
                                                 </div>
@@ -1376,7 +1419,7 @@ export default function AssetsPage() {
                 {/* 币种分布 */}
                 <section className="asset-board-card p-4">
                     <div className="flex items-baseline justify-between gap-3">
-                        <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                        <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             币种分布
                         </h2>
                         <span className="text-xs asset-board-faint">
@@ -1485,7 +1528,7 @@ export default function AssetsPage() {
                         {/* 汇率校准 */}
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                                <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                                     汇率
                                 </h2>
                                 <p className="mt-0.5 text-xs asset-board-faint">
@@ -1528,7 +1571,7 @@ export default function AssetsPage() {
                         {/* 持仓管理：刷新净值、导入、导出 */}
                         <div className="mt-5 border-t asset-board-line pt-4">
                             <div className="flex items-baseline justify-between gap-3">
-                                <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                                <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                                     持仓管理
                                 </h2>
                                 <div className="flex items-center gap-2">
@@ -1620,7 +1663,7 @@ export default function AssetsPage() {
                         {/* 已归档：0 元自动归档、手动归档、备忘不计入 */}
                         <div className="mt-5 border-t asset-board-line pt-4">
                             <div className="flex items-baseline justify-between gap-3">
-                                <h2 className="asset-board-serif asset-board-ink text-[17px] font-semibold">
+                                <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                                     已归档
                                 </h2>
                                 <span className="text-xs asset-board-faint">
@@ -1678,7 +1721,7 @@ export default function AssetsPage() {
                 createPortal(
                     <div className="asset-board-modal-backdrop fixed inset-0 z-50 flex items-end justify-center">
                         <div
-                            className="asset-board-card max-h-[88dvh] w-full max-w-[680px] overflow-y-auto overscroll-contain rounded-b-none p-4"
+                            className="asset-board-card max-h-[88dvh] w-full max-w-[680px] overflow-y-auto overscroll-contain rounded-b-none p-4 sm:rounded-[28px]"
                             style={{
                                 paddingBottom:
                                     "calc(1.5rem + env(safe-area-inset-bottom))",

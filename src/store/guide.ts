@@ -10,13 +10,8 @@ type GuideStore = {
     filterHintShows?: boolean;
     // 首页同步状态图标提示气泡
     cloudSyncHintShows?: boolean;
-    // 首页预算提示
-    dynamicPromotionIds?: string[];
     // 拆分账单提示
     splitBillTipShows?: boolean;
-    // assistant v2首次气泡提示
-    assistantHintShows?: boolean;
-    closedPromotionIds?: string[];
 };
 
 export type GuidePersistKey = keyof GuideStore;

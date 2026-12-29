@@ -4,8 +4,6 @@ import { BillInfoProvider } from "@/components/bill-info";
 import { TagListProvider } from "@/components/bill-tag";
 import BookGuide from "@/components/book";
 import { BookConfirmProvider } from "@/components/book/util";
-import { BudgetEditProvider, BudgetProvider } from "@/components/budget";
-import { BudgetDetailProvider } from "@/components/budget/detail";
 import { CategoryListProvider } from "@/components/category";
 import { CurrencyListProvider } from "@/components/currency";
 import PageErrorBoundary from "@/components/error-boundary";
@@ -21,7 +19,6 @@ import { SortableListWithEnableProvider } from "@/components/sortable/enable";
 import { SortableGroupProvider } from "@/components/sortable/group";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useInitPreset } from "@/hooks/use-preset";
 import {
     useQuickEntryByClipboard,
     useQuickEntryByRelayr,
@@ -35,8 +32,6 @@ export default function MainLayout() {
     useQuickEntryByClipboard();
     useQuickEntryByRelayr();
     useUrlHandler(); // 处理标准 URL 链接唤起
-
-    useInitPreset();
 
     return (
         <ThemeProvider>
@@ -56,9 +51,6 @@ export default function MainLayout() {
                 <CurrencyListProvider />
                 <BookGuide />
                 <BookConfirmProvider />
-                <BudgetProvider />
-                <BudgetEditProvider />
-                <BudgetDetailProvider />
                 <ScheduledProvider />
                 <ScheduledEditProvider />
                 <TagListProvider />

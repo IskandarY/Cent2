@@ -87,10 +87,6 @@ export default function Page() {
         setForm({});
     }, []);
 
-    const showAssets = usePreferenceStore(
-        useShallow((state) => state.showAssetsInLedger),
-    );
-
     const [list, setList] = useState<Bill[]>([]);
     const [searched, setSearched] = useState(false);
     const toSearch = useCallback(async () => {
@@ -227,13 +223,13 @@ export default function Page() {
                 <div className="search w-full flex items-center gap-2 pt-4">
                     <Button
                         variant="ghost"
-                        className="shrink-0 rounded-full border bg-card px-3 h-10"
+                        className="cent-glass h-11 shrink-0 rounded-full px-4"
                         onClick={() => navigate(-1)}
                     >
                         <i className="icon-[mdi--chevron-left] size-4"></i>
                         返回
                     </Button>
-                    <div className="flex-1 h-10 shadow-md rounded-sm flex items-center px-4 focus-within:(shadow-lg) bg-card">
+                    <div className="cent-glass flex h-11 flex-1 items-center rounded-full px-4">
                         <div className="flex-1">
                             <Clearable
                                 visible={Boolean(form.comment?.length)}
@@ -414,7 +410,6 @@ export default function Page() {
                     selectedIds={enableSelect ? selectedIds : undefined}
                     onSelectChange={onSelectChange}
                     afterEdit={toSearch}
-                    showAssets={showAssets}
                 />
             </div>
             <BatchEditProvider />

@@ -19,7 +19,6 @@ import {
 import { showBillInfo } from "@/components/bill-info";
 import BillItem from "@/components/ledger/item";
 import { showSortableList } from "@/components/sortable";
-import { AnalysisCloud } from "@/components/stat/analysic-cloud";
 import { useChartPart } from "@/components/stat/chart-part";
 import { DateSliced, useDateSliced } from "@/components/stat/date-slice";
 import {
@@ -168,7 +167,11 @@ export default function Page() {
 
     const effectiveModules = useMemo(() => {
         return (selectedFilterView?.modules ?? DefaultModuleOrder).filter(
-            (m) => m !== "map" && m !== "analysis" && !m.startsWith("widget-"),
+            (m) =>
+                m !== "top-words" &&
+                m !== "map" &&
+                m !== "analysis" &&
+                !m.startsWith("widget-"),
         );
     }, [selectedFilterView?.modules]);
 
@@ -189,23 +192,6 @@ export default function Page() {
                 .filter((v) => v !== undefined),
         [dataSources.tagStructure, tags],
     );
-
-    const { incomes: filteredIncomeBills, expenses: filteredExpenseBills } =
-        useMemo(() => {
-            const incomes: Bill[] = [];
-            const expenses: Bill[] = [];
-            filtered.forEach((v) => {
-                if (v.type === "expense") {
-                    expenses.push(v);
-                } else {
-                    incomes.push(v);
-                }
-            });
-            return {
-                incomes,
-                expenses,
-            };
-        }, [filtered]);
     const { updateFilter, addFilter } = useCustomFilters();
     const toChangeFilter = async () => {
         if (!selectedFilterView) {
@@ -257,15 +243,6 @@ export default function Page() {
 
     const { allCurrencies, baseCurrency } = useCurrency();
 
-    const getBillsByFocusType = useCallback(
-        (type: FocusType) => {
-            if (type === "expense") return filteredExpenseBills;
-            if (type === "income") return filteredIncomeBills;
-            return filtered;
-        },
-        [filtered, filteredExpenseBills, filteredIncomeBills],
-    );
-
     const renderModule = useCallback(
         (module: BillFilterViewModule) => {
             if (module === "base-analysis") {
@@ -273,8 +250,8 @@ export default function Page() {
                     <Fragment key={module}>
                         {Part}
                         {tagStructure.length > 0 && (
-                            <div className="cent-card p-3 w-full flex flex-col">
-                                <h2 className="cent-serif font-semibold text-lg my-3 text-center">
+                            <div className="cent-card flex w-full flex-col p-4">
+                                <h2 className="my-2 text-center text-lg font-bold tracking-[-0.025em]">
                                     {t("tag-details")}
                                 </h2>
                                 <div className="table w-full border-collapse">
@@ -310,18 +287,10 @@ export default function Page() {
                     </Fragment>
                 );
             }
-            if (module === "top-words") {
-                return (
-                    <AnalysisCloud
-                        key={module}
-                        bills={getBillsByFocusType(focusType)}
-                    />
-                );
-            }
             if (module === "top-expense") {
                 if (!dataSources.highestExpenseBill) return null;
                 return (
-                    <div key={module} className="cent-card p-3 w-full">
+                    <div key={module} className="cent-card w-full p-4">
                         {t("highest-expense")}:
                         <BillItem
                             className="w-full"
@@ -337,7 +306,7 @@ export default function Page() {
             if (module === "top-income") {
                 if (!dataSources.highestIncomeBill) return null;
                 return (
-                    <div key={module} className="cent-card p-3 w-full">
+                    <div key={module} className="cent-card w-full p-4">
                         {t("highest-income")}:
                         <BillItem
                             className="w-full"
@@ -358,7 +327,6 @@ export default function Page() {
             focusType,
             totalMoneys,
             seeDetails,
-            getBillsByFocusType,
             dataSources.highestExpenseBill,
             dataSources.highestIncomeBill,
             t,
@@ -369,7 +337,7 @@ export default function Page() {
 
     return (
         <div className="w-full h-full overflow-hidden flex page-show">
-            <div className="flex-1 h-full p-3 flex flex-col items-center justify-center gap-3 overflow-hidden transition-width">
+            <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] transition-width sm:pb-3">
                 <div className="w-full mx-2 max-w-[600px] flex flex-col gap-2">
                     <div className="w-full flex flex-col gap-2">
                         <div className="w-full flex">

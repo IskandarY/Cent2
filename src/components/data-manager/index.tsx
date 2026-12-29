@@ -10,22 +10,11 @@ import { FORMAT_BACKUP, showFilePicker } from "../file-picker";
 import modal from "../modal";
 import { Button } from "../ui/button";
 import { prepareExportFile, processImportFile } from "./exportable";
-import { showOncentImport } from "./oncent";
 import {
     ImportPreviewProvider,
     importFromPreviewResult,
     showImportPreview,
 } from "./preview-form";
-import { SmartImport } from "./smart-import";
-
-const [SmartImportProvider, showSmartImport] = createConfirmProvider(
-    SmartImport,
-    {
-        dialogTitle: "Smart Import",
-        contentClassName:
-            "h-full w-full max-h-full max-w-full rounded-none sm:rounded-md sm:max-h-[55vh] sm:w-[90vw] sm:max-w-[500px]",
-    },
-);
 
 const betaClassName = `relative after:content-['beta'] after:rounded after:bg-yellow-400 after:px-[2px] after:text-[8px] after:block after:absolute after:top-0 after:right-0 after:translate-x-[calc(100%+4px)]`;
 
@@ -63,13 +52,6 @@ function Form({ onCancel }: { onCancel?: () => void }) {
             blob,
             `cent-backup-${bookId.replace("/", "-")}-${new Date().toISOString()}.${ext}`,
         );
-    };
-
-    const toImportFromOncent = async () => {
-        const [jsonFile] = await showFilePicker({ accept: FORMAT_BACKUP });
-        const jsonText = await jsonFile.text();
-        const data = JSON.parse(jsonText);
-        await showOncentImport(data);
     };
 
     const toShrinkData = async () => {
@@ -117,27 +99,6 @@ function Form({ onCancel }: { onCancel?: () => void }) {
                     <div className="flex flex-col px-4 gap-2">
                         <Button
                             variant="outline"
-                            className="py-4"
-                            onClick={toImportFromOncent}
-                        >
-                            {t("import-from-oncent-github-io")}
-                        </Button>
-                    </div>
-                    <div className="flex flex-col px-4 gap-2">
-                        <Button
-                            variant="outline"
-                            className={cn(
-                                betaClassName,
-                                "py-4 after:translate-x-[calc(50%-4px)] after:translate-y-[-4px]",
-                            )}
-                            onClick={showSmartImport}
-                        >
-                            {t("smart-import")}
-                        </Button>
-                    </div>
-                    <div className="flex flex-col px-4 gap-2">
-                        <Button
-                            variant="outline"
                             className={cn(
                                 betaClassName,
                                 "py-4 after:translate-x-[calc(50%-4px)] after:translate-y-[-4px]",
@@ -150,7 +111,6 @@ function Form({ onCancel }: { onCancel?: () => void }) {
                 </div>
             </div>
             <ImportPreviewProvider />
-            <SmartImportProvider />
         </PopupLayout>
     );
 }

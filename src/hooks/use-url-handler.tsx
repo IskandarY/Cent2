@@ -1,9 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import {
-    parseTextToBill,
-    xmlTextToBills,
-} from "@/components/assistant/text-to-bill";
+import { xmlTextToBills } from "@/ledger/text-to-bill";
 import { useIntl } from "@/locale";
 import { useLedgerStore } from "@/store/ledger";
 

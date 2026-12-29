@@ -6,6 +6,8 @@ import ComplexAddButton from "./add-button";
 import { goAddBill } from "./bill-editor";
 import { showSettings } from "./settings";
 
+type TabPath = "/" | "/stat" | "/assets";
+
 export default function Navigation() {
     const location = useLocation();
     const navigate = useNavigate();
@@ -15,97 +17,71 @@ export default function Navigation() {
         return ["/stat", "/", "/assets"].find((x) => location.pathname === x);
     }, [location.pathname]);
 
-    const switchTab = (value: "/" | "/stat" | "/assets") => {
-        navigate(`${value}`);
-    };
-
     const capsuleTransition = reduceMotion
         ? { duration: 0 }
         : {
               type: "spring" as const,
-              stiffness: 430,
-              damping: 36,
+              stiffness: 260,
+              damping: 22,
               mass: 0.85,
           };
 
-    const centerButton = (
-        value: "/" | "/stat",
-        label: string,
-        iconClass: string,
-    ) => {
+    const tabButton = (value: TabPath, label: string, iconClass: string) => {
         const active = currentTab === value;
         return (
             <button
                 type="button"
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex-1 h-full w-full rounded-full flex items-center justify-center cursor-pointer transition-colors duration-300 hover:bg-accent active:scale-95 ${
+                className={`relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-[color,transform] duration-200 active:scale-95 sm:h-14 sm:w-full sm:flex-none ${
                     active
-                        ? "text-primary-foreground hover:bg-transparent"
-                        : "text-muted-foreground"
+                        ? "text-[#111111]"
+                        : "text-muted-foreground hover:text-foreground"
                 }`}
-                onClick={() => switchTab(value)}
+                onClick={() => navigate(value)}
             >
                 {active && (
                     <motion.span
                         layoutId="cent-bottom-nav-capsule"
-                        className="absolute inset-0 rounded-full bg-primary"
+                        className="absolute inset-0 rounded-full bg-[var(--cent-accent)] shadow-[0_10px_24px_rgb(23_38_63/0.28)]"
                         transition={capsuleTransition}
                     />
                 )}
                 <i className={`relative z-10 ${iconClass} size-5`}></i>
+                <span className="relative z-10 text-[10px] leading-none font-medium">
+                    {label}
+                </span>
             </button>
         );
     };
 
     return createPortal(
-        <div
-            className="floating-tab fixed w-screen h-18 flex items-center justify-around sm:h-screen
-         sm:w-18 sm:flex-col sm:justify-start z-[0] 
-         bottom-[calc(.25rem+env(safe-area-inset-bottom))]
-         sm:top-[env(safe-area-inset-top)] sm:left-[calc(.25rem+env(safe-area-inset-left))]"
+        <nav
+            aria-label="主导航"
+            className="cent-glass fixed right-3 bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 z-[3] flex h-[68px] items-center gap-1 rounded-[999px] p-1.5 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-[calc(.75rem+env(safe-area-inset-left))] sm:h-auto sm:w-[72px] sm:-translate-y-1/2 sm:flex-col sm:rounded-[36px] sm:p-2"
         >
-            {/* assets */}
-            <button
-                type="button"
-                aria-label="资产"
-                aria-current={currentTab === "/assets" ? "page" : undefined}
-                title="资产"
-                className={`w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-[background-color,color,border-color,transform] duration-300 hover:bg-accent active:scale-95 ${
-                    currentTab === "/assets"
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-card text-foreground"
-                }`}
-                onClick={() => switchTab("/assets")}
-            >
-                <i className="icon-[mdi--wallet-outline] size-5"></i>
-            </button>
-
-            {/* middle group */}
-            <div className="relative flex items-center rounded-full p-1 bg-card border w-56 h-14 m-2 shadow-[0_8px_24px_rgb(22_40_63/0.14)] sm:flex-col sm:w-10 sm:h-50 sm:-order-1">
-                {centerButton("/", "记账", "icon-[mdi--format-align-center]")}
-
-                <ComplexAddButton
-                    onClick={() => {
-                        goAddBill();
-                    }}
-                />
-
-                {centerButton("/stat", "统计", "icon-[mdi--chart-box-outline]")}
-            </div>
-
-            {/* settings */}
+            {tabButton("/assets", "资产", "icon-[mdi--wallet-outline]")}
+            {tabButton("/", "记账", "icon-[mdi--format-align-center]")}
+            <ComplexAddButton
+                onClick={() => {
+                    goAddBill();
+                }}
+            />
+            {tabButton("/stat", "统计", "icon-[mdi--chart-box-outline]")}
             <button
                 type="button"
                 aria-label="设置"
-                className="w-14 h-14 sm:w-10 sm:h-10 cursor-pointer flex items-center justify-center rounded-full border bg-card text-muted-foreground shadow-[0_8px_24px_rgb(22_40_63/0.14)] m-2 transition-[background-color,color,transform] duration-300 hover:bg-accent active:scale-95"
+                className="relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full px-1 text-muted-foreground transition-[color,transform] duration-200 hover:text-foreground active:scale-95 sm:h-14 sm:w-full sm:flex-none"
                 onClick={() => {
                     showSettings();
                 }}
             >
                 <i className="icon-[mdi--more-horiz] size-5"></i>
+                <span className="text-[10px] leading-none font-medium">
+                    设置
+                </span>
             </button>
-        </div>,
+        </nav>,
         document.body,
     );
 }

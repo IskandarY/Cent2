@@ -101,25 +101,25 @@ button {
 }
 
 :root {
-	--radius: 0.875rem;
-	--background: #eef1f5;
-	--foreground: #1d2a3a;
-	--card: #ffffff;
+	--radius: 1.25rem;
+	--background: #edf4fb;
+	--foreground: #14213a;
+	--card: rgb(255 255 255 / 0.72);
 	--card-foreground: #1d2a3a;
-	--popover: #ffffff;
+	--popover: rgb(255 255 255 / 0.88);
 	--popover-foreground: #1d2a3a;
-	--primary: #16283f;
+	--primary: #17263f;
 	--primary-foreground: #ffffff;
-	--secondary: #e8edf3;
+	--secondary: rgb(255 255 255 / 0.58);
 	--secondary-foreground: #16283f;
-	--muted: #f5f7fa;
+	--muted: rgb(226 238 250 / 0.62);
 	--muted-foreground: #718096;
-	--accent: #e8edf3;
+	--accent: rgb(255 255 255 / 0.66);
 	--accent-foreground: #16283f;
 	--destructive: #d92d20;
 	--destructive-foreground: oklch(0.984 0.003 247.858);
-	--border: #e3e8ef;
-	--input: #dbe2ec;
+	--border: rgb(255 255 255 / 0.72);
+	--input: rgb(148 178 210 / 0.34);
 	--ring: #7d9bbd;
 	--chart-1: #2f5d8a;
 	--chart-2: #0e9f6e;
@@ -137,22 +137,22 @@ button {
 }
 
 .dark {
-	--background: #0d141f;
+	--background: #0b1220;
 	--foreground: #e8eef7;
-	--card: #16202f;
+	--card: rgb(255 255 255 / 0.085);
 	--card-foreground: #e8eef7;
-	--popover: #16202f;
+	--popover: rgb(24 36 56 / 0.92);
 	--popover-foreground: #e8eef7;
 	--primary: #e8eef7;
 	--primary-foreground: #16283f;
-	--secondary: #1b293c;
+	--secondary: rgb(255 255 255 / 0.09);
 	--secondary-foreground: #e8eef7;
-	--muted: #1b293c;
+	--muted: rgb(255 255 255 / 0.075);
 	--muted-foreground: #9fb0c3;
-	--accent: #22344d;
+	--accent: rgb(255 255 255 / 0.12);
 	--accent-foreground: #e8eef7;
 	--destructive: #f04438;
-	--border: rgb(255 255 255 / 0.09);
+	--border: rgb(255 255 255 / 0.14);
 	--input: rgb(255 255 255 / 0.14);
 	--ring: #5b7ea6;
 	--chart-1: oklch(0.488 0.243 264.376);
@@ -200,33 +200,66 @@ button {
 	}
 	body {
 		@apply bg-background text-foreground;
+		font-family:
+			-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+			"Microsoft YaHei", sans-serif;
+		letter-spacing: -0.01em;
 		background:
-			radial-gradient(circle at 88% -8%, rgb(22 40 63 / 0.1), transparent 34%),
-			var(--background);
+			radial-gradient(
+				560px 380px at 8% -6%,
+				rgb(147 197 253 / 0.14),
+				transparent 58%
+			),
+			radial-gradient(
+				520px 420px at 108% 12%,
+				rgb(191 219 254 / 0.08),
+				transparent 56%
+			),
+			radial-gradient(
+				560px 460px at 50% 112%,
+				rgb(167 243 208 / 0.07),
+				transparent 58%
+			), linear-gradient(180deg, #f7f8fa 0%, #f2f2f7 58%, #eef1f5 100%);
+		background-attachment: fixed;
 	}
 	.dark body {
 		background:
 			radial-gradient(
-				circle at 88% -8%,
-				rgb(96 140 190 / 0.18),
-				transparent 34%
-			), var(--background);
+				560px 380px at 8% -6%,
+				rgb(37 99 235 / 0.16),
+				transparent 58%
+			),
+			radial-gradient(
+				520px 420px at 108% 12%,
+				rgb(100 116 139 / 0.1),
+				transparent 56%
+			),
+			radial-gradient(
+				560px 460px at 50% 112%,
+				rgb(20 184 166 / 0.07),
+				transparent 58%
+			), linear-gradient(180deg, #0d121c 0%, #0a0f18 58%, #0b1118 100%);
+		background-attachment: fixed;
 	}
 }
 
 .page-show {
-	animation: page-show 0.25s ease forwards;
+	animation: page-show 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes page-show {
 	from {
 		opacity: 0;
-		scale: 0.99;
+		scale: 0.985;
+		translate: 14px 0;
+		filter: blur(3px);
 	}
 
 	to {
 		opacity: 1;
 		scale: 1;
+		translate: 0 0;
+		filter: blur(0);
 	}
 }
 
@@ -299,23 +332,288 @@ button {
 	--collaborator-color-9: var(--category-color-9);
 }
 
-/* 看板式共享排版：衬线标题 + 等宽数字（与资产页一致） */
+/* A 清透玻璃：静态渐变 + 半透明层级；模糊只给导航和弹窗，避免滚动掉帧 */
 .cent-serif {
-	font-family:
-		"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+	font-family: inherit;
+	letter-spacing: -0.025em;
 }
 .cent-num {
-	font-family:
-		ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+	font-family: inherit;
 	font-variant-numeric: tabular-nums;
 	letter-spacing: -0.035em;
 }
 .cent-card {
-	background: var(--card);
-	border: 1px solid var(--border);
-	border-radius: 14px;
-	box-shadow: 0 8px 24px rgb(22 40 63 / 0.055);
+	background: rgb(255 255 255 / 0.92);
+	border: 1px solid rgb(20 33 58 / 0.055);
+	border-radius: 24px;
+	box-shadow: 0 1px 2px rgb(20 33 58 / 0.035);
 }
 .dark .cent-card {
-	box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+	background: rgb(255 255 255 / 0.055);
+	border-color: rgb(255 255 255 / 0.075);
+	box-shadow: none;
+}
+.cent-glass {
+	background: linear-gradient(
+		145deg,
+		rgb(255 255 255 / 0.72),
+		rgb(255 255 255 / 0.5)
+	);
+	border: 1px solid rgb(255 255 255 / 0.78);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.75),
+		0 20px 52px rgb(70 105 160 / 0.18);
+	backdrop-filter: blur(22px) saturate(1.55);
+	-webkit-backdrop-filter: blur(22px) saturate(1.55);
+}
+.dark .cent-glass {
+	background: linear-gradient(
+		145deg,
+		rgb(255 255 255 / 0.12),
+		rgb(255 255 255 / 0.065)
+	);
+	border-color: rgb(255 255 255 / 0.16);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.12),
+		0 20px 52px rgb(0 0 0 / 0.32);
+}
+.cent-island {
+	background: rgb(16 24 39 / 0.94);
+	color: #fff;
+	border: 1px solid rgb(255 255 255 / 0.14);
+	box-shadow: 0 14px 34px rgb(16 24 39 / 0.24);
+	backdrop-filter: blur(18px) saturate(1.4);
+	-webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 2px solid rgb(50 145 255 / 0.78);
+	outline-offset: 2px;
+}
+[data-slot="select-content"] {
+	border-radius: 24px !important;
+	border: 1px solid rgb(255 255 255 / 0.72) !important;
+	background: rgb(255 255 255 / 0.9) !important;
+	box-shadow: 0 28px 80px rgb(30 55 90 / 0.24) !important;
+	backdrop-filter: blur(24px) saturate(1.5);
+	-webkit-backdrop-filter: blur(24px) saturate(1.5);
+}
+.dark [data-slot="select-content"] {
+	border-color: rgb(255 255 255 / 0.16) !important;
+	background: rgb(24 36 56 / 0.92) !important;
+}
+.cent-dialog-surface {
+	background:
+		radial-gradient(
+			520px 340px at 8% -8%,
+			rgb(147 197 253 / 0.13),
+			transparent 58%
+		),
+		radial-gradient(
+			480px 360px at 108% 10%,
+			rgb(191 219 254 / 0.07),
+			transparent 56%
+		), linear-gradient(180deg, #f7f8fa 0%, #f2f2f7 58%, #eef1f5 100%);
+	box-shadow: 0 28px 80px rgb(30 55 90 / 0.24);
+}
+.dark .cent-dialog-surface {
+	background:
+		radial-gradient(
+			520px 340px at 8% -8%,
+			rgb(37 99 235 / 0.24),
+			transparent 58%
+		),
+		radial-gradient(
+			480px 360px at 108% 10%,
+			rgb(168 85 247 / 0.17),
+			transparent 56%
+		), linear-gradient(180deg, #0d121c 0%, #0a0f18 58%, #0b1118 100%);
+	box-shadow: 0 28px 80px rgb(0 0 0 / 0.42);
+}
+body:has([data-slot="dialog-content"]) nav[aria-label="主导航"] {
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(18px);
+}
+nav[aria-label="主导航"] {
+	transition:
+		opacity 0.22s ease,
+		transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+	.cent-dialog-surface {
+		background:
+			radial-gradient(
+				520px 340px at 8% -8%,
+				rgb(147 197 253 / 0.13),
+				transparent 58%
+			),
+			radial-gradient(
+				480px 360px at 108% 10%,
+				rgb(191 219 254 / 0.07),
+				transparent 56%
+			), linear-gradient(180deg, #f7f8fa 0%, #f2f2f7 58%, #eef1f5 100%);
+		box-shadow: 0 28px 80px rgb(30 55 90 / 0.24);
+	}
+	.dark .cent-dialog-surface {
+		background:
+			radial-gradient(
+				520px 340px at 8% -8%,
+				rgb(37 99 235 / 0.24),
+				transparent 58%
+			),
+			radial-gradient(
+				480px 360px at 108% 10%,
+				rgb(168 85 247 / 0.17),
+				transparent 56%
+			), linear-gradient(180deg, #0d121c 0%, #0a0f18 58%, #0b1118 100%);
+		box-shadow: 0 28px 80px rgb(0 0 0 / 0.42);
+	}
+	body:has([data-slot="dialog-content"]) nav[aria-label="主导航"] {
+		transform: translate(-18px, -50%);
+	}
+}
+[data-slot="dialog-overlay"] {
+	background: rgb(15 28 48 / 0.34) !important;
+	backdrop-filter: blur(8px) saturate(1.25);
+	-webkit-backdrop-filter: blur(8px) saturate(1.25);
+}
+@media (prefers-reduced-motion: reduce) {
+	.page-show {
+		animation: none;
+	}
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+	}
+}
+
+/* Douasa 收敛：内容拍平，玻璃只留浮层；按压轻微变亮扩张 */
+button {
+	transition:
+		scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+		filter 0.16s ease;
+}
+button:active {
+	scale: 0.98;
+	filter: brightness(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+	button:active {
+		scale: 1;
+	}
+}
+
+/* 动效细节：小卡片错落入场、按压扩张变亮；减弱动态效果时关闭 */
+@keyframes cent-tile-in {
+	from {
+		opacity: 0;
+		translate: 0 8px;
+		scale: 0.98;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+}
+.asset-tile,
+.home-tile {
+	animation: cent-tile-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.asset-tile:active,
+.home-tile:active {
+	filter: brightness(1.05);
+}
+.grid > *:nth-child(2) > .asset-tile,
+.grid > .home-tile:nth-child(2) {
+	animation-delay: 0.04s;
+}
+.grid > *:nth-child(3) > .asset-tile,
+.grid > .home-tile:nth-child(3) {
+	animation-delay: 0.08s;
+}
+.grid > *:nth-child(4) > .asset-tile {
+	animation-delay: 0.12s;
+}
+.grid > *:nth-child(5) > .asset-tile {
+	animation-delay: 0.16s;
+}
+.grid > *:nth-child(6) > .asset-tile {
+	animation-delay: 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+	.asset-tile,
+	.home-tile {
+		animation: none;
+	}
+}
+
+/* 撞色配色：浅色=奶油底+深青绿+珊瑚橙；深色=深靛蓝+青柠 */
+:root {
+	--cent-hero: #0f766e;
+	--cent-accent: #5eead4;
+	--cent-accent-ink: #231303;
+}
+.dark {
+	--cent-hero: #111111;
+	--cent-accent: #e7e5e4;
+	--cent-accent-ink: #162006;
+}
+body {
+	background: #f7f3ea;
+}
+.dark body {
+	background: #0a0a0a;
+}
+.cent-hero {
+	background: var(--cent-hero);
+}
+.cent-card {
+	background: #fffdf8;
+	border-color: rgb(194 65 12 / 0.14);
+	box-shadow: 0 2px 0 rgb(194 65 12 / 0.08);
+}
+.dark .cent-card {
+	background: #141a2e;
+	border-color: rgb(251 191 36 / 0.16);
+	box-shadow: none;
+}
+.cent-island {
+	background: var(--cent-accent);
+	color: var(--cent-accent-ink);
+	border-color: rgb(0 0 0 / 0.08);
+}
+.asset-board-hero {
+	background: var(--cent-hero) !important;
+	border-color: transparent !important;
+}
+.asset-board-hero .asset-board-ink {
+	color: #ffffff;
+}
+.asset-board-hero .asset-board-muted {
+	color: rgb(255 255 255 / 0.78);
+}
+.asset-board-hero .asset-board-faint {
+	color: rgb(255 255 255 / 0.58);
+}
+.asset-board-hero .asset-board-soft {
+	background: rgb(255 255 255 / 0.15);
+}
+.asset-board-hero .asset-board-chip {
+	background: rgb(255 255 255 / 0.15);
+	color: #ffffff;
+	border-color: rgb(255 255 255 / 0.2);
+}
+.asset-board-card {
+	background: #fffdf8;
+	border-color: rgb(194 65 12 / 0.14);
+}
+.dark .asset-board-card {
+	background: #141a2e;
+	border-color: rgb(251 191 36 / 0.15);
 }

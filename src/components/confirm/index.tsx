@@ -91,7 +91,7 @@ export default function createConfirmProvider<Value, Returned = Value>(
                             fade={fade}
                             swipe={swipe}
                             className={cn(
-                                "pointer-events-auto bg-background max-h-[55vh] w-[90vw] max-w-[500px] rounded-md overflow-y-auto",
+                                "cent-dialog-surface pointer-events-auto max-h-[55vh] w-[90vw] max-w-[500px] overflow-y-auto rounded-[28px]",
                                 contentClassName,
                             )}
                             onOpenAutoFocus={(e) => {

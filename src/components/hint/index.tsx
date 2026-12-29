@@ -48,9 +48,12 @@ export function HintTooltip({
             <PopoverTrigger asChild>{children}</PopoverTrigger>
             <PopoverContent
                 side="bottom"
-                align="end"
-                alignOffset={-4}
-                className={cn(TooltipClassName, "border-none w-fit")}
+                align="center"
+                alignOffset={0}
+                className={cn(
+                    TooltipClassName,
+                    "w-[min(320px,calc(100vw-32px))] border-none text-center",
+                )}
             >
                 <PopoverArrow></PopoverArrow>
                 {content}

@@ -9,7 +9,6 @@ import CurrencySettingsItem from "../currency";
 import DataManagerSettingsItem from "../data-manager";
 import modal from "../modal";
 import { Button } from "../ui/button";
-import AboutSettingsItem from "./about";
 import LabSettingsItem from "./lab";
 import LanguageSettingsItem from "./language";
 import RefreshSettingsItem from "./refresh";
@@ -45,7 +44,7 @@ function UserInfo() {
 
                 <div className="flex flex-col overflow-hidden">
                     <div className="flex">
-                        <div className="cent-serif font-semibold flex-1 truncate">
+                        <div className="flex-1 truncate font-bold tracking-[-0.025em]">
                             {name}
                         </div>
                         <div
@@ -104,7 +103,7 @@ export default function SettingsForm({
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
-                        <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                        <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                             {t("book-settings")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
@@ -114,7 +113,7 @@ export default function SettingsForm({
                         </div>
                     </div>
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
-                        <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                        <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                             {t("billing-functions")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
@@ -125,13 +124,12 @@ export default function SettingsForm({
                     </div>
 
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
-                        <div className="cent-serif font-semibold text-sm px-4 pt-3 pb-1">
+                        <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                             {t("other-settings")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
                             <RefreshSettingsItem />
                             <LabSettingsItem />
-                            <AboutSettingsItem />
                             <ThemeSettingsItem />
                             <LanguageSettingsItem />
                         </div>
