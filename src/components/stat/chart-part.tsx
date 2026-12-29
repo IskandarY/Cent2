@@ -106,7 +106,11 @@ export function useChartPart({
             return [
                 overallTrendOption(dataSources.overallTrend, {
                     title: {
-                        textStyle: { color: getCSSVariable("--foreground") },
+                        top: 6,
+                        textStyle: {
+                            color: getCSSVariable("--foreground"),
+                            fontSize: 15,
+                        },
                         text: t("overall-trend"),
                     },
                     legend: {
@@ -149,7 +153,11 @@ export function useChartPart({
             focusType === "expense"
                 ? userTrendOption(dataSources.userExpenseTrend, {
                       title: {
-                          textStyle: { color: getCSSVariable("--foreground") },
+                          top: 6,
+                          textStyle: {
+                              color: getCSSVariable("--foreground"),
+                              fontSize: 15,
+                          },
                           text: t("users-expense-trend"),
                       },
                   })
@@ -173,7 +181,11 @@ export function useChartPart({
             focusType === "expense"
                 ? structureOption(dataSources.userExpenseStructure, {
                       title: {
-                          textStyle: { color: getCSSVariable("--foreground") },
+                          top: 6,
+                          textStyle: {
+                              color: getCSSVariable("--foreground"),
+                              fontSize: 15,
+                          },
                           text: t("expense-structure"),
                       },
                   })
@@ -233,7 +245,11 @@ export function useChartPart({
         }
         return structureOption(data, {
             title: {
-                textStyle: { color: getCSSVariable("--foreground") },
+                top: 6,
+                textStyle: {
+                    color: getCSSVariable("--foreground"),
+                    fontSize: 15,
+                },
                 text: selectedCategory.name,
             },
         });

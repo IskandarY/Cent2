@@ -98,13 +98,15 @@ export default function SettingsForm({
             hideBack={page}
             onBack={onCancel}
             title={t("settings")}
-            className="h-full overflow-hidden"
+            className={
+                page ? "h-full overflow-hidden pt-1" : "h-full overflow-hidden"
+            }
         >
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 <div className="cent-card mx-3 mt-1 flex-shrink-0">
                     <UserInfo />
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pt-3 pb-[calc(6.6rem+env(safe-area-inset-bottom))]">
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
                         <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
                             {t("book-settings")}

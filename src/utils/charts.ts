@@ -558,7 +558,7 @@ export const userTrendOption = (
             itemHeight: 4,
             textStyle: { fontSize: 11, color: "#8a94a6" },
         },
-        grid: { left: 8, right: 12, top: 68, bottom: 4, containLabel: true },
+        grid: { left: 8, right: 12, top: 74, bottom: 4, containLabel: true },
         animationDuration: 600,
         dataset: dataset,
         xAxis: {
@@ -629,8 +629,8 @@ export const structureOption = (dataset: any[], options?: ECOption) => {
                 {
                     name: "支出类型",
                     type: "pie",
-                    center: ["50%", "46%"],
-                    radius: ["40%", "60%"],
+                    center: ["50%", "54%"],
+                    radius: ["36%", "54%"],
                     itemStyle: {
                         borderRadius: 6,
                         borderColor: "rgba(255,255,255,0.9)",
