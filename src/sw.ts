@@ -2,7 +2,11 @@
 
 import { CacheableResponsePlugin } from "workbox-cacheable-response";
 import { clientsClaim } from "workbox-core";
-import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
+import {
+    cleanupOutdatedCaches,
+    createHandlerBoundToURL,
+    precacheAndRoute,
+} from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { CacheFirst } from "workbox-strategies";
 
@@ -14,6 +18,7 @@ clientsClaim();
 self.skipWaiting();
 
 // 预缓存由 VitePWA 注入的所有静态资源
+cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
 // 🧩 Safari 导航修复核心逻辑
