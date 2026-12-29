@@ -132,10 +132,10 @@ export default function Page() {
                 : "同步失败，点按重试";
 
     return (
-        <div className="page-show flex h-full w-full flex-col overflow-y-auto px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
+        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
             <section
                 data-today-overview
-                className="relative mx-auto cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-5"
+                className="relative mx-auto cent-hero text-white shadow-[0_18px_40px_rgb(15_118_110/0.28)] [&_.text-muted-foreground]:text-white/60 w-full max-w-[680px] shrink-0 overflow-hidden rounded-[24px] p-4"
             >
                 <div className="pointer-events-none absolute -top-20 -right-14 h-44 w-44 rounded-full bg-sky-300/10 blur-2xl dark:bg-sky-400/15" />
                 <div className="pointer-events-none absolute -bottom-24 left-10 h-40 w-40 rounded-full bg-slate-300/10 blur-2xl dark:bg-slate-400/10" />
@@ -201,14 +201,14 @@ export default function Page() {
                         </button>
                     )}
                 </div>
-                <div className="relative mt-4 flex items-end justify-between gap-4">
+                <div className="relative mt-3 flex items-end justify-between gap-4">
                     <div className="min-w-0">
                         <div className="text-xs font-medium text-muted-foreground">
                             今日收支
                         </div>
                         <AnimatedNumber
                             value={currentDateAmount}
-                            className="cent-num block truncate text-[40px] leading-[1.05] font-extrabold tracking-[-0.055em]"
+                            className="cent-num block truncate text-[34px] leading-[1.05] font-extrabold tracking-[-0.055em]"
                         />
                     </div>
                     {pendingCount > 0 ? (
@@ -256,7 +256,7 @@ export default function Page() {
                             )}
                         </span>
                     </div>
-                    <div className="mt-2 flex h-10 items-end gap-1.5">
+                    <div className="mt-1.5 flex h-8 items-end gap-1.5">
                         {last7.map((d, i) => (
                             <div
                                 key={i}
@@ -304,7 +304,7 @@ export default function Page() {
                 </button>
             </div>
 
-            <div className="cent-card mx-auto mt-1 h-[68dvh] min-h-[420px] w-full max-w-[680px] shrink-0 translate-0 overflow-hidden px-1.5 py-1">
+            <div className="cent-card mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 translate-0 overflow-hidden px-1.5 py-1">
                 <div className="h-full w-full">
                     {bills.length > 0 ? (
                         <Ledger
