@@ -179,14 +179,6 @@ function Guide({ className }: { className?: string }) {
             <h1 className="text-3xl font-bold">{t("APP_NAME")}</h1>
             <p className="text-sm text-center">{t("app-introduce")}</p>
             <div className="text-xs opacity-60">{t("pwa-install-tip")}</div>
-            <a
-                className="absolute bottom-4 right-4 text-xs opacity-60 underline"
-                target="_blank"
-                href="https://glink25.github.io/post/Cent---%E4%BD%A0%E5%8F%AF%E8%83%BD%E5%8F%AA%E9%9C%80%E8%A6%81%E4%B8%80%E4%B8%AA%E8%AE%B0%E8%B4%A6%E8%BD%AF%E4%BB%B6/"
-                rel="noopener"
-            >
-                {t("see-introduce")}
-            </a>
         </div>
     );
 }
