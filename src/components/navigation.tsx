@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
@@ -31,6 +31,9 @@ export default function Navigation() {
     const dragging = useRef(false);
     const pressStart = useRef<{ x: number; id: number } | null>(null);
     const [justDragged, setJustDragged] = useState(false);
+    const lensX = useMotionValue(50);
+    const lensSpring = useSpring(lensX, { stiffness: 420, damping: 34, mass: 0.7 });
+    const lensLeft = useTransform(lensSpring, (v) => `${v}%`);
 
     const tabAtX = (clientX: number): TabPath | null => {
         const rect = navRef.current?.getBoundingClientRect();
@@ -230,7 +233,7 @@ export default function Navigation() {
                         }
                         setDragPath(tabAtX(e.clientX));
                         const r = navRef.current?.getBoundingClientRect();
-                        if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
+                        if (r) { const pct = Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)); setDragPct(pct); lensX.set(pct); }
                     }}
                     onPointerUp={(e) => {
                         pressStart.current = null;
@@ -238,13 +241,17 @@ export default function Navigation() {
                         dragging.current = false;
                         const target = tabAtX(e.clientX);
                         setJustDragged(true);
-                        setTimeout(() => setJustDragged(false), 450);
-                        setDragPct(null);
-                        if (target && target !== location.pathname) {
-                            navigate(target);
-                        } else {
-                            setDragPath(null);
-                        }
+                        setTimeout(() => setJustDragged(false), 600);
+                        const idx = target ? TABS.findIndex((t) => t.path === target) : -1;
+                        if (idx >= 0) lensX.set(idx * 25 + 12.5);
+                        setTimeout(() => {
+                            setDragPct(null);
+                            if (target && target !== location.pathname) {
+                                navigate(target);
+                            } else {
+                                setDragPath(null);
+                            }
+                        }, 190);
                     }}
                     onPointerCancel={() => {
                         pressStart.current = null;
@@ -270,7 +277,7 @@ export default function Navigation() {
                     {dragPct !== null && (
                         <motion.span
                             className="pointer-events-none absolute top-0.5 bottom-0.5 z-20 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/80 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(255,255,255,.35),0_6px_20px_rgba(0,0,0,.18)] dark:border-white/50 dark:bg-white/5"
-                            style={{ left: `${dragPct}%` }}
+                            style={{ left: lensLeft }}
                         />
                     )}
                 </motion.nav>
