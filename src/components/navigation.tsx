@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
@@ -30,7 +30,10 @@ export default function Navigation() {
     const navigate = useNavigate();
     const reduceMotion = useReducedMotion();
     const [shrunk, setShrunk] = useState(false);
+    const shrunkRef = useRef(false);
     const lastScroll = useRef(new WeakMap<Element, number>());
+    const scrollAccum = useRef(0);
+    const lastToggleAt = useRef(0);
 
     const bills = useLedgerStore((state) => state.bills);
     const meta = useLedgerStore(useShallow((state) => state.infos?.meta));
@@ -40,29 +43,48 @@ export default function Navigation() {
         [location.pathname],
     );
 
+    const setShrunkBoth = (v: boolean) => {
+        if (shrunkRef.current === v) return;
+        shrunkRef.current = v;
+        lastToggleAt.current = performance.now();
+        scrollAccum.current = 0;
+        setShrunk(v);
+    };
+
     // 切页回到展开态
     useEffect(() => {
+        shrunkRef.current = false;
+        scrollAccum.current = 0;
         setShrunk(false);
     }, [location.pathname]);
 
-    // 监听任意内部滚动容器：向下滚收起、向上滚或回顶部展开
+    // 监听主滚动容器：累计滚动距离迟滞触发，避免惯性回弹反复收起/展开闪烁
     useEffect(() => {
         const onScroll = (e: Event) => {
             const el = e.target as Element | Document;
-            const top =
-                el instanceof Document
-                    ? window.scrollY
-                    : (el as Element).scrollTop;
+            const isDoc = el instanceof Document;
+            // 只认主滚动区，忽略小内嵌列表的滚动
+            if (!isDoc && (el as Element).clientHeight < 320) return;
+            const top = isDoc ? window.scrollY : (el as Element).scrollTop;
             if (typeof top !== "number") return;
-            const key = el instanceof Document ? document.body : (el as Element);
+            const key = isDoc ? document.body : (el as Element);
             const prev = lastScroll.current.get(key) ?? top;
             lastScroll.current.set(key, top);
-            if (top < 60) {
-                setShrunk(false);
-            } else if (top - prev > 6 && top > 140) {
-                setShrunk(true);
-            } else if (prev - top > 6) {
-                setShrunk(false);
+            const delta = top - prev;
+            if (top < 48) {
+                setShrunkBoth(false);
+                return;
+            }
+            // 刚切换完的冷却期内不反向触发
+            if (performance.now() - lastToggleAt.current < 450) return;
+            if (Math.sign(delta) !== Math.sign(scrollAccum.current)) {
+                scrollAccum.current = 0;
+            }
+            scrollAccum.current += delta;
+            if (!shrunkRef.current && top > 160 && scrollAccum.current > 56) {
+                setShrunkBoth(true);
+            } else if (shrunkRef.current && scrollAccum.current < -56) {
+                setShrunkBoth(false);
             }
         };
         document.addEventListener("scroll", onScroll, {
@@ -163,68 +185,85 @@ export default function Navigation() {
     const mobileNav = (
         <div className="vogue-nav-layer fixed right-0 bottom-0 left-0 z-[3] sm:hidden">
             <div className="relative mx-auto h-[calc(6.4rem+env(safe-area-inset-bottom))] max-w-[680px]">
-                <AnimatePresence initial={false} mode="popLayout">
-                    {!shrunk ? (
-                        <motion.nav
-                            key="expanded"
-                            aria-label="主导航"
-                            className="vogue-glass absolute right-3 bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 grid h-[68px] grid-cols-4 items-center gap-1 rounded-full p-1.5"
-                            initial={{ opacity: 0, scale: 0.92, y: 10 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.92, y: 10 }}
-                            transition={spring}
-                        >
-                            {TABS.map(tabButton)}
-                        </motion.nav>
-                    ) : (
-                        <motion.div
-                            key="shrunk"
-                            className="absolute right-3 bottom-[calc(.65rem+env(safe-area-inset-bottom))] left-3 flex h-[60px] items-center gap-2.5"
-                            initial={{ opacity: 0, scale: 0.92, y: 10 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.92, y: 10 }}
-                            transition={spring}
-                        >
-                            <button
-                                type="button"
-                                aria-label="展开导航"
-                                className="vogue-glass relative grid h-[60px] w-[60px] shrink-0 cursor-pointer place-items-center rounded-full active:scale-95"
-                                onClick={() => setShrunk(false)}
-                            >
-                                <i
-                                    className={`${currentTab?.icon ?? TABS[1].icon} size-6`}
-                                ></i>
-                                <span className="vogue-dot absolute top-2.5 right-3" />
-                            </button>
-                            <button
-                                type="button"
-                                aria-label="展开导航"
-                                className="vogue-glass flex h-[60px] min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-full px-5 active:scale-[0.98]"
-                                onClick={() => setShrunk(false)}
-                            >
-                                <span className="vogue-serif text-[17px] font-bold">
-                                    {currentTab?.label}
-                                </span>
-                                {infoText && (
-                                    <span className="vogue-num truncate text-[14px] text-muted-foreground">
-                                        {infoText}
-                                    </span>
-                                )}
-                            </button>
-                            {/* 加号占位，实体按钮在下方统一渲染以便变形位移 */}
-                            <span className="h-[56px] w-[56px] shrink-0" />
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* 红加号：展开时悬浮导航上方，收起时落回同一行 */}
-                <motion.div
-                    className="absolute right-4"
+                {/* 左玻璃小圆：收起时出现，点按展开 */}
+                <motion.button
+                    type="button"
+                    aria-label="展开导航"
+                    className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom)+4px)] left-3 grid h-[60px] w-[60px] cursor-pointer place-items-center rounded-full"
+                    initial={false}
                     animate={{
-                        bottom: shrunk
-                            ? "calc(.65rem + env(safe-area-inset-bottom) + 2px)"
-                            : "calc(.65rem + env(safe-area-inset-bottom) + 84px)",
+                        opacity: shrunk ? 1 : 0,
+                        x: shrunk ? 0 : -10,
                     }}
+                    transition={spring}
+                    style={{ pointerEvents: shrunk ? "auto" : "none" }}
+                    onClick={() => setShrunkBoth(false)}
+                >
+                    <i
+                        className={`${currentTab?.icon ?? TABS[1].icon} size-6`}
+                    ></i>
+                    <span className="vogue-dot absolute top-2.5 right-3" />
+                </motion.button>
+
+                {/* 主玻璃胶囊：单层连续变形，不做双层交叉淡入，避免 backdrop 重绘闪烁 */}
+                <motion.nav
+                    aria-label="主导航"
+                    className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] overflow-hidden rounded-full"
+                    initial={false}
+                    animate={{
+                        left: shrunk ? 84 : 12,
+                        right: shrunk ? 80 : 12,
+                        height: shrunk ? 60 : 68,
+                        bottom: shrunk
+                            ? "calc(.65rem + env(safe-area-inset-bottom) + 4px)"
+                            : "calc(.65rem + env(safe-area-inset-bottom))",
+                    }}
+                    transition={spring}
+                >
+                    {/* 展开态四页签 */}
+                    <motion.div
+                        className="absolute inset-0 grid grid-cols-4 items-center gap-1 p-1.5"
+                        initial={false}
+                        animate={{ opacity: shrunk ? 0 : 1 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                        style={{
+                            pointerEvents: shrunk ? "none" : "auto",
+                        }}
+                    >
+                        {TABS.map(tabButton)}
+                    </motion.div>
+                    {/* 收起态信息胶囊 */}
+                    <motion.button
+                        type="button"
+                        aria-label="展开导航"
+                        className="absolute inset-0 flex cursor-pointer items-center justify-between gap-2 px-5"
+                        initial={false}
+                        animate={{ opacity: shrunk ? 1 : 0 }}
+                        transition={{
+                            duration: reduceMotion ? 0 : 0.16,
+                            delay: shrunk && !reduceMotion ? 0.08 : 0,
+                        }}
+                        style={{
+                            pointerEvents: shrunk ? "auto" : "none",
+                        }}
+                        onClick={() => setShrunkBoth(false)}
+                    >
+                        <span className="vogue-serif text-[17px] font-bold">
+                            {currentTab?.label}
+                        </span>
+                        {infoText && (
+                            <span className="vogue-num truncate text-[14px] text-muted-foreground">
+                                {infoText}
+                            </span>
+                        )}
+                    </motion.button>
+                </motion.nav>
+
+                {/* 红加号：展开时悬浮导航上方，收起时落回同一行（transform 位移，不动 layout） */}
+                <motion.div
+                    className="absolute right-4 bottom-[calc(.65rem+env(safe-area-inset-bottom)+2px)]"
+                    initial={false}
+                    animate={{ y: shrunk ? 0 : -82 }}
                     transition={spring}
                 >
                     <ComplexAddButton
