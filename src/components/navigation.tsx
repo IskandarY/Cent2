@@ -226,7 +226,9 @@ export default function Navigation() {
                     }}
                     onPointerMove={(e) => {
                         if (!dragging.current) return;
-                        setDragPath(tabAtX(e.clientX));
+                        const next = tabAtX(e.clientX);
+                        setDragPath(next);
+                        if (next && next !== location.pathname) navigate(next);
                         const r = navRef.current?.getBoundingClientRect();
                         if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
                     }}
@@ -257,15 +259,15 @@ export default function Navigation() {
                     }}
                     transition={spring}
                 >
-                    {dragPct !== null && (
-                        <motion.span
-                            className="absolute top-0.5 bottom-0.5 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/70 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_4px_16px_rgba(0,0,0,.12)] backdrop-blur-[2px] dark:border-white/40 dark:bg-white/20"
-                            style={{ left: `${dragPct}%` }}
-                        />
-                    )}
                     <div className="absolute inset-0 grid grid-cols-4 items-center gap-1 p-1.5">
                         {TABS.map(mobileTabButton)}
                     </div>
+                    {dragPct !== null && (
+                        <motion.span
+                            className="pointer-events-none absolute top-0.5 bottom-0.5 z-20 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/80 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(255,255,255,.35),0_6px_20px_rgba(0,0,0,.18)] backdrop-blur-[1px] dark:border-white/50 dark:bg-white/5"
+                            style={{ left: `${dragPct}%` }}
+                        />
+                    )}
                 </motion.nav>
 
                 {/* 加号：展开时红色实心悬浮上方，收起时分离成玻璃圆落回同一行 */}
