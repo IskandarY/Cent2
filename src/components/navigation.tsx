@@ -29,6 +29,7 @@ export default function Navigation() {
     const [dragPct, setDragPct] = useState<number | null>(null);
     const navRef = useRef<HTMLElement | null>(null);
     const dragging = useRef(false);
+    const [justDragged, setJustDragged] = useState(false);
 
     const tabAtX = (clientX: number): TabPath | null => {
         const rect = navRef.current?.getBoundingClientRect();
@@ -178,7 +179,7 @@ export default function Navigation() {
                                 ? { top: 5, bottom: 5, left: 12, right: 12 }
                                 : { top: 0, bottom: 0, left: 0, right: 0 }
                         }
-                        transition={spring}
+                        transition={justDragged ? { duration: 0 } : spring}
                     />
                 )}
                 <motion.span
@@ -233,6 +234,8 @@ export default function Navigation() {
                         if (!dragging.current) return;
                         dragging.current = false;
                         const target = tabAtX(e.clientX);
+                        setJustDragged(true);
+                        setTimeout(() => setJustDragged(false), 450);
                         setDragPath(null);
                         setDragPct(null);
                         if (target && target !== location.pathname) navigate(target);
