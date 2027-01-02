@@ -214,6 +214,10 @@ button {
 }
 
 .page-show {
+	/* 永久层叠隔离：页面内 z-index（如流水粘性日期头 z-10）只在页面内生效，
+	   不能压过弹窗。不能只靠入场动画的 filter/scale 撑层叠上下文——
+	   减弱动态效果开启时动画被关掉，日期头会漏到记账弹窗上面（白框） */
+	isolation: isolate;
 	animation: page-show 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
