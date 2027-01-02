@@ -244,7 +244,7 @@ export default function EditorForm({
                     <div className="flex min-h-12 w-full min-w-0 overflow-hidden rounded-lg pt-1 pb-0 scrollbar-hidden">
                         <div className="text-white">
                             <Switch.Root
-                                className="relative flex h-12 w-24 items-center justify-center rounded-full bg-[#1e3a32] p-1  dark:border dark:border-white/15 dark:bg-white/10"
+                                className="relative flex h-12 w-24 items-center justify-center rounded-full bg-[#0a0a0a] p-1  dark:border dark:border-white/15 dark:bg-white/10"
                                 checked={billState.type === "income"}
                                 onCheckedChange={() => {
                                     setBillState((v) => ({
@@ -465,7 +465,7 @@ export default function EditorForm({
                 <div
                     className={cn(
                         "h-[calc(480px+160px*(var(--bekh,0.5)-0.5))] sm:h-[calc(380px+160px*(var(--bekh,0.5)-0.5))] min-h-[264px] max-h-[calc(100%-124px)]",
-                        "keyboard-field relative flex flex-col justify-start gap-2 rounded-t-[30px] border-t border-white/15 bg-[#1e3a32] dark:bg-[#1d2320] p-3 pb-[max(env(safe-area-inset-bottom),8px)] text-white shadow-[0_-18px_48px_rgb(28_36_32/0.28)] sm:rounded-b-[24px]",
+                        "keyboard-field relative flex flex-col justify-start gap-2 rounded-t-[30px] border-t border-white/15 bg-[#0a0a0a] dark:bg-[#141414] p-3 pb-[max(env(safe-area-inset-bottom),8px)] text-white shadow-[0_-18px_48px_rgb(28_36_32/0.28)] sm:rounded-b-[24px]",
                     )}
                 >
                     <ResizeHandle />
@@ -529,7 +529,7 @@ export default function EditorForm({
 
                     <button
                         type="button"
-                        className="flex h-[72px] min-h-[48px] cursor-pointer items-center justify-center rounded-full bg-[#4e7a6b] text-lg font-bold  transition hover:bg-[#406355] active:scale-[0.985]"
+                        className="flex h-[72px] min-h-[48px] cursor-pointer items-center justify-center rounded-full bg-[#c4122f] text-white text-lg font-bold  transition hover:bg-[#0a0a0a] active:scale-[0.985]"
                         onClick={toConfirm}
                     >
                         <i className="icon-[mdi--check] icon-md"></i>

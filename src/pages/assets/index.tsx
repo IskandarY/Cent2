@@ -52,6 +52,7 @@ import {
     withTodaySnapshot,
 } from "@/asset-board";
 import { refreshHoldingPrices } from "@/asset-board/price-refresh";
+import PageHeader from "@/components/page-header";
 import { amountToNumber } from "@/ledger/bill";
 import type {
     AssetClass,
@@ -809,7 +810,7 @@ export default function AssetsPage() {
                     {expiry && (
                         <div
                             className="mt-0.5 text-[11px] font-medium"
-                            style={{ color: "#c2a15c" }}
+                            style={{ color: "#c4122f" }}
                         >
                             {expiry}到期
                         </div>
@@ -969,22 +970,13 @@ export default function AssetsPage() {
     return (
         <div className="asset-board-page w-full h-full overflow-y-auto page-show">
             <div className="mx-auto flex max-w-[680px] flex-col gap-3 px-3 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10">
-                {/* A 清透玻璃总资产 Hero */}
-                <header className="asset-board-hero p-5">
+                <PageHeader title="资产" />
+                {/* Vogue 总资产 Hero：纸白、巨字、发丝线 */}
+                <header className="px-1 pt-4">
                     <div className="flex items-center justify-between gap-3">
-                        <div className="text-[24px] leading-tight font-bold tracking-[-0.04em] asset-board-ink">
-                            资产
-                            <div className="mt-1 text-xs font-normal tracking-normal asset-board-muted">
-                                总资产
-                                <span className="mx-1.5 asset-board-faint">
-                                    ·
-                                </span>
-                                人民币
-                                <span className="mx-1.5 asset-board-faint">
-                                    ·
-                                </span>
-                                {todayStr()} 快照
-                            </div>
+                        <div className="vogue-serif flex items-center gap-2 text-[15px]">
+                            <span className="vogue-dot" />
+                            总资产 · 人民币 · {todayStr()} 快照
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                             <button
@@ -997,7 +989,7 @@ export default function AssetsPage() {
                                     fxRefreshing ||
                                     !data.holdings.length
                                 }
-                                className="asset-board-chip h-8 w-8 rounded-full grid place-items-center cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
+                                className="asset-board-chip h-8 w-8 grid place-items-center cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
                                 onClick={refreshAll}
                             >
                                 {topRefreshDone && !topRefreshing ? (
@@ -1018,7 +1010,7 @@ export default function AssetsPage() {
                                 aria-label={
                                     hideAmounts ? "显示金额" : "隐藏金额"
                                 }
-                                className="asset-board-chip h-8 w-8 rounded-full grid place-items-center cursor-pointer transition-transform active:scale-95"
+                                className="asset-board-chip h-8 w-8 grid place-items-center cursor-pointer transition-transform active:scale-95"
                                 onClick={() => {
                                     const next = !hideAmounts;
                                     setHideAmounts(next);
@@ -1037,8 +1029,8 @@ export default function AssetsPage() {
                         </div>
                     </div>
 
-                    <div className="asset-board-num asset-board-ink mt-5 overflow-hidden text-[40px] leading-[1.05] font-extrabold tracking-[-0.055em] whitespace-nowrap text-ellipsis">
-                        <span className="text-[23px] align-[3px] mr-1">¥</span>
+                    <div className="asset-board-num asset-board-ink mt-2 overflow-hidden text-[58px] leading-[1.05] font-bold whitespace-nowrap text-ellipsis">
+                        <span className="text-[36px] align-[6px] mr-1">¥</span>
                         <RollingMoney
                             value={summary.totalCny}
                             hidden={hideAmounts}
@@ -1082,7 +1074,7 @@ export default function AssetsPage() {
                         {summary.missingFx.length > 0 &&
                             ` · 缺汇率：${summary.missingFx.join("、")}`}
                     </div>
-                    <div className="mt-4 grid grid-cols-4 gap-2">
+                    <div className="mt-4 grid grid-cols-4 border-y border-foreground">
                         {(() => {
                             const pctOf = (...keys: string[]) =>
                                 summary.byClass
@@ -1092,30 +1084,32 @@ export default function AssetsPage() {
                                 summary.byClass.length
                                     ? `${v.toFixed(1)}%`
                                     : "—";
-                            return [
-                                ["权益 · 目标33%", fmtPct(pctOf("equity"))],
-                                ["黄金 · 目标5%", fmtPct(pctOf("gold"))],
-                                [
-                                    "固收现金 · 目标62%",
-                                    fmtPct(
-                                        pctOf("liquid", "short_term", "bond"),
-                                    ),
-                                ],
-                                ["高风险", fmtPct(pctOf("high_risk"))],
-                            ] as [string, string][];
-                        })().map(([label, value]) => (
-                            <div
-                                key={label}
-                                className="asset-board-soft rounded-[16px] px-3 py-2.5"
-                            >
-                                <div className="text-[11px] asset-board-faint">
-                                    {label}
-                                </div>
-                                <div className="asset-board-num mt-0.5 text-sm font-semibold asset-board-ink">
-                                    {value}
-                                </div>
-                            </div>
-                        ))}
+                            const equity = pctOf("equity");
+                            const gold = pctOf("gold");
+                            const fixed = pctOf("liquid", "short_term", "bond");
+                            const risky = pctOf("high_risk");
+                            return (
+                                <>
+                                    <div className="col-span-4 flex h-2.5 w-full overflow-hidden">
+                                        <span style={{ width: `${equity}%` }} className="bg-foreground" />
+                                        <span style={{ width: `${gold}%` }} className="bg-[#c4122f]" />
+                                        <span style={{ width: `${fixed}%` }} className="bg-[#c9c9c9] dark:bg-[#3d3d3d]" />
+                                        <span style={{ width: `${risky}%` }} className="bg-[#6e6e6e]" />
+                                    </div>
+                                    {([
+                                        ["权益 · 目标 33%", fmtPct(equity)],
+                                        ["黄金 · 目标 5%", fmtPct(gold)],
+                                        ["固收 · 目标 62%", fmtPct(fixed)],
+                                        ["高风险", fmtPct(risky)],
+                                    ] as [string, string][]).map(([label, value]) => (
+                                        <div key={label} className="px-2 py-2.5 [&:not(:first-of-type)]:border-l [&:not(:first-of-type)]:border-[var(--border)]">
+                                            <div className="text-[11px] asset-board-faint">{label}</div>
+                                            <div className="asset-board-num mt-0.5 text-[17px] font-bold asset-board-ink">{value}</div>
+                                        </div>
+                                    ))}
+                                </>
+                            );
+                        })()}
                     </div>
                 </header>
 
@@ -1221,10 +1215,10 @@ export default function AssetsPage() {
                                             className={cn(
                                                 "h-2 w-2 shrink-0 rounded-full",
                                                 r.daysLeft <= 0
-                                                    ? "bg-[#b0563f]"
+                                                    ? "bg-[#c4122f]"
                                                     : r.daysLeft <= 7
-                                                      ? "bg-[#c2a15c]"
-                                                      : "bg-[#4e7a6b]",
+                                                      ? "bg-[#c4122f]"
+                                                      : "bg-[#a3a3a3]",
                                             )}
                                         />
                                         <span className="flex-1 min-w-0">
@@ -1352,7 +1346,7 @@ export default function AssetsPage() {
                                 {reminderDraft.id && (
                                     <button
                                         type="button"
-                                        className="ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-[#b0563f] cursor-pointer"
+                                        className="ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-xs text-[#c4122f] cursor-pointer"
                                         onClick={() =>
                                             deleteReminder(reminderDraft.id!)
                                         }
@@ -1759,7 +1753,7 @@ export default function AssetsPage() {
                                                 <div className="mt-0.5 flex items-center gap-1 text-[11px] asset-board-faint">
                                                     {src.freshness.staleDays >
                                                         7 && (
-                                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#c2a15c]" />
+                                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#c4122f]" />
                                                     )}
                                                     <span>
                                                         {src.freshness.date
@@ -2004,7 +1998,7 @@ export default function AssetsPage() {
                                     <div className="flex gap-2 text-[13px]">
                                         <button
                                             type="button"
-                                            className="rounded-xl bg-[#1e3a32] px-3.5 py-2 text-white cursor-pointer dark:bg-[#e8e2d2] dark:text-[#1c2420]"
+                                            className="rounded-xl bg-[#0a0a0a] px-3.5 py-2 text-white cursor-pointer dark:bg-[#f4f2ee] dark:text-[#1c2420]"
                                             onClick={() => doImport(importText)}
                                         >
                                             确认导入
@@ -2339,7 +2333,7 @@ export default function AssetsPage() {
                             <div className="mt-4 flex items-center gap-2">
                                 <button
                                     type="button"
-                                    className="rounded-xl bg-[#1e3a32] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#e8e2d2] dark:text-[#1c2420]"
+                                    className="rounded-xl bg-[#0a0a0a] px-4 py-2.5 text-sm text-white cursor-pointer dark:bg-[#f4f2ee] dark:text-[#1c2420]"
                                     onClick={saveHolding}
                                 >
                                     保存
@@ -2496,7 +2490,7 @@ function SnapshotChart({
         }
         return (
             <div className="asset-board-soft mt-3 rounded-xl px-4 py-7 text-center">
-                <div className="mx-auto h-2.5 w-2.5 rounded-full bg-[#1e3a32] dark:bg-[#e8eef7]" />
+                <div className="mx-auto h-2.5 w-2.5 rounded-full bg-[#0a0a0a] dark:bg-[#e8eef7]" />
                 <div className="asset-board-num asset-board-ink mt-3 text-xl font-semibold">
                     ¥{hideAmounts ? "••••••" : fmtMoney(snap.totalCny)}
                 </div>
@@ -2744,15 +2738,15 @@ function SnapshotChart({
                         })}
                     {mode === "total" && (
                         <>
-                            <path d={area} fill="#4e7a6b" fillOpacity="0.10" />
+                            <path d={area} fill="#3d3d3d" fillOpacity="0.10" />
                             <path
                                 d={line}
                                 fill="none"
-                                stroke="#4e7a6b"
+                                stroke="#3d3d3d"
                                 strokeWidth="2.5"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="dark:stroke-[#7fa893]"
+                                className="dark:stroke-[#8a8a8a]"
                             />
                         </>
                     )}
@@ -2772,7 +2766,7 @@ function SnapshotChart({
                         cx={selX}
                         cy={selY}
                         r="5"
-                        fill="#c2a15c"
+                        fill="#c4122f"
                         stroke="white"
                         strokeWidth="2"
                     />

@@ -21,10 +21,9 @@ export const createColorSet = (preset: string[]) => {
             finalColor = preset[colorIndex];
         } else {
             // 2. 预设用完，按顺序生成不重复的颜色
-            const goldenRatioConjugate = 0.618033988749895;
-            // 使用递增的 colorIndex 保证颜色均匀分布
-            const hue = (colorIndex * goldenRatioConjugate * 360) % 360;
-            finalColor = `hsl(${Math.floor(hue)}, 70%, 60%)`;
+            // Vogue：超出预设后在灰阶与胭脂红之间循环，不引入彩色
+            const cycle = ["#0a0a0a", "#c4122f", "#6e6e6e", "#a8a8a8", "#3d3d3d", "#c9c9c9"];
+            finalColor = cycle[colorIndex % cycle.length];
         }
 
         colorIndex++;
@@ -37,15 +36,15 @@ export const createColorSet = (preset: string[]) => {
 
 /** 与 `src/index.css` 中系列色一致，仅在无 DOM（如测试）时作回退 */
 const CHART_SERIES_FALLBACK = [
-    "#5470c6",
-    "#91cc75",
-    "#fac858",
-    "#ee6666",
-    "#73c0de",
-    "#3ba272",
-    "#fc8452",
-    "#9a60b4",
-    "#ea7ccc",
+    "#0a0a0a",
+    "#c4122f",
+    "#6e6e6e",
+    "#a8a8a8",
+    "#3d3d3d",
+    "#c9c9c9",
+    "#8a8a8a",
+    "#555555",
+    "#dedbd4",
 ] as const;
 
 const CATEGORY_COLOR_VARS = [

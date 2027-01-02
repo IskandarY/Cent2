@@ -17,7 +17,7 @@ export function FocusTypeSelector({
 }) {
     const t = useIntl();
     const btnClass = `cent-card cent-num min-w-0 flex-1 cursor-pointer p-3 text-left transition-all duration-200 active:scale-[0.98]`;
-    const selectedClass = `ring-2 ring-[#4e7a6b]/70 dark:ring-[#7fa893]/70`;
+    const selectedClass = `ring-2 ring-[#c4122f]/80`;
     return (
         <div className="flex w-full max-w-[600px] items-stretch gap-2.5 px-0.5">
             <button

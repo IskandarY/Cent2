@@ -260,6 +260,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                                     )}
                                     <BillItem
                                         bill={bill}
+                                        index={virtualRow.index + 1}
                                         className="flex-1 overflow-hidden"
                                         onClick={
                                             enableSelect

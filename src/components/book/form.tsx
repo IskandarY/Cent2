@@ -67,7 +67,7 @@ export function BookForm() {
                                 return (
                                     <Label
                                         key={book.id}
-                                        className="flex-shrink-0 cursor-pointer hover:bg-accent/50 overflow-hidden flex items-center gap-3 rounded-lg border p-3 has-[[aria-checked=true]]:border-[#4e7a6b] has-[[aria-checked=true]]:bg-[#ece5d5] dark:has-[[aria-checked=true]]:border-[#7fa893] dark:has-[[aria-checked=true]]:bg-[#262e29]"
+                                        className="flex-shrink-0 cursor-pointer hover:bg-accent/50 overflow-hidden flex items-center gap-3 rounded-lg border p-3 has-[[aria-checked=true]]:border-[#3d3d3d] has-[[aria-checked=true]]:bg-[#f4f2ee] dark:has-[[aria-checked=true]]:border-[#8a8a8a] dark:has-[[aria-checked=true]]:bg-[#242424]"
                                     >
                                         <Checkbox
                                             checked={book.id === currentBookId}
@@ -76,7 +76,7 @@ export function BookForm() {
                                                     toSwitchBook(book.id);
                                                 }
                                             }}
-                                            className="inline-flex items-center data-[state=checked]:border-[#4e7a6b] data-[state=checked]:bg-[#4e7a6b] data-[state=checked]:text-white dark:data-[state=checked]:border-[#7fa893] dark:data-[state=checked]:bg-[#4e7a6b]"
+                                            className="inline-flex items-center data-[state=checked]:border-[#3d3d3d] data-[state=checked]:bg-[#3d3d3d] data-[state=checked]:text-white dark:data-[state=checked]:border-[#8a8a8a] dark:data-[state=checked]:bg-[#3d3d3d]"
                                         />
                                         <div className="flex-1 flex justify-between gap-1.5 font-normal overflow-hidden">
                                             <div className="flex-1 text-sm leading-none font-medium flex flex-col gap-1 overflow-hidden">

@@ -66,18 +66,18 @@ export default function BackupHealthCard() {
                                 "cent-num min-w-0 truncate font-medium",
                                 label === "同步状态" &&
                                     sync === "failed" &&
-                                    "text-[#b0563f]",
+                                    "text-[#c4122f]",
                             )}
                         >
                             {label === "同步状态" && (
                                 <span
                                     className={cn(
                                         "mr-1.5 inline-block h-2 w-2 rounded-full align-middle",
-                                        sync === "success" && "bg-[#4e7a6b]",
+                                        sync === "success" && "bg-[#3d3d3d]",
                                         sync === "syncing" &&
-                                            "animate-pulse bg-[#c2a15c]",
-                                        sync === "wait" && "bg-[#c2a15c]",
-                                        sync === "failed" && "bg-[#b0563f]",
+                                            "animate-pulse bg-[#c4122f]",
+                                        sync === "wait" && "bg-[#c4122f]",
+                                        sync === "failed" && "bg-[#c4122f]",
                                     )}
                                 />
                             )}

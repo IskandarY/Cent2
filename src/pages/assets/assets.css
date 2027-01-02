@@ -383,3 +383,53 @@
 	border-color: #2e3631;
 	border-top-color: #2e3631;
 }
+
+/* Vogue 风资产页变量（2027-01-02） */
+.asset-board-page, .asset-board-modal-backdrop {
+	--ab-card: #ffffff;
+	--ab-ink: #0a0a0a;
+	--ab-text: #0a0a0a;
+	--ab-muted: #7a7a7a;
+	--ab-faint: #a3a3a3;
+	--ab-line: #e3e0da;
+	--ab-soft: #f4f2ee;
+	--ab-red: #c4122f;
+	--ab-green: #0a0a0a;
+	--ab-shadow: none;
+}
+.dark .asset-board-page, .dark .asset-board-modal-backdrop {
+	--ab-card: #141414;
+	--ab-ink: #f5f3ef;
+	--ab-text: #f5f3ef;
+	--ab-muted: #9a9a9a;
+	--ab-faint: #6e6e6e;
+	--ab-line: #2c2c2c;
+	--ab-soft: #1c1c1c;
+	--ab-red: #e0344f;
+	--ab-green: #f5f3ef;
+}
+.asset-board-card { border-radius: 0; }
+.asset-board-num {
+	font-family: "Playfair Display", Didot, "Bodoni MT", "Songti SC", Georgia, serif;
+	letter-spacing: 0;
+}
+.asset-board-card, .asset-unified > .asset-board-card {
+	background: var(--ab-card);
+	border-color: var(--ab-line);
+	border-top-color: var(--ab-line);
+}
+.asset-board-chip { background: var(--ab-soft); }
+.asset-board-chip[data-active="true"] {
+	background: #0a0a0a; border-color: #0a0a0a; color: #ffffff;
+}
+.dark .asset-board-chip[data-active="true"] {
+	background: #f5f3ef; border-color: #f5f3ef; color: #0a0a0a;
+}
+.asset-segmented-pill { background: #0a0a0a; }
+.dark .asset-segmented-pill { background: #f5f3ef; }
+.dark .asset-segmented button[data-active="true"] { color: #0a0a0a; }
+.asset-board-input:focus {
+	border-color: #0a0a0a;
+	box-shadow: 0 0 0 3px rgb(196 18 47 / 0.18);
+}
+.asset-board-modal-backdrop { background: rgb(10 10 10 / 0.42); }

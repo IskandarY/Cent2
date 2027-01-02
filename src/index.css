@@ -757,3 +757,260 @@ select:focus-visible {
 .dark .home-tile {
 	border-top-color: rgb(30 58 50 / 0.3);
 }
+
+/* ===== Vogue 刊头风（2027-01-02 用户批准整套实施）=====
+   纸白 #FFFFFF / 墨黑 #0A0A0A / 衬底 #F4F2EE / 胭脂红 #C4122F
+   禁渐变、禁阴影卡片、卡片零圆角、发丝线分栏；红只做小记号与加号 */
+:root {
+	--radius: 0rem;
+	--background: #ffffff;
+	--foreground: #0a0a0a;
+	--card: #ffffff;
+	--card-foreground: #0a0a0a;
+	--popover: #ffffff;
+	--popover-foreground: #0a0a0a;
+	--primary: #0a0a0a;
+	--primary-foreground: #ffffff;
+	--secondary: #f4f2ee;
+	--secondary-foreground: #0a0a0a;
+	--muted: #f4f2ee;
+	--muted-foreground: #7a7a7a;
+	--accent: #f4f2ee;
+	--accent-foreground: #0a0a0a;
+	--destructive: #c4122f;
+	--border: #e3e0da;
+	--input: rgb(10 10 10 / 0.28);
+	--ring: #0a0a0a;
+	--chart-1: #0a0a0a;
+	--chart-2: #8a8a8a;
+	--chart-3: #c4122f;
+	--chart-4: #c9c9c9;
+	--chart-5: #555555;
+	--sidebar: #ffffff;
+	--sidebar-foreground: #0a0a0a;
+	--sidebar-primary: #0a0a0a;
+	--sidebar-accent: #f4f2ee;
+	--sidebar-border: #e3e0da;
+	--sidebar-ring: #0a0a0a;
+	--color-expense: #0a0a0a;
+	--color-expense-medium-legacy: #555555;
+	--color-income: #c4122f;
+	--color-income-medium-legacy: #c4122f;
+	--cent-hero: #ffffff;
+	--cent-accent: #0a0a0a;
+	--cent-accent-ink: #ffffff;
+	--cent-gold: #c4122f;
+	--cent-red: #c4122f;
+	--cent-paper: #f4f2ee;
+	--cent-nav-capsule: #0a0a0a;
+	--cent-nav-active: #ffffff;
+	--category-color-1: #0a0a0a;
+	--category-color-2: #c4122f;
+	--category-color-3: #6e6e6e;
+	--category-color-4: #a8a8a8;
+	--category-color-5: #3d3d3d;
+	--category-color-6: #c9c9c9;
+	--category-color-7: #8a8a8a;
+	--category-color-8: #555555;
+	--category-color-9: #dedbd4;
+}
+.dark {
+	--background: #0a0a0a;
+	--foreground: #f5f3ef;
+	--card: #141414;
+	--card-foreground: #f5f3ef;
+	--popover: #161616;
+	--popover-foreground: #f5f3ef;
+	--primary: #f5f3ef;
+	--primary-foreground: #0a0a0a;
+	--secondary: #1e1e1e;
+	--secondary-foreground: #f5f3ef;
+	--muted: #1e1e1e;
+	--muted-foreground: #9a9a9a;
+	--accent: #242424;
+	--accent-foreground: #f5f3ef;
+	--border: #2c2c2c;
+	--input: rgb(245 243 239 / 0.28);
+	--ring: #f5f3ef;
+	--chart-1: #f5f3ef;
+	--chart-2: #9a9a9a;
+	--chart-3: #e0344f;
+	--chart-4: #555555;
+	--chart-5: #c9c9c9;
+	--sidebar: #141414;
+	--sidebar-foreground: #f5f3ef;
+	--sidebar-primary: #f5f3ef;
+	--sidebar-accent: #242424;
+	--sidebar-border: #2c2c2c;
+	--sidebar-ring: #f5f3ef;
+	--color-expense: #f5f3ef;
+	--color-expense-medium-legacy: #c9c9c9;
+	--color-income: #e0344f;
+	--color-income-medium-legacy: #e0344f;
+	--cent-hero: #0a0a0a;
+	--cent-accent: #f5f3ef;
+	--cent-accent-ink: #0a0a0a;
+	--cent-paper: #1c1c1c;
+	--cent-nav-capsule: #f5f3ef;
+	--cent-nav-active: #0a0a0a;
+	--category-color-1: #f5f3ef;
+	--category-color-2: #e0344f;
+	--category-color-3: #a8a8a8;
+	--category-color-4: #6e6e6e;
+	--category-color-5: #dedbd4;
+	--category-color-6: #555555;
+	--category-color-7: #8a8a8a;
+	--category-color-8: #c9c9c9;
+	--category-color-9: #3d3d3d;
+}
+body { background: #ffffff; }
+.dark body { background: #0a0a0a; }
+
+/* 字体：标题宋体、数字 Didone 感（系统字体栈，不引外部字体保打开速度） */
+.cent-serif, .asset-board-serif {
+	font-family: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+	letter-spacing: 0.01em;
+}
+.cent-num, .asset-board-num, .vogue-num {
+	font-family: "Playfair Display", Didot, "Bodoni MT", "Songti SC", Georgia, serif;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0;
+}
+.vogue-serif {
+	font-family: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+}
+.vogue-didone {
+	font-family: "Playfair Display", Didot, "Bodoni MT", Georgia, serif;
+}
+.vogue-dot {
+	display: inline-block;
+	width: 7px; height: 7px;
+	border-radius: 999px;
+	background: var(--cent-red);
+	flex-shrink: 0;
+}
+
+/* 卡片：方角、发丝边、无阴影 */
+.cent-card, .asset-board-card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 0;
+	box-shadow: none;
+}
+.cent-hero, .asset-board-hero {
+	background: var(--background) !important;
+	color: var(--foreground);
+	border: 1px solid var(--border);
+	border-radius: 0;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.dark .cent-hero, .dark .asset-board-hero { background: var(--background) !important; color: var(--foreground); }
+.asset-board-hero .asset-board-ink { color: var(--foreground); }
+.asset-board-hero .asset-board-muted { color: var(--muted-foreground); }
+.asset-board-hero .asset-board-faint { color: var(--muted-foreground); opacity: .75; }
+.asset-board-hero .asset-board-soft { background: var(--cent-paper); }
+.asset-board-hero .asset-board-chip {
+	background: var(--cent-paper);
+	color: var(--foreground);
+	border: 1px solid var(--border);
+	border-radius: 0;
+}
+.cent-island {
+	background: var(--cent-paper);
+	color: var(--foreground);
+	border: 1px solid var(--border);
+	border-radius: 0;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+.cent-ledger-head { background: var(--card); }
+.home-tile { border-top: none; }
+.cent-dialog-surface { background: var(--background); box-shadow: 0 18px 44px rgb(0 0 0 / 0.18); }
+.dark .cent-dialog-surface { background: var(--background); box-shadow: 0 18px 44px rgb(0 0 0 / 0.5); }
+[data-slot="select-content"] {
+	border-radius: 0 !important;
+	border: 1px solid var(--border) !important;
+	background: var(--popover) !important;
+	box-shadow: 0 18px 44px rgb(0 0 0 / 0.16) !important;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+[data-slot="dialog-overlay"] {
+	background: rgb(10 10 10 / 0.42) !important;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+button:focus-visible, a:focus-visible, input:focus-visible,
+textarea:focus-visible, select:focus-visible {
+	outline: 2px solid var(--cent-red);
+	outline-offset: 2px;
+}
+
+/* 玻璃变形导航：毛玻璃 + 发丝边 + 顶部高光；不支持时降级半透明实底 */
+.vogue-glass {
+	background: rgb(255 255 255 / 0.82);
+	border: 1px solid rgb(10 10 10 / 0.16);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.9),
+		0 16px 40px rgb(10 10 10 / 0.14);
+}
+.dark .vogue-glass {
+	background: rgb(22 22 22 / 0.85);
+	border-color: rgb(255 255 255 / 0.14);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.14),
+		0 16px 40px rgb(0 0 0 / 0.45);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.vogue-glass {
+		background: rgb(255 255 255 / 0.72);
+		backdrop-filter: blur(22px) saturate(1.5);
+		-webkit-backdrop-filter: blur(22px) saturate(1.5);
+	}
+	.dark .vogue-glass { background: rgb(20 20 20 / 0.55); }
+}
+nav[aria-label="主导航"] {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: var(--foreground);
+}
+nav[aria-label="主导航"] .text-muted-foreground { color: #7a7a7a; }
+.dark nav[aria-label="主导航"] { background: transparent; color: var(--foreground); }
+.dark nav[aria-label="主导航"] .text-muted-foreground { color: #9a9a9a; }
+/* 弹窗打开时连同悬浮加号一起隐藏，不挡输入 */
+body:has([data-slot="dialog-content"]) .vogue-nav-layer {
+	opacity: 0;
+	pointer-events: none;
+}
+.vogue-nav-layer { transition: opacity 0.22s ease; }
+/* Vogue：除胶囊/圆钮/开关（rounded-full）外一律方角 */
+[class*="rounded-"]:not(.rounded-full) { border-radius: 0 !important; }
+.vogue-glass {
+	border-color: rgb(10 10 10 / 0.2);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.95),
+		0 18px 44px rgb(10 10 10 / 0.22);
+}
+.dark .vogue-glass { border-color: rgb(255 255 255 / 0.22); }
+nav[aria-label="主导航"].vogue-glass {
+	background: rgb(255 255 255 / 0.82);
+	border: 1px solid rgb(10 10 10 / 0.2);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.95),
+		0 18px 44px rgb(10 10 10 / 0.22);
+}
+.dark nav[aria-label="主导航"].vogue-glass {
+	background: rgb(22 22 22 / 0.85);
+	border-color: rgb(255 255 255 / 0.22);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.14),
+		0 18px 44px rgb(0 0 0 / 0.45);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	nav[aria-label="主导航"].vogue-glass { background: rgb(255 255 255 / 0.66); }
+	.dark nav[aria-label="主导航"].vogue-glass { background: rgb(20 20 20 / 0.6); }
+}

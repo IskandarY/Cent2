@@ -122,7 +122,7 @@ export function DateSliced({
     return (
         <div className="w-full flex flex-col gap-2">
             <div className="w-full flex items-center gap-1">
-                <div className="flex-1 flex rounded-full bg-white/10 p-1 dark:bg-[#1e3a32]/10">
+                <div className="flex-1 flex rounded-full bg-white/10 p-1 dark:bg-foreground/10">
                     {StaticViews.map((view) => (
                         <Button
                             key={view.id}
@@ -130,8 +130,8 @@ export function DateSliced({
                             className={cn(
                                 "flex-1 rounded-full",
                                 selectedViewId === view.id
-                                    ? "!bg-[#e8e2d2] font-bold !text-[#1e3a32] hover:!bg-[#e8e2d2] dark:!bg-[#1e3a32] dark:!text-[#f3efe7] dark:hover:!bg-[#1e3a32]"
-                                    : "!text-white/60 hover:!bg-white/10 dark:!text-[#1c2420]/55 dark:hover:!bg-[#1e3a32]/10",
+                                    ? "vogue-serif !bg-foreground font-bold !text-background hover:!bg-foreground"
+                                    : "vogue-serif !text-muted-foreground hover:!bg-muted",
                             )}
                             variant="ghost"
                             onClick={() => {
@@ -153,7 +153,7 @@ export function DateSliced({
                     {onClickSettings && (
                         <Button
                             variant="ghost"
-                            className="!text-white/80 hover:!bg-white/10 dark:!text-[#1c2420]/70 dark:hover:!bg-[#1e3a32]/10"
+                            className="!text-foreground hover:!bg-muted"
                             onClick={onClickSettings}
                         >
                             <i className="icon-[mdi--mixer-settings] size-4"></i>
@@ -170,9 +170,9 @@ export function DateSliced({
                                 variant="ghost"
                                 size="sm"
                                 className={cn(
-                                    "rounded-full px-3 !text-white/60 hover:!bg-white/10 dark:!text-[#1c2420]/55 dark:hover:!bg-[#1e3a32]/10",
+                                    "vogue-serif rounded-full px-3 !text-muted-foreground hover:!bg-muted",
                                     selectedSlice === slice.label &&
-                                        "!bg-[#e8e2d2] font-bold !text-[#1e3a32] hover:!bg-[#e8e2d2] dark:!bg-[#1e3a32] dark:!text-[#f3efe7] dark:hover:!bg-[#1e3a32]",
+                                        "vogue-serif !bg-foreground font-bold !text-background hover:!bg-foreground",
                                 )}
                                 onClick={() => {
                                     onValueChange?.(

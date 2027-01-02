@@ -18,6 +18,7 @@ interface BillItemProps {
     onClick?: () => void;
     className?: string;
     showTime?: boolean;
+    index?: number;
 }
 
 export default function BillItem({
@@ -25,6 +26,7 @@ export default function BillItem({
     className,
     onClick,
     showTime,
+    index,
 }: BillItemProps) {
     const t = useIntl();
     const { categories } = useCategory();
@@ -51,27 +53,32 @@ export default function BillItem({
         <button
             type="button"
             className={cn(
-                "bill-item flex justify-between items-center px-2.5 py-2 buttoned cursor-pointer rounded-[14px] transition-colors active:bg-muted",
+                "bill-item flex justify-between items-center gap-2 px-2 py-2.5 buttoned cursor-pointer border-b border-[var(--border)] transition-colors active:bg-muted",
                 className,
             )}
             data-bill-tags={tags?.map((v) => v.name).join(" ")}
             onClick={onClick}
         >
-            {/* 左侧图标 + 信息 */}
+            {/* 左侧编号 + 图标 + 信息 */}
             <div className="flex items-center overflow-hidden">
-                <div className="rounded-full bg-[#efe7d3] dark:bg-[#2a322d] w-[38px] h-[38px] flex-shrink-0 flex items-center justify-center text-[#1e3a32] dark:text-[#e8e2d2]">
+                {index !== undefined && (
+                    <span className="vogue-num w-7 shrink-0 text-[13px] text-muted-foreground">
+                        {String(index).padStart(2, "0")}
+                    </span>
+                )}
+                <div className="bg-[var(--cent-paper)] border border-[var(--border)] w-[38px] h-[38px] flex-shrink-0 flex items-center justify-center text-foreground">
                     {category?.icon && <CategoryIcon icon={category.icon} />}
                 </div>
                 <div className="flex flex-col px-3 overflow-hidden text-left">
                     <div className="flex items-center text-[15px] gap-1.5">
-                        <div className="flex-shrink-0 font-medium">
+                        <div className="vogue-serif flex-shrink-0 font-bold">
                             {category ? category.name : ""}
                         </div>
                         <div className="flex flex-wrap gap-x-2 gap-y-1">
                             {tags?.map((tag) => (
                                 <div
                                     key={tag.id}
-                                    className="text-[10px] rounded-full border bg-muted text-muted-foreground flex items-center px-1.5 py-[2px] h-4"
+                                    className="text-[10px] border border-[var(--border)] text-muted-foreground flex items-center px-1.5 py-[2px] h-4"
                                 >
                                     {tag.name}
                                 </div>

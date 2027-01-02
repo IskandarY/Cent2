@@ -24,30 +24,30 @@ const LEGACY_SOURCES: {
     sub: string;
     color: string;
 }[] = [
-    { key: "yunshanfu", name: "云闪付", sub: "银行卡余额", color: "#5d7484" },
+    { key: "yunshanfu", name: "云闪付", sub: "银行卡余额", color: "#0a0a0a" },
     {
         key: "zhangle",
         name: "涨乐财富通",
         sub: "股票 · 场内ETF · 现金",
-        color: "#6d8aa3",
+        color: "#6e6e6e",
     },
     {
         key: "hongyuan",
         name: "宏源期货",
         sub: "只计账户权益",
-        color: "#c2a15c",
+        color: "#c4122f",
     },
-    { key: "funde", name: "基金E账户", sub: "场外公募基金", color: "#4e7a6b" },
-    { key: "ibkr", name: "IBKR", sub: "海外持仓 · 现金", color: "#8a7a9e" },
+    { key: "funde", name: "基金E账户", sub: "场外公募基金", color: "#6e6e6e" },
+    { key: "ibkr", name: "IBKR", sub: "海外持仓 · 现金", color: "#a8a8a8" },
     {
         key: "ctrader",
         name: "cTrader实盘",
         sub: "美元 · 新加坡元净值",
-        color: "#a66a5b",
+        color: "#c4122f",
     },
-    { key: "ocbc", name: "OCBC", sub: "新加坡元账户", color: "#6f8f96" },
-    { key: "okx", name: "欧易", sub: "USDT", color: "#5f8a72" },
-    { key: "wise", name: "Wise", sub: "多币种余额", color: "#8a9b6e" },
+    { key: "ocbc", name: "OCBC", sub: "新加坡元账户", color: "#8a8a8a" },
+    { key: "okx", name: "欧易", sub: "USDT", color: "#555555" },
+    { key: "wise", name: "Wise", sub: "多币种余额", color: "#c9c9c9" },
 ];
 
 const legacySource = (key: string) => LEGACY_SOURCES.find((s) => s.key === key);
@@ -77,22 +77,22 @@ export const resolveSourceKey = (input: string): string => {
 
 /** 通用来源调色板：饱和度适中、彼此可区分 */
 const SOURCE_PALETTE = [
-    "#5d7484",
-    "#6d8aa3",
-    "#4e7a6b",
-    "#c2a15c",
-    "#8a7a9e",
-    "#a66a5b",
-    "#6f8f96",
-    "#8a9b6e",
-    "#b0563f",
-    "#7a7f9e",
-    "#5f8a80",
-    "#b08d6a",
-    "#9a8aa6",
-    "#7a8b99",
-    "#a67a8a",
-    "#6b8a5e",
+    "#0a0a0a",
+    "#6e6e6e",
+    "#6e6e6e",
+    "#c4122f",
+    "#a8a8a8",
+    "#c4122f",
+    "#8a8a8a",
+    "#c9c9c9",
+    "#c4122f",
+    "#0a0a0a",
+    "#3d3d3d",
+    "#6e6e6e",
+    "#a8a8a8",
+    "#c4122f",
+    "#8a8a8a",
+    "#555555",
 ];
 
 /** 按字符串哈希从调色板确定性取色：同一名字每次打开颜色一致 */
@@ -151,14 +151,14 @@ export const currencyName = (code: string): string =>
 
 /** 原有八个币种保留原色，其余币种按代码自动取色 */
 const CURRENCY_COLORS: Record<string, string> = {
-    CNY: "#5d7484",
-    USD: "#6d8aa3",
-    SGD: "#4e7a6b",
-    USDT: "#26a17b",
-    GBP: "#8a7a9e",
-    HKD: "#c2a15c",
-    EUR: "#2563eb",
-    JPY: "#a66a5b",
+    CNY: "#0a0a0a",
+    USD: "#6e6e6e",
+    SGD: "#6e6e6e",
+    USDT: "#c9c9c9",
+    GBP: "#a8a8a8",
+    HKD: "#c4122f",
+    EUR: "#0a0a0a",
+    JPY: "#c4122f",
 };
 
 export const currencyColor = (code: string): string =>
@@ -210,27 +210,27 @@ export const ASSET_CLASSES: {
         key: "liquid",
         name: "活钱",
         sub: "银行卡 · 货币基金 · 待到账",
-        color: "#8a9b8e",
+        color: "#3d3d3d",
     },
     {
         key: "short_term",
         name: "短期理财",
         sub: "逆回购 · 短融 · BOXX",
-        color: "#7a8b99",
+        color: "#c4122f",
     },
-    { key: "bond", name: "债券基金", sub: "纯债 · 国开债", color: "#6b7f76" },
+    { key: "bond", name: "债券基金", sub: "纯债 · 国开债", color: "#6e6e6e" },
     {
         key: "equity",
         name: "股票类",
         sub: "美股 · A股 · 日欧",
-        color: "#4e7a6b",
+        color: "#6e6e6e",
     },
-    { key: "gold", name: "黄金", sub: "黄金ETF及联接", color: "#c2a15c" },
+    { key: "gold", name: "黄金", sub: "黄金ETF及联接", color: "#c4122f" },
     {
         key: "high_risk",
         name: "高风险账户",
         sub: "cTrader · 欧易等",
-        color: "#a66a5b",
+        color: "#c4122f",
     },
 ];
 
@@ -238,7 +238,7 @@ export const assetClassName = (key: AssetClass): string =>
     ASSET_CLASSES.find((c) => c.key === key)?.name ?? key;
 
 export const assetClassColor = (key: AssetClass): string =>
-    ASSET_CLASSES.find((c) => c.key === key)?.color ?? "#8b8776";
+    ASSET_CLASSES.find((c) => c.key === key)?.color ?? "#a8a8a8";
 
 /**
  * 持仓所属大类：显式 assetClass 优先，未填时自动识别。

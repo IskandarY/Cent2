@@ -8,6 +8,7 @@ import CategorySettingsItem from "../category";
 import CurrencySettingsItem from "../currency";
 import DataManagerSettingsItem from "../data-manager";
 import modal from "../modal";
+import PageHeader from "../page-header";
 import { Button } from "../ui/button";
 import BackupHealthCard from "./backup-health";
 import LabSettingsItem from "./lab";
@@ -104,12 +105,17 @@ export default function SettingsForm({
             }
         >
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-                <div className="cent-card mx-3 mt-1 flex-shrink-0">
+                {page && (
+                    <div className="mx-3 shrink-0">
+                        <PageHeader title="设置" />
+                    </div>
+                )}
+                <div className="cent-card mx-3 mt-3 flex-shrink-0">
                     <UserInfo />
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pt-3 pb-[calc(6.6rem+env(safe-area-inset-bottom))]">
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
-                        <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
+                        <div className="vogue-serif px-4 pt-4 pb-1 text-[15px] font-bold">
                             {t("book-settings")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
@@ -119,7 +125,7 @@ export default function SettingsForm({
                         </div>
                     </div>
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
-                        <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
+                        <div className="vogue-serif px-4 pt-4 pb-1 text-[15px] font-bold">
                             {t("billing-functions")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
@@ -130,7 +136,7 @@ export default function SettingsForm({
                     </div>
 
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
-                        <div className="px-4 pt-4 pb-1 text-sm font-bold tracking-[-0.02em]">
+                        <div className="vogue-serif px-4 pt-4 pb-1 text-[15px] font-bold">
                             {t("other-settings")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">

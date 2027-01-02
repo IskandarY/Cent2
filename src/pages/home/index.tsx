@@ -4,10 +4,11 @@ import { useNavigate } from "react-router";
 import { useShallow } from "zustand/shallow";
 import { StorageAPI } from "@/api/storage";
 import { isPendingBill } from "@/asset-board";
-import CloudLoopIcon from "@/assets/icons/cloud-loop.svg?react";
 import AnimatedNumber from "@/components/animated-number";
 import { showBookGuide } from "@/components/book/util";
+import { goAddBill } from "@/components/bill-editor";
 import Ledger from "@/components/ledger";
+import PageHeader from "@/components/page-header";
 import Loading from "@/components/loading";
 import { amountToNumber } from "@/ledger/bill";
 import { useIntl } from "@/locale";
@@ -146,145 +147,145 @@ export default function Page() {
                 : "同步失败，点按重试";
 
     return (
-        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] sm:pb-3">
-            <div className="mx-auto flex w-full max-w-[680px] shrink-0 items-end justify-between gap-4 px-1">
-                <div className="min-w-0">
-                    <div className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
-                        {today.format("M月D日")} · 周
-                        {"日一二三四五六"[today.day()]}
-                    </div>
-                    <h1 className="cent-serif mt-0.5 text-[27px] leading-tight font-bold">
-                        记账
-                    </h1>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {currentBook && (
-                        <button
-                            type="button"
-                            aria-label="切换账本"
-                            className="cent-card flex cursor-pointer items-center gap-1.5 !rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-200 active:scale-95"
-                            onClick={() => {
-                                showBookGuide();
-                            }}
-                        >
-                            <i className="icon-[mdi--book-outline] size-4"></i>
-                            账本 · {currentBook.name}
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        aria-label={`${syncText}，点按同步`}
-                        className={cn(
-                            "inline-flex cursor-pointer items-center gap-1.5 px-1 text-[11px] text-muted-foreground transition-transform duration-200 active:scale-95",
-                            sync === "failed" &&
-                                "rounded-full bg-[#b0563f]/15 px-2.5 py-1 font-semibold text-[#b0563f]",
-                        )}
-                        onClick={() => {
-                            StorageAPI.toSync();
-                        }}
-                    >
-                        <span
-                            className={cn(
-                                "h-2 w-2 shrink-0 rounded-full",
-                                sync === "success" && "bg-[#4e7a6b]",
-                                sync === "syncing" &&
-                                    "animate-pulse bg-[#c2a15c]",
-                                sync === "wait" && "bg-[#c2a15c]",
-                                sync !== "success" &&
-                                    sync !== "syncing" &&
-                                    sync !== "wait" &&
-                                    "bg-[#c97b63]",
+        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(6.4rem+env(safe-area-inset-bottom))] sm:pb-3">
+            <div className="mx-auto w-full max-w-[680px] shrink-0">
+                <PageHeader
+                    title="记账"
+                    right={
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                            {currentBook && (
+                                <button
+                                    type="button"
+                                    aria-label="切换账本"
+                                    className="flex cursor-pointer items-center gap-1.5 text-xs font-medium active:scale-95"
+                                    onClick={() => {
+                                        showBookGuide();
+                                    }}
+                                >
+                                    <i className="icon-[mdi--book-outline] size-4"></i>
+                                    账本 · {currentBook.name}
+                                </button>
                             )}
-                        />
-                        {syncText}
-                        {sync === "syncing" ? (
-                            <CloudLoopIcon width={14} height={14} />
-                        ) : (
-                            <i className={cn(syncIconClassName, "size-3.5")}></i>
-                        )}
-                    </button>
-                </div>
+                            <button
+                                type="button"
+                                aria-label={`${syncText}，点按同步`}
+                                className={cn(
+                                    "inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground active:scale-95",
+                                    sync === "failed" &&
+                                        "font-semibold text-[#c4122f]",
+                                )}
+                                onClick={() => {
+                                    StorageAPI.toSync();
+                                }}
+                            >
+                                <span
+                                    className={cn(
+                                        "h-2 w-2 shrink-0 rounded-full",
+                                        sync === "success" && "bg-foreground",
+                                        sync === "syncing" &&
+                                            "animate-pulse bg-[#c4122f]",
+                                        sync === "wait" && "bg-[#a3a3a3]",
+                                        sync !== "success" &&
+                                            sync !== "syncing" &&
+                                            sync !== "wait" &&
+                                            "bg-[#c4122f]",
+                                    )}
+                                />
+                                {syncText}
+                                <i className={cn(syncIconClassName, "size-3.5")}></i>
+                            </button>
+                        </div>
+                    }
+                />
             </div>
 
             <section
                 data-today-overview
-                className="cent-hero mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-end justify-between gap-4 rounded-[22px] px-5 py-4"
+                className="mx-auto mt-4 w-full max-w-[680px] shrink-0 px-1"
             >
-                <div className="min-w-0">
-                    <div className="text-[11px] font-medium tracking-[0.1em] opacity-65">
-                        本月支出
+                <div className="flex items-center justify-between">
+                    <div className="vogue-serif flex items-center gap-2 text-[15px]">
+                        <span className="vogue-dot" />
+                        本月支出 · {today.format("MMMM").toUpperCase()}
                     </div>
-                    <div className="cent-num mt-1 flex items-baseline gap-0.5 text-[31px] leading-[1.05] font-bold tracking-[-0.03em]">
-                        <span className="text-[22px]">¥</span>
-                        <AnimatedNumber value={monthExpense} showSign={false} />
+                    <div className="text-[13px] text-muted-foreground">
+                        {bills.filter((b) => !isPendingBill(b) && dayjs(b.time).isSame(today, "month")).length} 笔
                     </div>
                 </div>
-                <div className="cent-num shrink-0 text-right text-xs leading-6 opacity-90">
-                    <div>
-                        今日{" "}
-                        <span className="text-[15px] font-semibold">
-                            {currentDateAmount > 0 ? "+" : ""}
-                            {currentDateAmount.toFixed(2)}
-                        </span>
-                    </div>
-                    <div>{currentDateBills.length} 笔</div>
+                <div className="vogue-num mt-1 flex items-baseline gap-1 text-[64px] leading-[1.05] font-bold">
+                    <span className="text-[40px]">¥</span>
+                    <AnimatedNumber value={monthExpense} showSign={false} />
                 </div>
-            </section>
-
-            <div className="mx-auto mt-2.5 grid w-full max-w-[680px] shrink-0 grid-cols-[1fr_1.35fr] gap-2.5">
+                <div className="mt-3 grid grid-cols-3 border-y border-foreground">
+                    <div className="py-2.5 pr-3">
+                        <div className="text-[12px] text-muted-foreground">今日</div>
+                        <div className="vogue-num mt-0.5 text-[19px] font-bold">
+                            ¥{currentDateAmount > 0 ? "+" : ""}
+                            {Math.abs(currentDateAmount).toFixed(2)}
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        className="cursor-pointer border-x border-[var(--border)] px-3 py-2.5 text-left active:scale-[0.98]"
+                        onClick={() => {
+                            if (pendingCount > 0) {
+                                navigate("/assets");
+                            }
+                        }}
+                    >
+                        <div className="text-[12px] text-muted-foreground">待整理</div>
+                        <div className="vogue-num mt-0.5 text-[19px] font-bold">
+                            {pendingCount} 笔
+                        </div>
+                    </button>
+                    <div className="py-2.5 pl-3">
+                        <div className="text-[12px] text-muted-foreground">
+                            近 7 天 · 合计
+                        </div>
+                        <div className="vogue-num mt-0.5 text-[19px] font-bold">
+                            ¥{amountToNumber(last7.reduce((a, d) => a + d.value, 0)).toFixed(2)}
+                        </div>
+                    </div>
+                </div>
+                <div className="mt-2 flex h-9 items-end gap-[7px] px-0.5">
+                    {last7.map((d, i) => (
+                        <div
+                            key={i}
+                            className="flex flex-1 flex-col items-center justify-end gap-1 self-stretch"
+                        >
+                            <div
+                                className={cn(
+                                    "w-full max-w-[26px]",
+                                    i === 6
+                                        ? "bg-[#c4122f]"
+                                        : d.isMax
+                                          ? "bg-foreground"
+                                          : "bg-[#c9c9c9] dark:bg-[#3d3d3d]",
+                                )}
+                                style={{
+                                    height: `${Math.max(3, (d.height / 100) * 26)}px`,
+                                }}
+                            />
+                            <span className="text-[10px] leading-none text-muted-foreground">
+                                {d.label}
+                            </span>
+                        </div>
+                    ))}
+                </div>
                 <button
                     type="button"
-                    className="cent-card cursor-pointer p-3.5 text-left transition-transform duration-200 active:scale-[0.98]"
-                    onClick={() => {
-                        if (pendingCount > 0) {
-                            navigate("/assets");
-                        }
-                    }}
+                    aria-label="新增记账"
+                    className="mt-3 flex w-full cursor-pointer items-center justify-between border border-foreground bg-[var(--cent-paper)] px-4 py-3 text-left active:scale-[0.99]"
+                    onClick={() => goAddBill()}
                 >
-                    <div className="text-[11px] tracking-[0.06em] text-muted-foreground">
-                        待整理
-                    </div>
-                    <div className="cent-num mt-1 text-xl font-bold">
-                        {pendingCount} 笔
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">
-                        {pendingCount > 0 ? "点按查看" : "今晚小白整理"}
-                    </div>
+                    <span className="vogue-serif text-[15px] text-muted-foreground">
+                        金额 + 一句话，记一笔…
+                    </span>
+                    <span className="vogue-serif bg-foreground px-4 py-1.5 text-[14px] font-bold text-background">
+                        保存
+                    </span>
                 </button>
-                <div className="cent-card p-3.5">
-                    <div className="cent-num text-[11px] tracking-[0.06em] text-muted-foreground">
-                        近 7 天支出 · 合计{" "}
-                        {amountToNumber(
-                            last7.reduce((a, d) => a + d.value, 0),
-                        ).toFixed(2)}
-                    </div>
-                    <div className="mt-2 flex h-10 items-end gap-[7px]">
-                        {last7.map((d, i) => (
-                            <div
-                                key={i}
-                                className="flex flex-1 flex-col items-center justify-end gap-1 self-stretch"
-                            >
-                                <div
-                                    className={cn(
-                                        "w-full max-w-[26px] rounded-[4px]",
-                                        i === 6
-                                            ? "bg-[#c2a15c]"
-                                            : d.isMax
-                                              ? "bg-[#4e7a6b]"
-                                              : "bg-[#b9c4b8] dark:bg-[#3d4a42]",
-                                    )}
-                                    style={{
-                                        height: `${Math.max(3, (d.height / 100) * 30)}px`,
-                                    }}
-                                />
-                                <span className="text-[10px] leading-none text-muted-foreground">
-                                    {d.label}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
+            </section>
 
             <div className="mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-center justify-between px-1.5">
                 <h2 className="cent-serif text-[17px] font-bold">流水</h2>
@@ -318,7 +319,7 @@ export default function Page() {
                 </div>
             </div>
 
-            <div className="cent-card mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 translate-0 overflow-hidden px-1.5 py-1">
+            <div className="mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 translate-0 overflow-hidden border-t border-[var(--border)] px-1.5 py-1">
                 <div className="h-full w-full">
                     {bills.length > 0 ? (
                         <Ledger
@@ -341,7 +342,7 @@ export default function Page() {
             </div>
 
             {ledgerOpen && (
-                <div className="fixed inset-0 z-50 flex flex-col bg-[#f3efe7] p-3 pb-[calc(5.6rem+env(safe-area-inset-bottom))] dark:bg-[#131714]">
+                <div className="fixed inset-0 z-50 flex flex-col bg-background p-3 pb-[calc(6.4rem+env(safe-area-inset-bottom))] ">
                     <div className="mx-auto flex w-full max-w-[680px] items-center justify-between px-1.5 py-1">
                         <h2 className="text-[15px] font-bold">流水</h2>
                         <button
@@ -353,7 +354,7 @@ export default function Page() {
                             <i className="icon-[mdi--close] size-5"></i>
                         </button>
                     </div>
-                    <div className="cent-card mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 overflow-hidden px-1.5 py-1">
+                    <div className="mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 overflow-hidden px-1.5 py-1">
                         <Ledger
                             bills={bills}
                             enableDivideAsOrdered

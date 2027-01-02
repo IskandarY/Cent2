@@ -17,6 +17,7 @@ import {
     showBillFilterView,
 } from "@/components/bill-filter";
 import { showBillInfo } from "@/components/bill-info";
+import PageHeader from "@/components/page-header";
 import BillItem from "@/components/ledger/item";
 import { showSortableList } from "@/components/sortable";
 import { useChartPart } from "@/components/stat/chart-part";
@@ -338,7 +339,10 @@ export default function Page() {
     return (
         <div className="w-full h-full overflow-hidden flex page-show">
             <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-3 pb-0 transition-width sm:pb-3">
-                <div className="cent-hero w-full mx-2 max-w-[600px] flex flex-col gap-2 rounded-[24px] p-4">
+                <div className="w-full max-w-[600px] shrink-0">
+                    <PageHeader title="统计" />
+                </div>
+                <div className="w-full mx-2 max-w-[600px] flex flex-col gap-2 border-b border-foreground px-1 pb-3">
                     <div className="w-full flex flex-col gap-2">
                         <div className="w-full flex">
                             <div className="flex-1 flex gap-2 overflow-x-auto scrollbar-hidden">
@@ -358,8 +362,8 @@ export default function Page() {
                                             size={"sm"}
                                             className={cn(
                                                 filterViewId !== filter.id
-                                                    ? "!text-white/55 hover:!bg-white/10 dark:!text-[#1c2420]/50 dark:hover:!bg-[#1e3a32]/10"
-                                                    : "font-bold !text-white hover:!bg-white/10 dark:!text-[#1c2420] dark:hover:!bg-[#1e3a32]/10 relative after:absolute after:bottom-[2px] after:left-3 after:w-[calc(100%-24px)] after:h-[2px] after:rounded-full after:bg-[#c2a15c]",
+                                                    ? "vogue-serif !text-muted-foreground hover:!bg-muted"
+                                                    : "vogue-serif font-bold !text-foreground hover:!bg-muted relative after:absolute after:bottom-[2px] after:left-3 after:w-[calc(100%-24px)] after:h-[2px] after:bg-[#c4122f]",
                                             )}
                                             variant="ghost"
                                             onClick={() => {
@@ -376,7 +380,7 @@ export default function Page() {
                             <div className="flex items-center">
                                 <Button
                                     variant="ghost"
-                                    className="!text-white/80 hover:!bg-white/10 dark:!text-[#1c2420]/70 dark:hover:!bg-[#1e3a32]/10"
+                                    className="!text-foreground hover:!bg-muted"
                                     onClick={toAddFilter}
                                     size="sm"
                                 >
@@ -385,7 +389,7 @@ export default function Page() {
                                 {(customFilters?.length ?? 0) > 0 && (
                                     <Button
                                         variant="ghost"
-                                        className="!text-white/80 hover:!bg-white/10 dark:!text-[#1c2420]/70 dark:hover:!bg-[#1e3a32]/10"
+                                        className="!text-foreground hover:!bg-muted"
                                         onClick={toReOrder}
                                         size="sm"
                                     >
@@ -409,13 +413,13 @@ export default function Page() {
                                             : "category";
                                     });
                                 }}
-                                className="relative z-[0] h-[29px] w-[54px] cursor-pointer rounded-full border border-white/20 bg-white/15 text-white/80 outline-none group dark:border-[#1e3a32]/20 dark:bg-[#1e3a32]/10 dark:text-[#1c2420]/70"
+                                className="relative z-[0] h-[29px] w-[54px] cursor-pointer rounded-full border border-[var(--border)] bg-[var(--cent-paper)] text-muted-foreground outline-none group"
                             >
                                 <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center gap-2 z-[1]">
                                     <i className="icon-[mdi--view-grid-outline]"></i>
                                     <i className="icon-[mdi--account-outline]"></i>
                                 </div>
-                                <Switch.Thumb className="block size-[22px] translate-x-[4px] rounded-full bg-[#e8e2d2] shadow transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[28px] dark:bg-[#1e3a32]" />
+                                <Switch.Thumb className="block size-[22px] translate-x-[4px] rounded-full bg-foreground shadow transition-transform duration-100 will-change-transform data-[state=checked]:translate-x-[28px] dark:bg-foreground" />
                             </Switch.Root>
                         </div>
                     </DateSliced>
