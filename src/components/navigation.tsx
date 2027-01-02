@@ -29,6 +29,7 @@ export default function Navigation() {
     const [dragPct, setDragPct] = useState<number | null>(null);
     const navRef = useRef<HTMLElement | null>(null);
     const dragging = useRef(false);
+    const pressStart = useRef<{ x: number; id: number } | null>(null);
     const [justDragged, setJustDragged] = useState(false);
 
     const tabAtX = (clientX: number): TabPath | null => {
@@ -218,14 +219,14 @@ export default function Navigation() {
                     aria-label="主导航"
                     className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] touch-none overflow-hidden rounded-full select-none"
                     onPointerDown={(e) => {
-                        dragging.current = true;
-                        (e.currentTarget as Element).setPointerCapture(e.pointerId);
-                        setDragPath(tabAtX(e.clientX));
-                        const r = navRef.current?.getBoundingClientRect();
-                        if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
+                        pressStart.current = { x: e.clientX, id: e.pointerId };
                     }}
                     onPointerMove={(e) => {
-                        if (!dragging.current) return;
+                        if (!dragging.current) {
+                            if (!pressStart.current || Math.abs(e.clientX - pressStart.current.x) < 8) return;
+                            dragging.current = true;
+                            (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                        }
                         const next = tabAtX(e.clientX);
                         setDragPath(next);
                         if (next && next !== location.pathname) navigate(next);
@@ -233,6 +234,7 @@ export default function Navigation() {
                         if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
                     }}
                     onPointerUp={(e) => {
+                        pressStart.current = null;
                         if (!dragging.current) return;
                         dragging.current = false;
                         const target = tabAtX(e.clientX);
@@ -243,6 +245,7 @@ export default function Navigation() {
                         if (target && target !== location.pathname) navigate(target);
                     }}
                     onPointerCancel={() => {
+                        pressStart.current = null;
                         dragging.current = false;
                         setDragPath(null);
                         setDragPct(null);
