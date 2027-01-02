@@ -127,7 +127,7 @@ export default function Navigation() {
                 )}
                 <span className="relative z-10">
                     <i className={`${tab.icon} block size-5`}></i>
-                    {active && (
+                    {active && dragPct === null && (
                         <span className="vogue-dot absolute -top-0.5 -right-2" />
                     )}
                 </span>
@@ -184,11 +184,11 @@ export default function Navigation() {
                 <motion.span
                     className="relative z-10"
                     initial={false}
-                    animate={{ y: 0, scale: dragPct !== null && active ? 1.28 : 1 }}
+                    animate={{ y: 0, scale: dragPct !== null && active ? 1.45 : 1 }}
                     transition={spring}
                 >
                     <i className={`${tab.icon} block size-5`}></i>
-                    {active && (
+                    {active && dragPct === null && (
                         <span className="vogue-dot absolute -top-0.5 -right-2" />
                     )}
                 </motion.span>
@@ -256,7 +256,7 @@ export default function Navigation() {
                 >
                     {dragPct !== null && (
                         <motion.span
-                            className="absolute top-0.5 bottom-0.5 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/60 bg-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_4px_16px_rgba(0,0,0,.12)] backdrop-blur-[2px] dark:border-white/25 dark:bg-white/10"
+                            className="absolute top-0.5 bottom-0.5 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/70 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_4px_16px_rgba(0,0,0,.12)] backdrop-blur-[2px] dark:border-white/40 dark:bg-white/20"
                             style={{ left: `${dragPct}%` }}
                         />
                     )}
