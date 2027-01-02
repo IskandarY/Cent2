@@ -3,14 +3,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useShallow } from "zustand/shallow";
 import { StorageAPI } from "@/api/storage";
-import { isPendingBill } from "@/asset-board";
+import { isPendingBill, PENDING_TAG_ID, PENDING_TAG_NAME } from "@/asset-board";
 import AnimatedNumber from "@/components/animated-number";
 import { showBookGuide } from "@/components/book/util";
-import { goAddBill } from "@/components/bill-editor";
 import Ledger from "@/components/ledger";
 import PageHeader from "@/components/page-header";
 import Loading from "@/components/loading";
-import { amountToNumber } from "@/ledger/bill";
+import { amountToNumber, numberToAmount } from "@/ledger/bill";
+import { ExpenseBillCategories, IncomeBillCategories } from "@/ledger/category";
+import { toast } from "sonner";
 import { useIntl } from "@/locale";
 import { useBookStore } from "@/store/book";
 import { useLedgerStore } from "@/store/ledger";
@@ -46,6 +47,56 @@ export default function Page() {
     );
     const [, setCurrentDate] = useState(dayjs());
     const [ledgerOpen, setLedgerOpen] = useState(false);
+    const [quickText, setQuickText] = useState("");
+    const [quickSaving, setQuickSaving] = useState(false);
+
+    // 一句话记账：原文存备注、金额自动识别、打待整理标签，晚上由小白整理分类扣款
+    const saveQuick = async () => {
+        const text = quickText.trim();
+        if (!text || quickSaving) return;
+        setQuickSaving(true);
+        try {
+            const matches = [...text.matchAll(/(\d+(?:\.\d{1,2})?)\s*(元|块|¥)?/g)]
+                .filter((m) => m[1]);
+            const withUnit = matches.filter(
+                (m) => m[2] || text[m.index - 1] === "¥",
+            );
+            const picked = withUnit.at(-1) ?? matches.at(-1);
+            const amount = picked ? parseFloat(picked[1]) : 0;
+            const isIncome = /收入|工资|到账|报销款/.test(text);
+            const meta = useLedgerStore.getState().infos?.meta;
+            if (!meta?.tags?.some((t) => t.id === PENDING_TAG_ID)) {
+                await useLedgerStore.getState().updateGlobalMeta((prev) => ({
+                    ...prev,
+                    tags: [
+                        ...(prev.tags ?? []),
+                        { id: PENDING_TAG_ID, name: PENDING_TAG_NAME },
+                    ],
+                }));
+            }
+            await useLedgerStore.getState().addBill({
+                type: isIncome ? "income" : "expense",
+                categoryId: isIncome
+                    ? IncomeBillCategories[0].id
+                    : ExpenseBillCategories[0].id,
+                comment: text,
+                amount: numberToAmount(amount),
+                time: Date.now(),
+                tagIds: [PENDING_TAG_ID],
+            });
+            setQuickText("");
+            toast.success(
+                amount > 0
+                    ? `已记 ¥${amount}，待整理`
+                    : "已存待整理（没识别到金额）",
+                { duration: 2000 },
+            );
+        } catch {
+            toast.error("保存失败，再试一次", { duration: 2000 });
+        } finally {
+            setQuickSaving(false);
+        }
+    };
     const ledgerRef = useRef<any>(null);
 
     const today = useMemo(() => dayjs(), []);
@@ -272,19 +323,28 @@ export default function Page() {
                         </div>
                     ))}
                 </div>
-                <button
-                    type="button"
-                    aria-label="新增记账"
-                    className="mt-3 flex w-full cursor-pointer items-center justify-between border border-foreground bg-[var(--cent-paper)] px-4 py-3 text-left active:scale-[0.99]"
-                    onClick={() => goAddBill()}
-                >
-                    <span className="vogue-serif text-[15px] text-muted-foreground">
-                        金额 + 一句话，记一笔…
-                    </span>
-                    <span className="vogue-serif bg-foreground px-4 py-1.5 text-[14px] font-bold text-background">
-                        保存
-                    </span>
-                </button>
+                <div className="mt-3 flex w-full items-center gap-2 border border-foreground bg-[var(--cent-paper)] py-2 pr-2 pl-4">
+                    <input
+                        value={quickText}
+                        onChange={(e) => setQuickText(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") saveQuick();
+                        }}
+                        placeholder="一句话记一笔，如：午饭 35"
+                        aria-label="一句话记账"
+                        enterKeyHint="done"
+                        className="vogue-serif min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+                    />
+                    <button
+                        type="button"
+                        aria-label="保存一句话记账"
+                        disabled={!quickText.trim() || quickSaving}
+                        className="vogue-serif shrink-0 cursor-pointer bg-foreground px-4 py-1.5 text-[14px] font-bold text-background transition-opacity disabled:opacity-35"
+                        onClick={saveQuick}
+                    >
+                        {quickSaving ? "保存中" : "保存"}
+                    </button>
+                </div>
             </section>
 
             <div className="mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-center justify-between px-1.5">

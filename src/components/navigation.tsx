@@ -1,12 +1,7 @@
-import dayjs from "dayjs";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
-import { useShallow } from "zustand/shallow";
-import { isPendingBill, summarizeAssets } from "@/asset-board";
-import { amountToNumber } from "@/ledger/bill";
-import { useLedgerStore } from "@/store/ledger";
 import ComplexAddButton from "./add-button";
 import { goAddBill } from "./bill-editor";
 
@@ -35,8 +30,6 @@ export default function Navigation() {
     const scrollAccum = useRef(0);
     const lastToggleAt = useRef(0);
 
-    const bills = useLedgerStore((state) => state.bills);
-    const meta = useLedgerStore(useShallow((state) => state.infos?.meta));
 
     const currentTab = useMemo(
         () => TABS.find((t) => t.path === location.pathname),
@@ -95,39 +88,6 @@ export default function Navigation() {
             document.removeEventListener("scroll", onScroll, { capture: true });
     }, []);
 
-    const infoText = useMemo(() => {
-        if (!currentTab) return "";
-        const today = dayjs();
-        const monthExpense = amountToNumber(
-            bills
-                .filter(
-                    (b) =>
-                        !isPendingBill(b) &&
-                        b.type !== "income" &&
-                        dayjs(b.time).isSame(today, "month"),
-                )
-                .reduce((sum, b) => sum + Math.abs(b.amount), 0),
-        );
-        const fmt = (v: number) =>
-            `¥${Math.round(v).toLocaleString("zh-CN")}`;
-        switch (currentTab.path) {
-            case "/":
-                return `本月 ${fmt(monthExpense)}`;
-            case "/stat":
-                return `本月 ${fmt(monthExpense)}`;
-            case "/assets": {
-                const hidden =
-                    typeof localStorage !== "undefined" &&
-                    localStorage.getItem("cent-assets-hide-amounts") === "1";
-                if (hidden) return "金额已隐藏";
-                const total = summarizeAssets(meta?.assets).totalCny;
-                return total > 0 ? fmt(total) : "";
-            }
-            default:
-                return "";
-        }
-    }, [bills, meta, currentTab]);
-
     const spring = reduceMotion
         ? { duration: 0 }
         : { type: "spring" as const, stiffness: 320, damping: 28, mass: 0.9 };
@@ -182,37 +142,66 @@ export default function Navigation() {
         </nav>
     );
 
+    const mobileTabButton = (tab: (typeof TABS)[number]) => {
+        const active = currentTab?.path === tab.path;
+        return (
+            <button
+                key={tab.path}
+                type="button"
+                aria-label={tab.label}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-full px-1 transition-[color,transform] duration-200 active:scale-95 ${
+                    active
+                        ? "text-[var(--cent-nav-active)]"
+                        : "text-muted-foreground"
+                }`}
+                onClick={() => navigate(tab.path)}
+            >
+                {active && (
+                    <motion.span
+                        layoutId="cent-bottom-nav-capsule"
+                        className="absolute inset-0 rounded-full bg-[var(--cent-nav-capsule)]"
+                        transition={spring}
+                    />
+                )}
+                <motion.span
+                    className="relative z-10"
+                    initial={false}
+                    animate={{ y: shrunk ? 7 : 0 }}
+                    transition={spring}
+                >
+                    <i className={`${tab.icon} block size-5`}></i>
+                    {active && (
+                        <span className="vogue-dot absolute -top-0.5 -right-2" />
+                    )}
+                </motion.span>
+                <motion.span
+                    className="vogue-serif relative z-10 text-[11px] leading-none"
+                    initial={false}
+                    animate={{
+                        opacity: shrunk ? 0 : 1,
+                        height: shrunk ? 0 : 11,
+                        marginTop: shrunk ? 0 : 2,
+                    }}
+                    transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                >
+                    {tab.label}
+                </motion.span>
+            </button>
+        );
+    };
+
     const mobileNav = (
         <div className="vogue-nav-layer fixed right-0 bottom-0 left-0 z-[3] sm:hidden">
             <div className="relative mx-auto h-[calc(6.4rem+env(safe-area-inset-bottom))] max-w-[680px]">
-                {/* 左玻璃小圆：收起时出现，点按展开 */}
-                <motion.button
-                    type="button"
-                    aria-label="展开导航"
-                    className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom)+4px)] left-3 grid h-[60px] w-[60px] cursor-pointer place-items-center rounded-full"
-                    initial={false}
-                    animate={{
-                        opacity: shrunk ? 1 : 0,
-                        x: shrunk ? 0 : -10,
-                    }}
-                    transition={spring}
-                    style={{ pointerEvents: shrunk ? "auto" : "none" }}
-                    onClick={() => setShrunkBoth(false)}
-                >
-                    <i
-                        className={`${currentTab?.icon ?? TABS[1].icon} size-6`}
-                    ></i>
-                    <span className="vogue-dot absolute top-2.5 right-3" />
-                </motion.button>
-
-                {/* 主玻璃胶囊：单层连续变形，不做双层交叉淡入，避免 backdrop 重绘闪烁 */}
+                {/* 主玻璃胶囊：单层连续变形；收起时四图标保留（文字隐去），可直接切页 */}
                 <motion.nav
                     aria-label="主导航"
                     className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] overflow-hidden rounded-full"
                     initial={false}
                     animate={{
-                        left: shrunk ? 84 : 12,
-                        right: shrunk ? 80 : 12,
+                        left: 12,
+                        right: shrunk ? 92 : 12,
                         height: shrunk ? 60 : 68,
                         bottom: shrunk
                             ? "calc(.65rem + env(safe-area-inset-bottom) + 4px)"
@@ -220,54 +209,31 @@ export default function Navigation() {
                     }}
                     transition={spring}
                 >
-                    {/* 展开态四页签 */}
-                    <motion.div
-                        className="absolute inset-0 grid grid-cols-4 items-center gap-1 p-1.5"
-                        initial={false}
-                        animate={{ opacity: shrunk ? 0 : 1 }}
-                        transition={{ duration: reduceMotion ? 0 : 0.16 }}
-                        style={{
-                            pointerEvents: shrunk ? "none" : "auto",
-                        }}
-                    >
-                        {TABS.map(tabButton)}
-                    </motion.div>
-                    {/* 收起态信息胶囊 */}
-                    <motion.button
-                        type="button"
-                        aria-label="展开导航"
-                        className="absolute inset-0 flex cursor-pointer items-center justify-between gap-2 px-5"
-                        initial={false}
-                        animate={{ opacity: shrunk ? 1 : 0 }}
-                        transition={{
-                            duration: reduceMotion ? 0 : 0.16,
-                            delay: shrunk && !reduceMotion ? 0.08 : 0,
-                        }}
-                        style={{
-                            pointerEvents: shrunk ? "auto" : "none",
-                        }}
-                        onClick={() => setShrunkBoth(false)}
-                    >
-                        <span className="vogue-serif text-[17px] font-bold">
-                            {currentTab?.label}
-                        </span>
-                        {infoText && (
-                            <span className="vogue-num truncate text-[14px] text-muted-foreground">
-                                {infoText}
-                            </span>
-                        )}
-                    </motion.button>
+                    <div className="absolute inset-0 grid grid-cols-4 items-center gap-1 p-1.5">
+                        {TABS.map(mobileTabButton)}
+                    </div>
                 </motion.nav>
 
-                {/* 红加号：展开时悬浮导航上方，收起时落回同一行（transform 位移，不动 layout） */}
+                {/* 加号：展开时红色实心悬浮上方，收起时分离成玻璃圆落回同一行 */}
                 <motion.div
-                    className="absolute right-4 bottom-[calc(.65rem+env(safe-area-inset-bottom)+2px)]"
+                    className={`absolute right-4 bottom-[calc(.65rem+env(safe-area-inset-bottom)+2px)] h-14 w-14 rounded-full ${
+                        shrunk ? "vogue-glass" : ""
+                    }`}
                     initial={false}
                     animate={{ y: shrunk ? 0 : -82 }}
                     transition={spring}
                 >
                     <ComplexAddButton
                         className="ring-0"
+                        style={
+                            shrunk
+                                ? {
+                                      background: "transparent",
+                                      color: "#c4122f",
+                                      boxShadow: "none",
+                                  }
+                                : undefined
+                        }
                         onClick={() => goAddBill()}
                     />
                 </motion.div>
