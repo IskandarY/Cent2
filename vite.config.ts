@@ -34,15 +34,15 @@ export default defineConfig(({ mode }) => {
             filename: "sw.ts",
             registerType: "autoUpdate",
             injectRegister: "auto",
-            includeAssets: ["favicon.ico", "apple-touch-icon.png"],
+            includeAssets: ["cent-favicon-v3.png", "cent-touch-v3.png"],
             manifest: {
                 name: "Cent - 日计",
                 short_name: "Cent",
                 description: "Accounting your life - 记录每一天",
                 theme_color: "#ffffff",
                 icons: [
-                    { src: "icon.png", sizes: "192x192", type: "image/png" },
-                    { src: "icon.png", sizes: "512x512", type: "image/png" },
+                    { src: "cent-icon-v3.png", sizes: "192x192", type: "image/png" },
+                    { src: "cent-icon-v3.png", sizes: "512x512", type: "image/png" },
                 ],
                 protocol_handlers: [
                     {
