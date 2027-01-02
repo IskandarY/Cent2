@@ -122,7 +122,7 @@ export default function Navigation() {
             >
                 {active && (
                     <motion.span
-                        layoutId="cent-bottom-nav-capsule"
+                        layoutId="cent-desktop-nav-capsule"
                         className="absolute inset-0 rounded-full bg-[var(--cent-nav-capsule)]"
                         transition={spring}
                     />
