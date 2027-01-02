@@ -757,25 +757,3 @@ select:focus-visible {
 .dark .home-tile {
 	border-top-color: rgb(30 58 50 / 0.3);
 }
-
-/* 参考图风格（2027-01-02）：胶囊导航为浅灰底，覆盖旧深墨绿导航 */
-nav[aria-label="主导航"] {
-	background: transparent;
-	color: inherit;
-	border: none;
-	box-shadow: none;
-}
-nav[aria-label="主导航"] .text-muted-foreground {
-	color: #8e8e93;
-}
-.dark nav[aria-label="主导航"] {
-	background: transparent;
-	color: inherit;
-	border: none;
-	box-shadow: none;
-}
-@media (min-width: 640px) {
-	body:has([data-slot="dialog-content"]) nav[aria-label="主导航"] {
-		transform: translateY(18px);
-	}
-}

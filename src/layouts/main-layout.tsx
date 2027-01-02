@@ -37,7 +37,7 @@ export default function MainLayout() {
         <ThemeProvider>
             <TooltipProvider>
                 <Navigation />
-                <div className="w-full h-full">
+                <div className="w-full h-full sm:pl-18">
                     <PageErrorBoundary>
                         <Outlet />
                     </PageErrorBoundary>
