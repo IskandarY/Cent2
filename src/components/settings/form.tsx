@@ -114,14 +114,15 @@ export default function SettingsForm({
                     <UserInfo />
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pt-3 pb-[calc(6.6rem+env(safe-area-inset-bottom))]">
+                    {/* 按使用频率排：常用 → 记账配置 → 账本与数据（低频放最后） */}
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
                         <div className="vogue-serif px-4 pt-4 pb-1 text-[15px] font-bold">
-                            {t("book-settings")}
+                            {t("common-settings")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
-                            <BookSettings />
-                            <UserSettingsItem />
-                            <DataManagerSettingsItem />
+                            <RefreshSettingsItem />
+                            <ThemeSettingsItem />
+                            <LanguageSettingsItem />
                         </div>
                     </div>
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
@@ -132,18 +133,17 @@ export default function SettingsForm({
                             <CategorySettingsItem />
                             <TagSettingsItem />
                             <CurrencySettingsItem />
+                            <LabSettingsItem />
                         </div>
                     </div>
-
                     <div className="cent-card mx-3 overflow-hidden flex-shrink-0">
                         <div className="vogue-serif px-4 pt-4 pb-1 text-[15px] font-bold">
-                            {t("other-settings")}
+                            {t("book-and-data")}
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
-                            <RefreshSettingsItem />
-                            <LabSettingsItem />
-                            <ThemeSettingsItem />
-                            <LanguageSettingsItem />
+                            <BookSettings />
+                            <UserSettingsItem />
+                            <DataManagerSettingsItem />
                         </div>
                     </div>
                     <BackupHealthCard />

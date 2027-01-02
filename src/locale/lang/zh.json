@@ -507,6 +507,8 @@
   "ai": "AI",
   "billing-functions": "记账功能",
   "other-settings": "其他设置",
+  "common-settings": "常用",
+  "book-and-data": "账本与数据",
   "quick-entry-settings": "快捷记账",
   "enable-relayr": "开启 Relayr 服务",
   "enable-relayr-description": "启用 Relayr 中转服务以支持快捷记账功能",

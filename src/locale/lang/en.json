@@ -496,6 +496,8 @@
   "ai": "AI",
   "billing-functions": "Billing Functions",
   "other-settings": "Other Settings",
+  "common-settings": "Common",
+  "book-and-data": "Books & Data",
   "quick-entry-settings": "Quick Entry",
   "enable-relayr": "Enable Relayr Service",
   "enable-relayr-description": "Enable Relayr relay service to support quick entry functionality",
