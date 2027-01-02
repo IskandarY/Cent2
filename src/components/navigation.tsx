@@ -160,14 +160,20 @@ export default function Navigation() {
                 {active && (
                     <motion.span
                         layoutId="cent-bottom-nav-capsule"
-                        className="absolute inset-0 rounded-full bg-[var(--cent-nav-capsule)]"
+                        className="absolute rounded-full bg-[var(--cent-nav-capsule)]"
+                        initial={false}
+                        animate={
+                            shrunk
+                                ? { top: 5, bottom: 5, left: 12, right: 12 }
+                                : { top: 0, bottom: 0, left: 0, right: 0 }
+                        }
                         transition={spring}
                     />
                 )}
                 <motion.span
                     className="relative z-10"
                     initial={false}
-                    animate={{ y: shrunk ? 7 : 0 }}
+                    animate={{ y: 0 }}
                     transition={spring}
                 >
                     <i className={`${tab.icon} block size-5`}></i>
@@ -200,8 +206,8 @@ export default function Navigation() {
                     className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] overflow-hidden rounded-full"
                     initial={false}
                     animate={{
-                        left: 12,
-                        right: shrunk ? 92 : 12,
+                        left: shrunk ? 16 : 12,
+                        right: shrunk ? 88 : 12,
                         height: shrunk ? 60 : 68,
                         bottom: shrunk
                             ? "calc(.65rem + env(safe-area-inset-bottom) + 4px)"
