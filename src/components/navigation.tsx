@@ -227,9 +227,7 @@ export default function Navigation() {
                             dragging.current = true;
                             (e.currentTarget as Element).setPointerCapture(e.pointerId);
                         }
-                        const next = tabAtX(e.clientX);
-                        setDragPath(next);
-                        if (next && next !== location.pathname) navigate(next);
+                        setDragPath(tabAtX(e.clientX));
                         const r = navRef.current?.getBoundingClientRect();
                         if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
                     }}
