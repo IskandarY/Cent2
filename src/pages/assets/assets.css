@@ -385,7 +385,8 @@
 }
 
 /* Vogue 风资产页变量（2027-01-02） */
-.asset-board-page, .asset-board-modal-backdrop {
+.asset-board-page,
+.asset-board-modal-backdrop {
 	--ab-card: #ffffff;
 	--ab-ink: #0a0a0a;
 	--ab-text: #0a0a0a;
@@ -397,7 +398,8 @@
 	--ab-green: #0a0a0a;
 	--ab-shadow: none;
 }
-.dark .asset-board-page, .dark .asset-board-modal-backdrop {
+.dark .asset-board-page,
+.dark .asset-board-modal-backdrop {
 	--ab-card: #141414;
 	--ab-ink: #f5f3ef;
 	--ab-text: #f5f3ef;
@@ -408,28 +410,46 @@
 	--ab-red: #e0344f;
 	--ab-green: #f5f3ef;
 }
-.asset-board-card { border-radius: 0; }
+.asset-board-card {
+	border-radius: 0;
+}
 .asset-board-num {
-	font-family: "Playfair Display", Didot, "Bodoni MT", "Songti SC", Georgia, serif;
+	font-family:
+		"Playfair Display", Didot, "Bodoni MT", "Songti SC", Georgia, serif;
 	letter-spacing: 0;
 }
-.asset-board-card, .asset-unified > .asset-board-card {
+.asset-board-card,
+.asset-unified > .asset-board-card {
 	background: var(--ab-card);
 	border-color: var(--ab-line);
 	border-top-color: var(--ab-line);
 }
-.asset-board-chip { background: var(--ab-soft); }
+.asset-board-chip {
+	background: var(--ab-soft);
+}
 .asset-board-chip[data-active="true"] {
-	background: #0a0a0a; border-color: #0a0a0a; color: #ffffff;
+	background: #0a0a0a;
+	border-color: #0a0a0a;
+	color: #ffffff;
 }
 .dark .asset-board-chip[data-active="true"] {
-	background: #f5f3ef; border-color: #f5f3ef; color: #0a0a0a;
+	background: #f5f3ef;
+	border-color: #f5f3ef;
+	color: #0a0a0a;
 }
-.asset-segmented-pill { background: #0a0a0a; }
-.dark .asset-segmented-pill { background: #f5f3ef; }
-.dark .asset-segmented button[data-active="true"] { color: #0a0a0a; }
+.asset-segmented-pill {
+	background: #0a0a0a;
+}
+.dark .asset-segmented-pill {
+	background: #f5f3ef;
+}
+.dark .asset-segmented button[data-active="true"] {
+	color: #0a0a0a;
+}
 .asset-board-input:focus {
 	border-color: #0a0a0a;
 	box-shadow: 0 0 0 3px rgb(196 18 47 / 0.18);
 }
-.asset-board-modal-backdrop { background: rgb(10 10 10 / 0.42); }
+.asset-board-modal-backdrop {
+	background: rgb(10 10 10 / 0.42);
+}

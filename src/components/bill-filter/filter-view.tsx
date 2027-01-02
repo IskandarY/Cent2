@@ -1,5 +1,5 @@
 import { Collapsible } from "radix-ui";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { DefaultCurrencyId } from "@/api/currency/currencies";
 import { useCurrency } from "@/hooks/use-currency";
 import type { BillFilterViewModule } from "@/ledger/extra-type";

@@ -11,13 +11,6 @@ export type UserInfo = {
 };
 
 export type Book = { id: string; name: string };
-
-export type SyncEndpointConfig = {
-    repoPrefix: string;
-    entryName: string;
-    orderKeys: string[];
-};
-
 export type SyncEndpoint = {
     logout: () => Promise<any>;
 

@@ -61,13 +61,3 @@ export const denseTime = (_time: Dayjs | number) => {
     }
     return time.format("YY/MM/DD HH:mm");
 };
-
-export const shortTime = (t: number) =>
-    dayjs.unix(t / 1000).format("YY/MM/DD HH:mm");
-
-export const toDayjs = (v: number | dayjs.Dayjs | Date) => {
-    if (typeof v === "number") {
-        return dayjs.unix(v / 1000);
-    }
-    return dayjs(v);
-};

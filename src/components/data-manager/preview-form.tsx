@@ -1,12 +1,9 @@
 import { cloneDeep, isEqual, merge } from "lodash-es";
-import { useEffect, useRef, useState } from "react";
 import { StorageAPI } from "@/api/storage";
-import type { Full, MetaUpdate, Update } from "@/database/stash";
-import PopupLayout from "@/layouts/popup-layout";
+import type { MetaUpdate, Update } from "@/database/stash";
 import { BillCategories } from "@/ledger/category";
 import type { Bill, GlobalMeta } from "@/ledger/type";
 import { appendCategories } from "@/ledger/utils";
-import { useIntl } from "@/locale";
 import { useBookStore } from "@/store/book";
 import { useLedgerStore } from "@/store/ledger";
 import { useUserStore } from "@/store/user";

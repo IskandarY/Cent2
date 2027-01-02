@@ -1,21 +1,20 @@
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { useShallow } from "zustand/shallow";
 import { StorageAPI } from "@/api/storage";
 import { isPendingBill, PENDING_TAG_ID, PENDING_TAG_NAME } from "@/asset-board";
 import AnimatedNumber from "@/components/animated-number";
 import { showBookGuide } from "@/components/book/util";
 import Ledger from "@/components/ledger";
-import PageHeader from "@/components/page-header";
 import Loading from "@/components/loading";
+import PageHeader from "@/components/page-header";
 import { amountToNumber, numberToAmount } from "@/ledger/bill";
 import { ExpenseBillCategories, IncomeBillCategories } from "@/ledger/category";
-import { toast } from "sonner";
 import { useIntl } from "@/locale";
 import { useBookStore } from "@/store/book";
 import { useLedgerStore } from "@/store/ledger";
-import { usePreferenceStore } from "@/store/preference";
 import { cn } from "@/utils";
 import { filterOrderedBillListByTimeRange } from "@/utils/filter";
 
@@ -56,8 +55,9 @@ export default function Page() {
         if (!text || quickSaving) return;
         setQuickSaving(true);
         try {
-            const matches = [...text.matchAll(/(\d+(?:\.\d{1,2})?)\s*(元|块|¥)?/g)]
-                .filter((m) => m[1]);
+            const matches = [
+                ...text.matchAll(/(\d+(?:\.\d{1,2})?)\s*(元|块|¥)?/g),
+            ].filter((m) => m[1]);
             const withUnit = matches.filter(
                 (m) => m[2] || text[m.index - 1] === "¥",
             );
@@ -243,7 +243,12 @@ export default function Page() {
                                     )}
                                 />
                                 {syncText}
-                                <i className={cn(syncIconClassName, "size-3.5")}></i>
+                                <i
+                                    className={cn(
+                                        syncIconClassName,
+                                        "size-3.5",
+                                    )}
+                                ></i>
                             </button>
                         </div>
                     }
@@ -260,7 +265,14 @@ export default function Page() {
                         本月支出 · {today.format("MMMM").toUpperCase()}
                     </div>
                     <div className="text-[13px] text-muted-foreground">
-                        {bills.filter((b) => !isPendingBill(b) && dayjs(b.time).isSame(today, "month")).length} 笔
+                        {
+                            bills.filter(
+                                (b) =>
+                                    !isPendingBill(b) &&
+                                    dayjs(b.time).isSame(today, "month"),
+                            ).length
+                        }{" "}
+                        笔
                     </div>
                 </div>
                 <div className="vogue-num mt-1 flex items-baseline gap-1 text-[64px] leading-[1.05] font-bold">
@@ -269,7 +281,9 @@ export default function Page() {
                 </div>
                 <div className="mt-3 grid grid-cols-3 border-y border-foreground">
                     <div className="py-2.5 pr-3">
-                        <div className="text-[12px] text-muted-foreground">今日</div>
+                        <div className="text-[12px] text-muted-foreground">
+                            今日
+                        </div>
                         <div className="vogue-num mt-0.5 text-[19px] font-bold">
                             ¥{currentDateAmount > 0 ? "+" : ""}
                             {Math.abs(currentDateAmount).toFixed(2)}
@@ -284,7 +298,9 @@ export default function Page() {
                             }
                         }}
                     >
-                        <div className="text-[12px] text-muted-foreground">待整理</div>
+                        <div className="text-[12px] text-muted-foreground">
+                            待整理
+                        </div>
                         <div className="vogue-num mt-0.5 text-[19px] font-bold">
                             {pendingCount} 笔
                         </div>
@@ -294,7 +310,10 @@ export default function Page() {
                             近 7 天 · 合计
                         </div>
                         <div className="vogue-num mt-0.5 text-[19px] font-bold">
-                            ¥{amountToNumber(last7.reduce((a, d) => a + d.value, 0)).toFixed(2)}
+                            ¥
+                            {amountToNumber(
+                                last7.reduce((a, d) => a + d.value, 0),
+                            ).toFixed(2)}
                         </div>
                     </div>
                 </div>

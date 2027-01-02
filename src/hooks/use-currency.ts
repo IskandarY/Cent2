@@ -191,14 +191,3 @@ export const getAllCurrencies = () => {
         ...DefaultCurrencies.map((c) => ({ ...c, label: t(c.labelKey) })),
     ];
 };
-
-export const getQuickCurrencies = () => {
-    const allCurrencies = getAllCurrencies();
-    const quickCurrencyIds =
-        useLedgerStore.getState().infos?.meta.quickCurrencies ?? [];
-    return quickCurrencyIds
-        .map((id) => {
-            return allCurrencies.find((v) => v.id === id);
-        })
-        .filter((v) => v !== undefined);
-};

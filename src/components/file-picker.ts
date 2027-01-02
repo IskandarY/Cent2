@@ -4,12 +4,6 @@ type PickerParam = {
 };
 
 export const FORMAT_ALL = "*";
-
-export const FORMAT_IMAGE = "image/*";
-
-export const FORMAT_IMAGE_SUPPORTED =
-    "image/png,image/jpeg,image/gif,image/webp";
-
 export const FORMAT_BACKUP = ".json,.zip,application/json,application/zip";
 
 export const showFilePicker = ({ accept, multiple }: Partial<PickerParam>) => {

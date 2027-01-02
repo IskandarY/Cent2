@@ -13,10 +13,3 @@ export const asyncOnce = <T extends (...args: any[]) => Promise<any>>(
 
     return wrapped;
 };
-
-export const sleep = (ms: number) =>
-    new Promise<void>((res) => {
-        setTimeout(() => {
-            res();
-        }, ms);
-    });

@@ -14,83 +14,41 @@ export const isPendingBill = (bill: Pick<Bill, "tagIds">) =>
     Boolean(bill.tagIds?.includes(PENDING_TAG_ID));
 
 /**
- * 存量来源 key 的显示名/副标题/颜色（早期版本写死的九个平台）。
- * 来源本身是通用字符串：任意平台名都可作 source，
- * 只有这九个英文 key 做中文名与原色映射，其余按原样显示、自动取色。
+ * 旧版账本里用英文 key 存的平台名，仅用于显示成中文，保证旧数据不变样。
+ * 来源本身是通用字符串：任意平台名都可作 source。
  */
-const LEGACY_SOURCES: {
-    key: string;
-    name: string;
-    sub: string;
-    color: string;
-}[] = [
-    { key: "yunshanfu", name: "云闪付", sub: "银行卡余额", color: "#0a0a0a" },
-    {
-        key: "zhangle",
-        name: "涨乐财富通",
-        sub: "股票 · 场内ETF · 现金",
-        color: "#6e6e6e",
-    },
-    {
-        key: "hongyuan",
-        name: "宏源期货",
-        sub: "只计账户权益",
-        color: "#c4122f",
-    },
-    { key: "funde", name: "基金E账户", sub: "场外公募基金", color: "#6e6e6e" },
-    { key: "ibkr", name: "IBKR", sub: "海外持仓 · 现金", color: "#a8a8a8" },
-    {
-        key: "ctrader",
-        name: "cTrader实盘",
-        sub: "美元 · 新加坡元净值",
-        color: "#c4122f",
-    },
-    { key: "ocbc", name: "OCBC", sub: "新加坡元账户", color: "#8a8a8a" },
-    { key: "okx", name: "欧易", sub: "USDT", color: "#555555" },
-    { key: "wise", name: "Wise", sub: "多币种余额", color: "#c9c9c9" },
-];
-
-const legacySource = (key: string) => LEGACY_SOURCES.find((s) => s.key === key);
-
-/** 来源显示名：存量英文 key 显示中文名，其余原样 */
-export const sourceName = (key: string) => legacySource(key)?.name ?? key;
-
-/** 来源副标题：仅存量 key 有，其余返回 undefined */
-export const sourceSub = (key: string) => legacySource(key)?.sub;
-
-/**
- * 把用户输入的来源名归一为存储值：
- * 输入存量 key 本身或其中文名（如 yunshanfu / 云闪付）都存回原 key，
- * 避免同一平台出现两个来源；其余原样（去首尾空格）存储。
- */
-export const resolveSourceKey = (input: string): string => {
-    const text = input.trim();
-    const hit = LEGACY_SOURCES.find(
-        (s) =>
-            s.key === text ||
-            s.name === text ||
-            s.key.toLowerCase() === text.toLowerCase() ||
-            s.name.toLowerCase() === text.toLowerCase(),
-    );
-    return hit?.key ?? text;
+const SOURCE_ALIASES: Record<string, string> = {
+    yunshanfu: "云闪付",
+    zhangle: "涨乐财富通",
+    hongyuan: "宏源期货",
+    funde: "基金E账户",
+    ibkr: "IBKR",
+    ctrader: "cTrader",
+    ocbc: "OCBC",
+    okx: "欧易",
+    wise: "Wise",
 };
 
-/** 通用来源调色板：饱和度适中、彼此可区分 */
+/** 来源显示名 */
+export const sourceName = (key: string) => SOURCE_ALIASES[key] ?? key;
+
+/** 把用户输入的来源名归一为存储值，避免同一平台出现两个来源 */
+export const resolveSourceKey = (input: string): string => {
+    const text = input.trim().toLowerCase();
+    const hit = Object.entries(SOURCE_ALIASES).find(
+        ([key, name]) => key === text || name.toLowerCase() === text,
+    );
+    return hit?.[0] ?? input.trim();
+};
+
+/** 来源调色板 */
 const SOURCE_PALETTE = [
     "#0a0a0a",
-    "#6e6e6e",
-    "#6e6e6e",
     "#c4122f",
-    "#a8a8a8",
-    "#c4122f",
-    "#8a8a8a",
+    "#6e6e6e",
     "#c9c9c9",
-    "#c4122f",
-    "#0a0a0a",
     "#3d3d3d",
-    "#6e6e6e",
     "#a8a8a8",
-    "#c4122f",
     "#8a8a8a",
     "#555555",
 ];
@@ -104,9 +62,7 @@ const hashColor = (key: string): string => {
     return SOURCE_PALETTE[hash % SOURCE_PALETTE.length];
 };
 
-/** 来源颜色：存量 key 用原色；其余按来源名自动取色 */
-export const sourceColor = (key: string): string =>
-    legacySource(key)?.color ?? hashColor(key);
+export const sourceColor = (key: string): string => hashColor(key);
 
 /** 常见币种中文名；未知币种显示代码本身 */
 const CURRENCY_NAMES: Record<string, string> = {
@@ -164,31 +120,6 @@ const CURRENCY_COLORS: Record<string, string> = {
 export const currencyColor = (code: string): string =>
     CURRENCY_COLORS[code.toUpperCase()] ?? hashColor(code.toUpperCase());
 
-/**
- * 来源排序：存量 key 按原有顺序在前，其余按首次出现顺序。
- * 保证老用户界面顺序不变，新来源顺序稳定。
- */
-export const sortSourceKeys = (keys: string[]): string[] => {
-    const seen = new Set<string>();
-    const unique = keys.filter((k) => {
-        if (seen.has(k)) return false;
-        seen.add(k);
-        return true;
-    });
-    const legacyOrder = new Map(LEGACY_SOURCES.map((s, i) => [s.key, i]));
-    return unique
-        .map((key, index) => ({ key, index }))
-        .sort((a, b) => {
-            const la = legacyOrder.get(a.key);
-            const lb = legacyOrder.get(b.key);
-            if (la !== undefined && lb !== undefined) return la - lb;
-            if (la !== undefined) return -1;
-            if (lb !== undefined) return 1;
-            return a.index - b.index;
-        })
-        .map((x) => x.key);
-};
-
 export const KIND_LABELS: Record<AssetHolding["kind"], string> = {
     bank_balance: "银行卡余额",
     cash: "现金/余额",
@@ -209,27 +140,27 @@ export const ASSET_CLASSES: {
     {
         key: "liquid",
         name: "活钱",
-        sub: "银行卡 · 货币基金 · 待到账",
+        sub: "现金 · 存款 · 货币基金",
         color: "#3d3d3d",
     },
     {
         key: "short_term",
         name: "短期理财",
-        sub: "逆回购 · 短融 · BOXX",
+        sub: "定期 · 逆回购 · 短债",
         color: "#c4122f",
     },
-    { key: "bond", name: "债券基金", sub: "纯债 · 国开债", color: "#6e6e6e" },
+    { key: "bond", name: "债券基金", sub: "债券 · 债券基金", color: "#6e6e6e" },
     {
         key: "equity",
         name: "股票类",
-        sub: "美股 · A股 · 日欧",
+        sub: "股票 · 指数基金",
         color: "#6e6e6e",
     },
-    { key: "gold", name: "黄金", sub: "黄金ETF及联接", color: "#c4122f" },
+    { key: "gold", name: "黄金", sub: "实物黄金 · 黄金基金", color: "#c4122f" },
     {
         key: "high_risk",
         name: "高风险账户",
-        sub: "cTrader · 欧易等",
+        sub: "期货 · 外汇 · 加密货币",
         color: "#c4122f",
     },
 ];
@@ -240,50 +171,36 @@ export const assetClassName = (key: AssetClass): string =>
 export const assetClassColor = (key: AssetClass): string =>
     ASSET_CLASSES.find((c) => c.key === key)?.color ?? "#a8a8a8";
 
-/**
- * 持仓所属大类：显式 assetClass 优先，未填时自动识别。
- * 顺序：高风险 → 黄金 → 短期理财 → 债券基金 → 活钱 → 其余股票类。
- * 注意 BOXX 是 stock 但归短期理财；南方标普红利低波 008163 归股票类（不是标普500）。
- */
+/** 持仓所属大类：显式 assetClass 优先，未填时按名称/代码/类型自动识别 */
 export const resolveAssetClass = (h: AssetHolding): AssetClass => {
     if (h.assetClass) return h.assetClass;
     const name = h.name ?? "";
     const code = (h.code ?? "").toUpperCase();
-    const source = (h.source ?? "").toLowerCase();
+    const currency = (h.currency ?? "").toUpperCase();
+    const text = `${h.source ?? ""} ${name}`.toLowerCase();
     if (
-        source === "ctrader" ||
-        source === "okx" ||
-        name.includes("欧易") ||
-        /ctrader/i.test(name) ||
-        h.kind === "futures_equity"
+        h.kind === "futures_equity" ||
+        ["BTC", "ETH"].includes(currency) ||
+        ["BTC", "ETH"].includes(code) ||
+        /ctrader|okx|欧易|binance|币安|期货|合约|杠杆|外汇|加密/.test(text)
     ) {
         return "high_risk";
     }
-    if (name.includes("黄金") || code === "008702" || code === "518850") {
+    if (/黄金|gold/i.test(name) || ["GLD", "IAU", "518880"].includes(code)) {
         return "gold";
     }
     if (
-        name.includes("逆回购") ||
-        code === "BOXX" ||
-        code === "511360" ||
+        /逆回购|定期|短债|短融/.test(name) ||
+        ["BOXX", "SGOV", "511360"].includes(code) ||
         code.startsWith("204")
     ) {
         return "short_term";
     }
-    if (
-        name.includes("纯债") ||
-        name.includes("债券") ||
-        name.includes("国开债") ||
-        code === "159649"
-    ) {
-        return "bond";
-    }
+    if (/纯债|债券|国债|国开债/.test(name)) return "bond";
     if (
         h.kind === "bank_balance" ||
         h.kind === "cash" ||
-        name.includes("货币") ||
-        name.includes("待到账") ||
-        name.includes("应计股息")
+        /货币|活期|余额|待到账/.test(name)
     ) {
         return "liquid";
     }
@@ -412,13 +329,10 @@ export const summarizeAssets = (data?: AssetData): AssetSummary => {
         .filter((c) => c.fxMissing || Math.abs(c.cny) >= 0.005)
         .sort((a, b) => b.cny - a.cny);
     // 只包含实际有展示持仓的来源；来源全 0/全归档则无来源行
-    const bySource = sortSourceKeys(Array.from(sourceMap.keys())).map(
-        (source) => ({
-            source,
-            cny: sourceMap.get(source)?.cny ?? 0,
-            count: sourceMap.get(source)?.count ?? 0,
-        }),
-    );
+    const bySource = Array.from(sourceMap, ([source, v]) => ({
+        source,
+        ...v,
+    })).sort((a, b) => b.cny - a.cny);
     const byClass = ASSET_CLASSES.map((meta) => {
         const entry = classMap.get(meta.key) ?? { cny: 0, count: 0 };
         return {
@@ -585,90 +499,4 @@ export const withTodaySnapshot = (
     }
     snapshots.sort((a, b) => a.date.localeCompare(b.date));
     return { ...data, snapshots: snapshots.slice(-730) };
-};
-
-/** 解析导入的资产 JSON：接受 AssetData、{assets:AssetData} 或持仓数组 */
-export const parseAssetImport = (raw: unknown): AssetData => {
-    const root = (Array.isArray(raw) ? { holdings: raw } : raw) as Record<
-        string,
-        unknown
-    > | null;
-    const obj = (
-        root?.assets &&
-        typeof root.assets === "object" &&
-        Array.isArray((root.assets as Record<string, unknown>).holdings)
-            ? root.assets
-            : root
-    ) as Record<string, unknown> | null;
-    if (!obj || !Array.isArray(obj.holdings)) {
-        throw new Error("JSON 里没有 holdings 数组");
-    }
-    const holdings: AssetHolding[] = obj.holdings.map((item, i) => {
-        const h = item as Partial<AssetHolding> | null;
-        if (!h || typeof h.name !== "string" || !h.source) {
-            throw new Error(`第 ${i + 1} 条持仓缺 name/source`);
-        }
-        return {
-            id: String(h.id ?? `imported-${Date.now()}-${i}`),
-            source: resolveSourceKey(String(h.source)),
-            kind: h.kind ?? "cash",
-            code: h.code ? String(h.code) : undefined,
-            name: h.name,
-            quantity: h.quantity ?? null,
-            costPrice: h.costPrice ?? null,
-            manualValue: h.manualValue ?? null,
-            price: h.price ?? null,
-            priceAsOf: h.priceAsOf,
-            currency: String(h.currency ?? "CNY").toUpperCase(),
-            channel: h.channel,
-            market: h.market,
-            counted: h.counted !== false,
-            assetClass: ASSET_CLASSES.some((c) => c.key === h.assetClass)
-                ? h.assetClass
-                : undefined,
-            expiryDate:
-                typeof h.expiryDate === "string" && h.expiryDate
-                    ? h.expiryDate
-                    : undefined,
-            archived: h.archived === true ? true : undefined,
-            availableCash: h.availableCash ?? null,
-            note: h.note,
-            updatedAt: h.updatedAt,
-        } as AssetHolding;
-    });
-    const reminders: AssetReminder[] | undefined = Array.isArray(obj.reminders)
-        ? (obj.reminders as Partial<AssetReminder>[])
-              .filter(
-                  (r) =>
-                      r &&
-                      typeof r.title === "string" &&
-                      typeof r.date === "string",
-              )
-              .map((r, i) => ({
-                  id: String(r.id ?? `reminder-imported-${Date.now()}-${i}`),
-                  title: r.title as string,
-                  date: r.date as string,
-                  amount: r.amount ?? null,
-                  currency: r.currency,
-                  kind: (Object.keys(REMINDER_KIND_LABELS).includes(
-                      r.kind ?? "",
-                  )
-                      ? r.kind
-                      : "other") as AssetReminder["kind"],
-                  repeat:
-                      r.repeat === "monthly" || r.repeat === "yearly"
-                          ? r.repeat
-                          : undefined,
-                  note: r.note,
-              }))
-        : undefined;
-    return {
-        holdings,
-        fxRates: (obj.fxRates as AssetData["fxRates"]) ?? {},
-        snapshots: Array.isArray(obj.snapshots)
-            ? (obj.snapshots as AssetData["snapshots"])
-            : [],
-        reminders,
-        updatedAt: new Date().toISOString(),
-    };
 };

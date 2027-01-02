@@ -47,10 +47,6 @@ const AVG_DAYS_PER_WEEK = 7;
 const AVG_DAYS_PER_MONTH = 30.436875; // average
 const AVG_DAYS_PER_YEAR = 365.2425;
 
-function safeDiv(a: number, b: number) {
-    return b === 0 ? 0 : a / b;
-}
-
 /** 根据 AnalysisType 对 bills 求和（只对传入 bills 生效） */
 function sumByType(bills: BillLike[], type: AnalysisType): number {
     if (type === "income") {

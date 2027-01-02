@@ -9,10 +9,6 @@ import { CurrencyListProvider } from "@/components/currency";
 import PageErrorBoundary from "@/components/error-boundary";
 import { ModalProvider } from "@/components/modal";
 import Navigation from "@/components/navigation";
-import {
-    ScheduledEditProvider,
-    ScheduledProvider,
-} from "@/components/scheduled";
 import { Settings } from "@/components/settings";
 import { SortableListProvider } from "@/components/sortable";
 import { SortableListWithEnableProvider } from "@/components/sortable/enable";
@@ -21,7 +17,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
     useQuickEntryByClipboard,
-    useQuickEntryByRelayr,
     useQuickGoAdd,
 } from "@/hooks/use-quick-entry";
 import { ThemeProvider } from "@/hooks/use-theme";
@@ -30,7 +25,6 @@ import { useUrlHandler } from "@/hooks/use-url-handler";
 export default function MainLayout() {
     useQuickGoAdd();
     useQuickEntryByClipboard();
-    useQuickEntryByRelayr();
     useUrlHandler(); // 处理标准 URL 链接唤起
 
     return (
@@ -51,8 +45,6 @@ export default function MainLayout() {
                 <CurrencyListProvider />
                 <BookGuide />
                 <BookConfirmProvider />
-                <ScheduledProvider />
-                <ScheduledEditProvider />
                 <TagListProvider />
                 <CategoryListProvider />
                 <ModalProvider />

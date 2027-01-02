@@ -180,7 +180,13 @@ export type AssetReminder = {
     date: string;
     amount?: number | null;
     currency?: string;
-    kind: "subscription" | "expiry" | "arrival" | "invest" | "document" | "other";
+    kind:
+        | "subscription"
+        | "expiry"
+        | "arrival"
+        | "invest"
+        | "document"
+        | "other";
     repeat?: "monthly" | "yearly";
     note?: string;
 };
@@ -192,6 +198,8 @@ export type AssetData = {
     snapshots?: AssetSnapshot[];
     /** 到期/续费雷达事项列表 */
     reminders?: AssetReminder[];
+    /** 用户自定的配置目标（占总资产百分比），不设则不显示 */
+    targets?: { equity?: number; gold?: number; fixed?: number };
     updatedAt?: string;
 };
 

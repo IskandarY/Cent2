@@ -1,14 +1,9 @@
-import dayjs, { type OpUnitType } from "dayjs";
+import type { OpUnitType } from "dayjs";
 import { merge, sortBy } from "lodash-es";
 import type { ECOption } from "@/components/chart";
 import { amountToNumber } from "@/ledger/bill";
-import type { Bill, BillType } from "@/ledger/type";
-import {
-    categoryColors,
-    collaboratorColors,
-    createColorSet,
-    getCSSVariable,
-} from "./color";
+import type { Bill } from "@/ledger/type";
+import { categoryColors, collaboratorColors, getCSSVariable } from "./color";
 import { toFixed } from "./number";
 import { formatDate } from "./time";
 

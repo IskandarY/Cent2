@@ -1,8 +1,7 @@
-import { orderBy, sortBy } from "lodash-es";
+import { orderBy } from "lodash-es";
 import { Collapsible } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useShallow } from "zustand/shallow";
 import { StorageDeferredAPI } from "@/api/storage";
 import BillFilterForm from "@/components/bill-filter";
 import Clearable from "@/components/clearable";
@@ -23,7 +22,6 @@ import type { Bill, BillFilter } from "@/ledger/type";
 import { useIntl } from "@/locale";
 import { useBookStore } from "@/store/book";
 import { useLedgerStore } from "@/store/ledger";
-import { usePreferenceStore } from "@/store/preference";
 import { cn } from "@/utils";
 
 const SORTS = [

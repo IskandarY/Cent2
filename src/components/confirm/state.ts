@@ -20,10 +20,6 @@ type InstanceState<Value = any, Returned = any> = {
 };
 
 const CANCEL_ERROR_MSG = "manually cancelled";
-
-export const isCancelError = (error: unknown) =>
-    error instanceof Error && error.message === CANCEL_ERROR_MSG;
-
 // 全局 Store 的总状态
 type GlobalConfirmState = {
     instances: Record<string, InstanceState>;

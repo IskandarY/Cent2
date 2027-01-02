@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import useCategory from "@/hooks/use-category";
 import { useCreators } from "@/hooks/use-creator";
 import { useCurrency } from "@/hooks/use-currency";
-import { useScheduled } from "@/hooks/use-scheduled";
 import { useTag } from "@/hooks/use-tag";
 import { amountToNumber } from "@/ledger/bill";
 import { useIntl } from "@/locale";
@@ -49,7 +48,12 @@ export default function BillInfo({
     const { id: selfId } = useUserStore();
     const isMe = id === selfId;
 
-    const { scheduleds } = useScheduled();
+    // 历史账单可能来自周期记账，这里只读取标题用于展示
+    const scheduleds = useLedgerStore(
+        (state) =>
+            state.infos?.meta.personal?.[useUserStore.getState().id]
+                ?.scheduleds,
+    );
 
     if (!edit) {
         return null;
@@ -123,7 +127,7 @@ export default function BillInfo({
             : allCurrencies.find((c) => c.id === edit.currency?.target);
 
     const schedule = edit.extra?.scheduledId
-        ? scheduleds.find((v) => v.id === edit.extra?.scheduledId)
+        ? scheduleds?.find((v) => v.id === edit.extra?.scheduledId)
         : undefined;
     return (
         <div>

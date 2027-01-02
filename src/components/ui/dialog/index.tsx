@@ -175,12 +175,6 @@ function Dialog(props: DialogProps) {
     );
 }
 
-type DialogTriggerProps = React.ComponentProps<typeof DialogPrimitive.Trigger>;
-
-function DialogTrigger(props: DialogTriggerProps) {
-    return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
-}
-
 type DialogPortalProps = Omit<
     React.ComponentProps<typeof DialogPrimitive.Portal>,
     "forceMount"
@@ -240,16 +234,6 @@ type DialogContentProps = Omit<
         swipe?: boolean;
         fade?: boolean;
     };
-
-const toPx = (v: string) => {
-    const p = ["vw", "vh"].find((x) => v.includes(x));
-    if (!p) {
-        return Number(v);
-    }
-    const W = p === "vw" ? window.innerWidth : window.innerHeight;
-    const [w, x] = v.split(p).map((c) => (!c ? 0 : Number(c)));
-    return x + (w / 100) * W;
-};
 
 function DialogContent({
     onOpenAutoFocus,
@@ -483,24 +467,6 @@ function DialogContent({
     );
 }
 
-type DialogCloseProps = React.ComponentProps<typeof DialogPrimitive.Close>;
-
-function DialogClose(props: DialogCloseProps) {
-    return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
-}
-
-type DialogHeaderProps = React.ComponentProps<"div">;
-
-function DialogHeader(props: DialogHeaderProps) {
-    return <div data-slot="dialog-header" {...props} />;
-}
-
-type DialogFooterProps = React.ComponentProps<"div">;
-
-function DialogFooter(props: DialogFooterProps) {
-    return <div data-slot="dialog-footer" {...props} />;
-}
-
 type DialogTitleProps = React.ComponentProps<typeof DialogPrimitive.Title>;
 
 function DialogTitle(props: DialogTitleProps) {
@@ -524,22 +490,14 @@ export {
     Dialog,
     DialogPortal,
     DialogOverlay,
-    DialogClose,
-    DialogTrigger,
     DialogContent,
-    DialogHeader,
-    DialogFooter,
     DialogTitle,
     DialogDescription,
     useDialog,
     type DialogProps,
-    type DialogTriggerProps,
     type DialogPortalProps,
-    type DialogCloseProps,
     type DialogOverlayProps,
     type DialogContentProps,
-    type DialogHeaderProps,
-    type DialogFooterProps,
     type DialogTitleProps,
     type DialogDescriptionProps,
     type DialogContextType,

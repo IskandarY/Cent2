@@ -1,14 +1,6 @@
 import type { ChangeListener } from "@/api/endpoints/type";
-import {
-    type Action,
-    type BaseItem,
-    StashBucket,
-    type StashStorage,
-} from "@/database/stash";
+import { type Action, StashBucket, type StashStorage } from "@/database/stash";
 import type { Bill } from "@/ledger/type";
-
-export type Processor = (finished: Promise<void>) => void;
-
 export type OfflineStorageConfig = {
     storage: (storeFullBame: string) => StashStorage;
 };

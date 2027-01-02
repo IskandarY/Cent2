@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import { DefaultCurrencyId } from "@/api/currency/currencies";
 import { getAllCurrencies } from "@/hooks/use-currency";
 import { numberToAmount } from "@/ledger/bill";
@@ -6,10 +5,8 @@ import { BillCategories } from "@/ledger/category";
 import type { BillType } from "@/ledger/type";
 import { intlCategory } from "@/ledger/utils";
 import { t } from "@/locale";
-import { locales } from "@/locale/utils";
 import { useCurrencyStore } from "@/store/currency";
 import { useLedgerStore } from "@/store/ledger";
-import { usePreferenceStore } from "@/store/preference";
 
 const getCategories = () => {
     const savedCategories = useLedgerStore.getState().infos?.meta.categories;
@@ -19,46 +16,6 @@ const getCategories = () => {
         return cate;
     });
     return categories;
-};
-
-export const textToBillSystemPrompt = (
-    categoriesStr: string,
-    withTime: boolean = true,
-) => {
-    const locale = locales.find(
-        (l) => l.name === usePreferenceStore.getState().locale,
-    )?.label;
-    const timeStr = withTime
-        ? `**当前时间**: ${dayjs().format("YYYY-MM-DD HH:mm:ss")}`
-        : "";
-    return `请通过给出的记账系统分类信息数据，从用户提供的文本中提取出关键的分类、金额和备注信息，使其能够准确快速地录入记账系统中，请严格按照给定规范给出回答
-## 当前环境信息
-${timeStr}
-**用户的语言偏好**: ${locale}
-
-下面是用户所有的分类：
-\`\`\`plaintext
-${categoriesStr}
-\`\`\`
-请严格按照xml规范返回你的分析结果，格式如下：
-<Thought>
-此处记录你的思考过程。
-1. 根据文本分析用户想要录入的账单的类型（支出或收入）。
-2. 根据用户想要录入的账单的类型，从用户所有的分类中选择一个最贴合的分类，注意只能从已有的分类中选择，不能自己新增分类。
-3. 根据文本内容，分析出用户想要录入的账单的金额
-4. 根据文本内容，分析出用户想要录入的账单的备注，备注可能包含多个关键词，需要将多个关键词用空格分隔。
-5. 根据文本内容，分析出用户想要录入的账单对应的发生时间，需要注意用户文本中的时间描述性语句，并推测出较为准确的24小时制时间，例如【今天】【昨天】【上午】【下午】【晚上】等，时间格式为YYYY-MM-DD HH:mm，注意多笔账单时可能需要格外注意不同账单的发生时间，并分别为每笔账单返回对应的时间。如果没有特定时间描述，一般使用当前时间即可。
-6. 判断是否需要分成多笔账单分别记录，如果需要，则返回多笔账单的记录结果，每笔账单的记录结果使用Bill标签包裹，格式如下：
-</Thought>
-<Bill>
-type=支出
-category=餐饮
-amount=100
-note=备注
-time=2026-01-01 12:00:00
-</Bill>
-接下来用户将会提供文本供你分析：
-`;
 };
 
 /**
@@ -155,20 +112,6 @@ export function parseBillsFromResponse(result: string): ParsedBill[] {
 
     return bills;
 }
-
-export const getCategoriesStr = () => {
-    const categories = getCategories();
-    // 按照支出：xxx xxx,收入:xxx xxx的格式将categories转为字符串
-    const expenses = categories
-        .filter((v) => v.type === "expense")
-        .map((v) => `${v.name}`)
-        .join("\n");
-    const incomes = categories
-        .filter((v) => v.type === "income")
-        .map((v) => `${v.name}`)
-        .join("\n");
-    return `支出：\n${expenses},\n收入：${incomes}`;
-};
 
 export async function xmlTextToBills(result: string) {
     const categories = getCategories();

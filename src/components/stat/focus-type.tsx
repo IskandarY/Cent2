@@ -1,6 +1,5 @@
 import { useIntl } from "@/locale";
 import { cn } from "@/utils";
-import { toFixed, toThousand } from "@/utils/number";
 import Money from "../money";
 
 export const FocusTypes = ["income", "expense", "balance"] as const;

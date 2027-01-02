@@ -1,4 +1,4 @@
-import { type DBSchema, deleteDB, openDB } from "idb";
+import { type DBSchema, openDB } from "idb";
 
 /**
  * 1. 类型定义
@@ -115,44 +115,3 @@ export function cacheInDB<T extends (...args: any[]) => Promise<any>>(
 
     return cachedFn as T;
 }
-
-/**
- * 4. 获取缓存统计信息
- */
-export const getCachedInfo = async (key: string) => {
-    const dbName = getDBKey(key);
-
-    // 检查数据库是否存在，避免不必要的 open 操作
-    const dbs = await window.indexedDB.databases();
-    if (!dbs.find((d) => d.name === dbName)) {
-        return { count: 0, total: 0 };
-    }
-
-    const db = await openDB<CacheDB>(dbName, 1);
-
-    let count = 0;
-    let total = 0;
-
-    // 使用 Cursor 遍历只读取 meta 信息，不加载整个对象到内存，性能最高
-    let cursor = await db.transaction("store").store.openCursor();
-
-    while (cursor) {
-        count++;
-        total += cursor.value.size;
-        cursor = await cursor.continue();
-    }
-
-    db.close(); // 查完记得关闭连接
-    return { count, total };
-};
-
-/**
- * 5. 新增：手动清除指定缓存
- * @param key 初始化 cache 时传入的 key
- */
-export const clearCached = async (key: string) => {
-    const dbName = getDBKey(key);
-    // deleteDB 是 idb 提供的工具，直接删除整个数据库，彻底释放空间
-    await deleteDB(dbName);
-    console.log(`Cache [${key}] has been cleared.`);
-};

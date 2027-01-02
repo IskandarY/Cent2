@@ -3,13 +3,7 @@ import { decode, encode } from "js-base64";
 import type { UserInfo } from "@/api/endpoints/type";
 import type { FileEntry } from "@/database/assets";
 import { shortId } from "@/database/id";
-import type {
-    AssetKey,
-    FileLike,
-    FileWithContent,
-    StoreStructure,
-    Syncer,
-} from ".";
+import type { AssetKey, FileLike, FileWithContent, Syncer } from ".";
 import { blobToBase64, pathToName, treeDateToStructure } from "./shared";
 
 const loadOctokit = () =>
