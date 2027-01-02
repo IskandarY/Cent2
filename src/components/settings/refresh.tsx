@@ -13,6 +13,8 @@ export default function RefreshSettingsItem() {
     const onRefresh = async () => {
         if (checking) return;
         setChecking(true);
+        // 兜底：30 秒还没刷新页面就停掉转圈，允许重试
+        window.setTimeout(() => setChecking(false), 30_000);
         try {
             const result = await refreshToLatestVersion();
             if (result === "updated" || result === "reloading") {

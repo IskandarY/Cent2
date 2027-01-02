@@ -28,6 +28,15 @@ const scheduleReload = () => {
     window.setTimeout(() => window.location.reload(), RELOAD_DELAY_MS);
 };
 
+/** Safari 上 SW 的 update()/getRegistration() 偶尔永不返回，必须有超时兜底 */
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
+    Promise.race([
+        promise,
+        new Promise<T>((_, reject) =>
+            window.setTimeout(() => reject(new Error("timeout")), ms),
+        ),
+    ]);
+
 const waitForActivation = (worker: ServiceWorker): Promise<boolean> =>
     new Promise((resolve) => {
         if (worker.state === "activated") {
@@ -70,9 +79,13 @@ export const refreshToLatestVersion =
 
         let registration: ServiceWorkerRegistration | undefined;
         try {
-            registration = await navigator.serviceWorker.getRegistration();
+            registration = await withTimeout(
+                navigator.serviceWorker.getRegistration(),
+                5_000,
+            );
         } catch {
-            return "error";
+            scheduleReload();
+            return "reloading";
         }
         if (!registration) {
             scheduleReload();
@@ -89,10 +102,17 @@ export const refreshToLatestVersion =
         registration.addEventListener("updatefound", onUpdateFound);
 
         try {
-            await registration.update();
+            // 新版预缓存约 3MB，慢网下 update() 可能挂很久；超时就直接刷新，
+            // 刷新后浏览器会继续在后台装新 SW，下次打开即新版
+            await withTimeout(registration.update(), 12_000);
         } catch {
             registration.removeEventListener("updatefound", onUpdateFound);
-            return "error";
+            const pending = registration.installing ?? registration.waiting;
+            if (!pending) {
+                scheduleReload();
+                return "reloading";
+            }
+            foundWorker = pending;
         }
 
         // updatefound / installing 挂载有竞态，短暂轮询确认
