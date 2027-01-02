@@ -25,6 +25,17 @@ export default function Navigation() {
     const navigate = useNavigate();
     const reduceMotion = useReducedMotion();
     const [shrunk, setShrunk] = useState(false);
+    const [dragPath, setDragPath] = useState<TabPath | null>(null);
+    const [dragPct, setDragPct] = useState<number | null>(null);
+    const navRef = useRef<HTMLElement | null>(null);
+    const dragging = useRef(false);
+
+    const tabAtX = (clientX: number): TabPath | null => {
+        const rect = navRef.current?.getBoundingClientRect();
+        if (!rect || rect.width === 0) return null;
+        const idx = Math.min(3, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 4)));
+        return TABS[idx].path;
+    };
     const shrunkRef = useRef(false);
     const lastScroll = useRef(new WeakMap<Element, number>());
     const scrollAccum = useRef(0);
@@ -143,7 +154,7 @@ export default function Navigation() {
     );
 
     const mobileTabButton = (tab: (typeof TABS)[number]) => {
-        const active = currentTab?.path === tab.path;
+        const active = (dragPath ?? currentTab?.path) === tab.path;
         return (
             <button
                 key={tab.path}
@@ -157,7 +168,7 @@ export default function Navigation() {
                 }`}
                 onClick={() => navigate(tab.path)}
             >
-                {active && (
+                {active && dragPct === null && (
                     <motion.span
                         layoutId="cent-bottom-nav-capsule"
                         className="absolute rounded-full bg-[var(--cent-nav-capsule)]"
@@ -173,7 +184,7 @@ export default function Navigation() {
                 <motion.span
                     className="relative z-10"
                     initial={false}
-                    animate={{ y: 0 }}
+                    animate={{ y: 0, scale: dragPct !== null && active ? 1.28 : 1 }}
                     transition={spring}
                 >
                     <i className={`${tab.icon} block size-5`}></i>
@@ -202,10 +213,38 @@ export default function Navigation() {
             <div className="relative mx-auto h-[calc(6.4rem+env(safe-area-inset-bottom))] max-w-[680px]">
                 {/* 主玻璃胶囊：单层连续变形；收起时四图标保留（文字隐去），可直接切页 */}
                 <motion.nav
+                    ref={navRef as never}
                     aria-label="主导航"
-                    className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] overflow-hidden rounded-full"
+                    className="vogue-glass absolute bottom-[calc(.65rem+env(safe-area-inset-bottom))] touch-none overflow-hidden rounded-full select-none"
+                    onPointerDown={(e) => {
+                        dragging.current = true;
+                        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                        setDragPath(tabAtX(e.clientX));
+                        const r = navRef.current?.getBoundingClientRect();
+                        if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
+                    }}
+                    onPointerMove={(e) => {
+                        if (!dragging.current) return;
+                        setDragPath(tabAtX(e.clientX));
+                        const r = navRef.current?.getBoundingClientRect();
+                        if (r) setDragPct(Math.min(87.5, Math.max(12.5, ((e.clientX - r.left) / r.width) * 100)));
+                    }}
+                    onPointerUp={(e) => {
+                        if (!dragging.current) return;
+                        dragging.current = false;
+                        const target = tabAtX(e.clientX);
+                        setDragPath(null);
+                        setDragPct(null);
+                        if (target && target !== location.pathname) navigate(target);
+                    }}
+                    onPointerCancel={() => {
+                        dragging.current = false;
+                        setDragPath(null);
+                        setDragPct(null);
+                    }}
                     initial={false}
                     animate={{
+                        scale: dragPct !== null ? 0.97 : 1,
                         left: shrunk ? 16 : 12,
                         right: shrunk ? 88 : 12,
                         height: shrunk ? 60 : 68,
@@ -215,6 +254,12 @@ export default function Navigation() {
                     }}
                     transition={spring}
                 >
+                    {dragPct !== null && (
+                        <motion.span
+                            className="absolute top-0.5 bottom-0.5 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/60 bg-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_4px_16px_rgba(0,0,0,.12)] backdrop-blur-[2px] dark:border-white/25 dark:bg-white/10"
+                            style={{ left: `${dragPct}%` }}
+                        />
+                    )}
                     <div className="absolute inset-0 grid grid-cols-4 items-center gap-1 p-1.5">
                         {TABS.map(mobileTabButton)}
                     </div>
