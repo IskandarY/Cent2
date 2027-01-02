@@ -5,13 +5,13 @@ import { toast } from "sonner";
 import { useShallow } from "zustand/shallow";
 import { StorageAPI } from "@/api/storage";
 import { isPendingBill, PENDING_TAG_ID, PENDING_TAG_NAME } from "@/asset-board";
+import AiReportCard from "@/components/ai-report-card";
 import AnimatedNumber from "@/components/animated-number";
 import { showBookGuide } from "@/components/book/util";
 import Ledger from "@/components/ledger";
 import Loading from "@/components/loading";
 import PageHeader from "@/components/page-header";
 import { amountToNumber, numberToAmount } from "@/ledger/bill";
-import { ExpenseBillCategories, IncomeBillCategories } from "@/ledger/category";
 import { useIntl } from "@/locale";
 import { useBookStore } from "@/store/book";
 import { useLedgerStore } from "@/store/ledger";
@@ -76,9 +76,8 @@ export default function Page() {
             }
             await useLedgerStore.getState().addBill({
                 type: isIncome ? "income" : "expense",
-                categoryId: isIncome
-                    ? IncomeBillCategories[0].id
-                    : ExpenseBillCategories[0].id,
+                // 待整理先归「其他」，不要默认餐饮，整理时再定分类
+                categoryId: isIncome ? "other-income" : "other-expenses",
                 comment: text,
                 amount: numberToAmount(amount),
                 time: Date.now(),
@@ -364,6 +363,7 @@ export default function Page() {
                         {quickSaving ? "保存中" : "保存"}
                     </button>
                 </div>
+                <AiReportCard page="ledger" className="mt-3" />
             </section>
 
             <div className="mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-center justify-between px-1.5">

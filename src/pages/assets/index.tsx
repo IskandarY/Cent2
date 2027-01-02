@@ -49,6 +49,7 @@ import {
     withTodaySnapshot,
 } from "@/asset-board";
 import { refreshHoldingPrices } from "@/asset-board/price-refresh";
+import AiReportCard from "@/components/ai-report-card";
 import PageHeader from "@/components/page-header";
 import { amountToNumber } from "@/ledger/bill";
 import type {
@@ -1226,6 +1227,8 @@ export default function AssetsPage() {
                         </>
                     )}
                 </header>
+
+                <AiReportCard page="assets" />
 
                 {message && (
                     <div className="asset-board-card px-3.5 py-2.5 text-[13px]">

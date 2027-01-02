@@ -49,7 +49,18 @@ export const agentDoc = (
 - list_books / describe_book：账本、分类、标签（记账前先看一次 describe_book）
 - query_bills：查账与汇总
 - add_bills / update_bill / delete_bills：记账、改账、删账
-- get_assets / import_assets：查看与更新资产、到期事项
+- list_pending_bills / organize_bills：待整理账单查看与批量归类
+- get_assets / import_assets / get_asset_history：资产查看、更新与历史快照
+- list_reminders / upsert_reminder / delete_reminder：到期/续费事项
+- set_targets：配置目标（权益/黄金/固收百分比）
+- post_report / get_reports：把 AI 报告写回账本
+
+## 报告
+
+用户希望少打开 AI 软件：在 Cent 里做完变动后，你在后台处理，
+把结果用 post_report 写回账本，Cent 记账页/资产页直接展示最新一份。
+先用查账/资产工具拿到数据，再根据数据自由写报告，不要套固定模板；
+page=ledger 显示在记账页，page=assets 显示在资产页。
 
 ## 注意
 

@@ -169,6 +169,137 @@ const tools: Record<string, Tool> = {
                 a.mode,
             ),
     },
+    list_pending_bills: {
+        description: "列出待整理账单（用户随手记、还没定分类的）",
+        shape: { book },
+        readOnly: true,
+        run: async (a) =>
+            ledger.listPendingBills(getRepo(), await resolveBook(a.book)),
+    },
+    organize_bills: {
+        description:
+            "批量整理待整理账单：定分类/备注/标签并去掉待整理标记。id 来自 list_pending_bills",
+        shape: {
+            book,
+            items: z
+                .array(
+                    z.object({
+                        id: z.string(),
+                        category: z.string().optional(),
+                        comment: z.string().optional(),
+                        type: z.enum(["expense", "income"]).optional(),
+                        amount: z.number().optional(),
+                        time: z.string().optional(),
+                        tags: z.array(z.string()).optional(),
+                    }),
+                )
+                .min(1)
+                .max(200),
+        },
+        run: async (a) =>
+            ledger.organizeBills(getRepo(), await resolveBook(a.book), a.items),
+    },
+    get_asset_history: {
+        description: "资产每日快照历史：总资产与来源分布随时间变化",
+        shape: {
+            book,
+            from: z.string().optional().describe("起始日期 YYYY-MM-DD"),
+            to: z.string().optional().describe("结束日期 YYYY-MM-DD"),
+            limit: z
+                .number()
+                .int()
+                .min(1)
+                .max(1000)
+                .optional()
+                .describe("最多返回最近多少天，默认 90"),
+        },
+        readOnly: true,
+        run: async ({ book: b, ...query }) =>
+            ledger.getAssetHistory(getRepo(), await resolveBook(b), query),
+    },
+    list_reminders: {
+        description: "列出全部到期/续费事项",
+        shape: { book },
+        readOnly: true,
+        run: async (a) =>
+            ledger.listReminders(getRepo(), await resolveBook(a.book)),
+    },
+    upsert_reminder: {
+        description: "新增或修改到期/续费事项（带 id 为修改）",
+        shape: {
+            book,
+            id: z.string().optional(),
+            title: z.string(),
+            date: z.string().describe("下一次日期 YYYY-MM-DD"),
+            amount: z.number().nullable().optional(),
+            currency: z.string().optional(),
+            kind: z.enum([
+                "subscription",
+                "expiry",
+                "arrival",
+                "invest",
+                "document",
+                "other",
+            ]),
+            repeat: z.enum(["monthly", "yearly"]).optional(),
+            note: z.string().optional(),
+        },
+        run: async ({ book: b, ...input }) =>
+            ledger.upsertReminder(getRepo(), await resolveBook(b), input),
+    },
+    delete_reminder: {
+        description: "删除到期/续费事项。执行前应向用户确认",
+        shape: { book, id: z.string() },
+        destructive: true,
+        run: async (a) =>
+            ledger.deleteReminder(getRepo(), await resolveBook(a.book), a.id),
+    },
+    set_targets: {
+        description:
+            "设置配置目标（占总资产百分比）：equity 权益、gold 黄金、fixed 固收，传 null 清除",
+        shape: {
+            book,
+            equity: z.number().nullable().optional(),
+            gold: z.number().nullable().optional(),
+            fixed: z.number().nullable().optional(),
+        },
+        run: async ({ book: b, ...targets }) =>
+            ledger.setTargets(getRepo(), await resolveBook(b), targets),
+    },
+    post_report: {
+        description:
+            "把 AI 报告写回账本，Cent 记账页/资产页直接展示最新一份。先用 query_bills/get_assets 等工具拿到数据，再根据数据自由写报告，不要套固定模板；正文支持换行与 **加粗**",
+        shape: {
+            book,
+            page: z
+                .enum(["ledger", "assets"])
+                .describe("ledger 显示在记账页，assets 显示在资产页"),
+            title: z.string(),
+            body: z.string(),
+            author: z
+                .string()
+                .optional()
+                .describe("报告作者名，如你的名字"),
+        },
+        run: async ({ book: b, ...input }) =>
+            ledger.postReport(getRepo(), await resolveBook(b), input),
+    },
+    get_reports: {
+        description: "查看已写回账本的 AI 报告",
+        shape: {
+            book,
+            page: z.enum(["ledger", "assets"]).optional(),
+            limit: z.number().int().min(1).max(30).optional(),
+        },
+        readOnly: true,
+        run: async (a) =>
+            ledger.getReports(
+                getRepo(),
+                await resolveBook(a.book),
+                a.page,
+                a.limit,
+            ),
+    },
 };
 
 const [command, name, json] = process.argv.slice(2);

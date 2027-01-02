@@ -20,7 +20,13 @@ import {
 } from "../../src/asset-board/import";
 import { amountToNumber, numberToAmount } from "../../src/ledger/bill";
 import { BillCategories } from "../../src/ledger/category";
-import type { Bill, BillCategory, GlobalMeta } from "../../src/ledger/type";
+import type {
+    AiReport,
+    AssetReminder,
+    Bill,
+    BillCategory,
+    GlobalMeta,
+} from "../../src/ledger/type";
 import zh from "../../src/locale/lang/zh.json";
 import {
     type Action,
@@ -531,4 +537,284 @@ export const importAssets = async (
             };
         },
     );
+};
+
+/** 待整理账单：用户随手记、还没定分类的 */
+export const listPendingBills = async (repo: Repo, book: string) => {
+    const snapshot = await repo.snapshot(book);
+    const meta = await readMeta(repo, book, snapshot);
+    const pending = (await readBills(repo, book, snapshot)).filter((b) =>
+        b.tagIds?.includes(PENDING_TAG_ID),
+    );
+    return {
+        count: pending.length,
+        bills: pending.map((b) => describeBill(meta, b)),
+    };
+};
+
+export type OrganizeItem = {
+    id: string;
+    category?: string;
+    comment?: string;
+    type?: "income" | "expense";
+    amount?: number;
+    time?: string;
+    tags?: string[];
+};
+
+/** 批量整理待整理账单：定分类/备注/标签，并去掉待整理标记 */
+export const organizeBills = async (
+    repo: Repo,
+    book: string,
+    items: OrganizeItem[],
+) =>
+    transaction(
+        repo,
+        book,
+        `[cent-agent] organize ${items.length} bills`,
+        async (snapshot, meta) => {
+            const bills = await readBills(repo, book, snapshot);
+            const tags = [...(meta.tags ?? [])];
+            let tagsChanged = false;
+            const tagId = (name: string) => {
+                const hit = tags.find((t) => t.name === name || t.id === name);
+                if (hit) return hit.id;
+                const id = v4();
+                tags.push({ id, name });
+                tagsChanged = true;
+                return id;
+            };
+            const nextBills: Bill[] = [];
+            for (const item of items) {
+                const bill = bills.find((b) => b.id === item.id);
+                if (!bill) throw new Error(`找不到账单：${item.id}`);
+                const type = item.type ?? bill.type;
+                const time = item.time ? parseTime(item.time) : bill.time;
+                let next: Bill = { ...bill, type, time };
+                if (item.comment !== undefined) next.comment = item.comment;
+                if (item.category || type !== bill.type) {
+                    next.categoryId = findCategory(meta, type, item.category).id;
+                }
+                if (item.amount !== undefined) {
+                    const { currency: _old, ...rest } = next;
+                    next = {
+                        ...rest,
+                        ...(await toAmounts(
+                            meta,
+                            item.amount,
+                            bill.currency?.target,
+                            time,
+                        )),
+                    };
+                }
+                const kept = (bill.tagIds ?? []).filter(
+                    (id) => id !== PENDING_TAG_ID,
+                );
+                const added = (item.tags ?? []).map(tagId);
+                const tagIds = [...new Set([...kept, ...added])];
+                if (tagIds.length) next.tagIds = tagIds;
+                else delete next.tagIds;
+                nextBills.push(next);
+            }
+            const nextMeta = tagsChanged ? { ...meta, tags } : undefined;
+            return {
+                actions: nextBills.map((value) => ({
+                    type: "update" as const,
+                    value,
+                })),
+                meta: nextMeta,
+                result: {
+                    organized: nextBills.map((b) =>
+                        describeBill(nextMeta ?? meta, b),
+                    ),
+                },
+            };
+        },
+    );
+
+/** 资产每日快照历史：总资产与来源分布随时间变化 */
+export const getAssetHistory = async (
+    repo: Repo,
+    book: string,
+    query: { from?: string; to?: string; limit?: number },
+) => {
+    const meta = await readMeta(repo, book, await repo.snapshot(book));
+    const snapshots = [...(meta.assets?.snapshots ?? [])].sort((a, b) =>
+        a.date.localeCompare(b.date),
+    );
+    const filtered = snapshots.filter(
+        (s) =>
+            (!query.from || s.date >= query.from) &&
+            (!query.to || s.date <= query.to),
+    );
+    const limit = query.limit ?? 90;
+    const picked = filtered.slice(-limit);
+    const first = picked[0];
+    const last = picked.at(-1);
+    return {
+        count: picked.length,
+        changeCny:
+            first && last ? round(last.totalCny - first.totalCny) : undefined,
+        snapshots: picked.map((s) => ({
+            date: s.date,
+            totalCny: round(s.totalCny),
+            bySource: s.bySource
+                ? Object.fromEntries(
+                      Object.entries(s.bySource).map(([k, v]) => [
+                          sourceName(k),
+                          round(v),
+                      ]),
+                  )
+                : undefined,
+            flows: s.flows,
+        })),
+    };
+};
+
+const saveAssets = (
+    meta: GlobalMeta,
+    assets: NonNullable<GlobalMeta["assets"]>,
+) => ({
+    ...meta,
+    assets: { ...assets, updatedAt: new Date().toISOString() },
+});
+
+export const listReminders = async (repo: Repo, book: string) => {
+    const meta = await readMeta(repo, book, await repo.snapshot(book));
+    return { reminders: meta.assets?.reminders ?? [] };
+};
+
+export type ReminderInput = Omit<AssetReminder, "id"> & { id?: string };
+
+/** 新增或修改到期/续费事项（带 id 为修改） */
+export const upsertReminder = async (
+    repo: Repo,
+    book: string,
+    input: ReminderInput,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] upsert reminder",
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            const reminders = [...(data.reminders ?? [])];
+            const reminder: AssetReminder = {
+                ...input,
+                id: input.id ?? v4(),
+            };
+            const idx = reminders.findIndex((r) => r.id === reminder.id);
+            if (idx >= 0) reminders[idx] = reminder;
+            else reminders.push(reminder);
+            return {
+                meta: saveAssets(meta, { ...data, reminders }),
+                result: { reminder },
+            };
+        },
+    );
+
+export const deleteReminder = async (repo: Repo, book: string, id: string) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] delete reminder",
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            const reminders = (data.reminders ?? []).filter(
+                (r) => r.id !== id,
+            );
+            if (reminders.length === (data.reminders ?? []).length) {
+                throw new Error(`找不到事项：${id}`);
+            }
+            return {
+                meta: saveAssets(meta, { ...data, reminders }),
+                result: { deleted: id },
+            };
+        },
+    );
+
+/** 设置配置目标（占总资产百分比），传 null 清除某项 */
+export const setTargets = async (
+    repo: Repo,
+    book: string,
+    targets: {
+        equity?: number | null;
+        gold?: number | null;
+        fixed?: number | null;
+    },
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] set allocation targets",
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            const next = { ...data.targets };
+            for (const key of ["equity", "gold", "fixed"] as const) {
+                const v = targets[key];
+                if (v === null) delete next[key];
+                else if (v !== undefined) {
+                    if (!(v > 0 && v <= 100)) {
+                        throw new Error(`目标百分比应在 0-100 之间：${key}`);
+                    }
+                    next[key] = v;
+                }
+            }
+            return {
+                meta: saveAssets(meta, { ...data, targets: next }),
+                result: { targets: next },
+            };
+        },
+    );
+
+/**
+ * 把 AI 报告写回账本，Cent 记账页/资产页直接展示最新一份。
+ * 内容由 AI 根据数据自由发挥，Cent 不规定结构。
+ */
+export const postReport = async (
+    repo: Repo,
+    book: string,
+    input: {
+        page: AiReport["page"];
+        title: string;
+        body: string;
+        author?: string;
+    },
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] post AI report",
+        async (_snapshot, meta) => {
+            const report: AiReport = {
+                id: v4(),
+                page: input.page,
+                title: input.title,
+                body: input.body,
+                author: input.author,
+                createdAt: new Date().toISOString(),
+            };
+            const aiReports = [report, ...(meta.aiReports ?? [])].slice(
+                0,
+                30,
+            );
+            return {
+                meta: { ...meta, aiReports },
+                result: { report },
+            };
+        },
+    );
+
+export const getReports = async (
+    repo: Repo,
+    book: string,
+    page?: AiReport["page"],
+    limit = 5,
+) => {
+    const meta = await readMeta(repo, book, await repo.snapshot(book));
+    const reports = (meta.aiReports ?? [])
+        .filter((r) => !page || r.page === page)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit);
+    return { reports };
 };

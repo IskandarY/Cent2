@@ -51,7 +51,14 @@ node cent-mcp.mjs call import_assets '{"content":"招商银行 活期 12000\nWis
 | `list_books` / `describe_book` | 账本、分类、标签 |
 | `query_bills` | 查账与汇总 |
 | `add_bills` / `update_bill` / `delete_bills` | 记账、改账、删账 |
-| `get_assets` / `import_assets` | 查看与更新资产、到期事项 |
+| `list_pending_bills` / `organize_bills` | 待整理账单查看与批量归类 |
+| `get_assets` / `import_assets` | 查看与更新资产 |
+| `get_asset_history` | 资产每日快照历史 |
+| `list_reminders` / `upsert_reminder` / `delete_reminder` | 到期/续费事项 |
+| `set_targets` | 配置目标（权益/黄金/固收百分比） |
+| `post_report` / `get_reports` | 把 AI 报告写回账本，Cent 记账页/资产页直接展示 |
+
+报告用法：先用查账/资产工具拿到数据，再根据数据自由写报告，用 `post_report` 写回（page=ledger 显示在记账页，assets 显示在资产页）。Cent 只展示最新一份，不规定报告结构，用户不用打开 AI 软件就能在 Cent 里看到。
 
 ## 注意
 

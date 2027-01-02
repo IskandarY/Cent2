@@ -203,10 +203,24 @@ export type AssetData = {
     updatedAt?: string;
 };
 
+/** AI 写回账本的报告：内容由 AI 自由发挥，Cent 只负责展示最新一份 */
+export type AiReport = {
+    id: string;
+    /** 显示在哪一页 */
+    page: "ledger" | "assets";
+    title: string;
+    /** 正文，支持换行与 **加粗** */
+    body: string;
+    author?: string;
+    createdAt: string;
+};
+
 // 全局文件配置
 export type GlobalMeta = {
     // 资产看板数据（持仓/汇率/快照），随 meta.json 同步
     assets?: AssetData;
+    // AI 报告（记账页/资产页各显示最新一份），随 meta.json 同步
+    aiReports?: AiReport[];
     // 自定义过滤器，可以略过
     customFilters?: BillFilterView[];
     // 自定义预算，可以略过
