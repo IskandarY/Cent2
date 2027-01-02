@@ -195,7 +195,7 @@ export default function Navigation() {
                     )}
                 </motion.span>
                 <motion.span
-                    className="vogue-serif relative z-10 text-[11px] leading-none"
+                    className={`vogue-serif relative z-10 text-[11px] leading-none ${dragPct !== null ? "font-bold text-foreground" : ""}`}
                     initial={false}
                     animate={{
                         opacity: shrunk ? 0 : 1,
@@ -265,7 +265,7 @@ export default function Navigation() {
                     </div>
                     {dragPct !== null && (
                         <motion.span
-                            className="pointer-events-none absolute top-0.5 bottom-0.5 z-20 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/80 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(255,255,255,.35),0_6px_20px_rgba(0,0,0,.18)] backdrop-blur-[1px] dark:border-white/50 dark:bg-white/5"
+                            className="pointer-events-none absolute top-0.5 bottom-0.5 z-20 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/80 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(255,255,255,.35),0_6px_20px_rgba(0,0,0,.18)] dark:border-white/50 dark:bg-white/5"
                             style={{ left: `${dragPct}%` }}
                         />
                     )}
