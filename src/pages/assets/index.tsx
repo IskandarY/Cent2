@@ -61,6 +61,12 @@ import type {
 } from "@/ledger/type";
 import { useCurrencyStore } from "@/store/currency";
 import { useLedgerStore } from "@/store/ledger";
+import NixShell, {
+    NixCalendar,
+    NixDrawer,
+    NixDrawerActions,
+    type NixMark,
+} from "@/components/nix/nix-shell";
 import { cn } from "@/utils";
 import "./assets.css";
 
@@ -253,6 +259,7 @@ export default function AssetsPage() {
     const [pendingOpen, setPendingOpen] = useState(false);
     const [reminderDraft, setReminderDraft] =
         useState<Partial<AssetReminder> | null>(null);
+    const [dayDrawer, setDayDrawer] = useState<string | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const sourceListId = useId();
     const currencyListId = useId();
@@ -966,85 +973,184 @@ export default function AssetsPage() {
         setMessage(`已恢复「${h.name}」到资产列表`);
     };
 
+    // 参考图风格：日历标记=到期雷达事项 + 持仓到期日；本月到期合计挂在大金额右侧
+    const upcoming30 = upcomingReminders(data.reminders, 30);
+    const thisMonth = todayStr().slice(0, 7);
+    const monthDue = upcoming30
+        .filter((r) => r.nextDate.startsWith(thisMonth) && r.amount != null)
+        .reduce((sum, r) => sum + (r.amount ?? 0), 0);
+    const calendarMarks = (() => {
+        const map = new Map<string, NixMark>();
+        for (const r of upcomingReminders(data.reminders, 92)) {
+            if (!map.has(r.nextDate)) {
+                map.set(r.nextDate, {
+                    icon: r.title.slice(0, 1),
+                    color: r.daysLeft <= 7 ? "#2456e6" : "#0b6e4f",
+                    title: r.title,
+                });
+            }
+        }
+        for (const h of visibleHoldings) {
+            const expiry = holdingExpiryDate(h);
+            if (expiry && !map.has(expiry)) {
+                map.set(expiry, { icon: "期", color: "#2456e6", title: `${h.name}到期` });
+            }
+        }
+        return map;
+    })();
+    const nearestReminder = upcoming30[0];
+    const scrollToSection = (id: string) => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    const dayReminders = dayDrawer
+        ? upcomingReminders(data.reminders, 92).filter((r) => r.nextDate === dayDrawer)
+        : [];
+    const dayExpiries = dayDrawer
+        ? visibleHoldings.filter((h) => holdingExpiryDate(h) === dayDrawer)
+        : [];
+
     return (
-        <div className="asset-board-page w-full h-full overflow-y-auto page-show">
-            <div className="mx-auto flex max-w-[680px] flex-col gap-3 px-3 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10">
-                {/* A 清透玻璃总资产 Hero */}
+        <>
+        <NixShell
+            bellCount={upcoming30.length}
+            onBell={() => scrollToSection("asset-reminders")}
+            cards={
+                sourceGroups.length
+                    ? sourceGroups.map((s) => ({
+                          key: s.key,
+                          title: s.name,
+                          sub: "资产来源",
+                          amount: hideAmounts ? "¥••••••" : `¥${fmtMoney(s.cny)}`,
+                          detail: `${s.sub} · 点开看该来源持仓`,
+                      }))
+                    : [
+                          {
+                              key: "total",
+                              title: "总资产",
+                              sub: "人民币",
+                              amount: hideAmounts ? "¥••••••" : `¥${fmtMoney(summary.totalCny)}`,
+                              detail: "还没有持仓，导入或手动添加",
+                          },
+                      ]
+            }
+            onCardClick={(card) => {
+                setExpandedSource(card.key);
+                scrollToSection("asset-sources");
+            }}
+            sourceGrid={sourceGroups.slice(0, 4).map((s) => (
+                <button
+                    key={s.key}
+                    type="button"
+                    className="nix-source-cell"
+                    onClick={() => {
+                        setExpandedSource(s.key);
+                        scrollToSection("asset-sources");
+                    }}
+                >
+                    <span>{s.name}</span>
+                    <b>{hideAmounts ? "¥••••••" : `¥${fmtMoney(s.cny)}`}</b>
+                </button>
+            ))}
+            header={
+                <div className="nix-amount-row">
+                    <button
+                        type="button"
+                        aria-label="总资产，点开看快照与拆因"
+                        className="nix-amount cursor-pointer text-left"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => scrollToSection("asset-snapshot")}
+                    >
+                        ¥
+                        {hideAmounts ? (
+                            "••••••"
+                        ) : (
+                            <RollingMoney value={summary.totalCny} hidden={hideAmounts} />
+                        )}
+                    </button>
+                    <div className="nix-amount-side">
+                        {Number(thisMonth.slice(5))}月到期
+                        <br />
+                        <b>{hideAmounts ? "••••••" : `¥${fmtMoney(monthDue)}`}</b>
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                        <button
+                            type="button"
+                            aria-label="刷新估值与汇率"
+                            title="刷新估值与汇率"
+                            disabled={topRefreshing || priceRefreshing || fxRefreshing || !data.holdings.length}
+                            className="grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-[#f5f5f7] active:scale-95 disabled:opacity-50 dark:bg-[#2c2c2e]"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={refreshAll}
+                        >
+                            {topRefreshDone && !topRefreshing ? (
+                                <Check size={16} />
+                            ) : (
+                                <RefreshCw size={16} className={topRefreshing ? "asset-refresh-spin" : undefined} />
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            aria-label={hideAmounts ? "显示金额" : "隐藏金额"}
+                            className="grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-[#f5f5f7] active:scale-95 dark:bg-[#2c2c2e]"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={() => {
+                                const next = !hideAmounts;
+                                setHideAmounts(next);
+                                localStorage.setItem(HIDE_AMOUNTS_KEY, next ? "1" : "0");
+                            }}
+                        >
+                            {hideAmounts ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                    </div>
+                </div>
+            }
+        >
+            <div className="flex flex-col gap-3">
+                <NixCalendar marks={calendarMarks} onDay={setDayDrawer} />
+                {nearestReminder && (
+                    <>
+                        <button
+                            type="button"
+                            className="nix-insight"
+                            onClick={() => setDayDrawer(nearestReminder.nextDate)}
+                        >
+                            <span className="nix-insight-ic">!</span>
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <b className="truncate text-[15px]">
+                                    {nearestReminder.title}
+                                    {nearestReminder.amount != null &&
+                                        ` ${nearestReminder.currency ?? "CNY"} ${hideAmounts ? "••••••" : fmtMoney(nearestReminder.amount)}`}
+                                </b>
+                                <span className="text-[12px] text-[#8e8e93]">
+                                    {nearestReminder.nextDate} ·{" "}
+                                    {nearestReminder.daysLeft < 0
+                                        ? `逾期${-nearestReminder.daysLeft}天`
+                                        : nearestReminder.daysLeft === 0
+                                          ? "今天"
+                                          : `${nearestReminder.daysLeft}天后`}
+                                    ，点开处理
+                                </span>
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            className="nix-black-btn"
+                            onClick={() => setReminderDraft({ ...nearestReminder })}
+                        >
+                            处理到期
+                        </button>
+                    </>
+                )}
+                {/* 配置与变化：原 Hero 的占比/勾稽信息保留，大金额已在 sheet 头部 */}
                 <header className="asset-board-hero p-5">
                     <div className="flex items-center justify-between gap-3">
-                        <div className="text-[24px] leading-tight font-bold tracking-[-0.04em] asset-board-ink">
-                            资产
-                            <div className="mt-1 text-xs font-normal tracking-normal asset-board-muted">
-                                总资产
-                                <span className="mx-1.5 asset-board-faint">
-                                    ·
-                                </span>
-                                人民币
-                                <span className="mx-1.5 asset-board-faint">
-                                    ·
-                                </span>
+                        <div className="text-[17px] font-bold asset-board-ink">
+                            配置与变化
+                            <span className="ml-2 text-xs font-normal asset-board-muted">
                                 {todayStr()} 快照
-                            </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                                type="button"
-                                aria-label="刷新估值与汇率"
-                                title="刷新估值与汇率"
-                                disabled={
-                                    topRefreshing ||
-                                    priceRefreshing ||
-                                    fxRefreshing ||
-                                    !data.holdings.length
-                                }
-                                className="asset-board-chip h-8 w-8 rounded-full grid place-items-center cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
-                                onClick={refreshAll}
-                            >
-                                {topRefreshDone && !topRefreshing ? (
-                                    <Check size={16} />
-                                ) : (
-                                    <RefreshCw
-                                        size={16}
-                                        className={
-                                            topRefreshing
-                                                ? "asset-refresh-spin"
-                                                : undefined
-                                        }
-                                    />
-                                )}
-                            </button>
-                            <button
-                                type="button"
-                                aria-label={
-                                    hideAmounts ? "显示金额" : "隐藏金额"
-                                }
-                                className="asset-board-chip h-8 w-8 rounded-full grid place-items-center cursor-pointer transition-transform active:scale-95"
-                                onClick={() => {
-                                    const next = !hideAmounts;
-                                    setHideAmounts(next);
-                                    localStorage.setItem(
-                                        HIDE_AMOUNTS_KEY,
-                                        next ? "1" : "0",
-                                    );
-                                }}
-                            >
-                                {hideAmounts ? (
-                                    <EyeOff size={16} />
-                                ) : (
-                                    <Eye size={16} />
-                                )}
-                            </button>
+                            </span>
                         </div>
                     </div>
-
-                    <div className="asset-board-num asset-board-ink mt-5 overflow-hidden text-[40px] leading-[1.05] font-extrabold tracking-[-0.055em] whitespace-nowrap text-ellipsis">
-                        <span className="text-[23px] align-[3px] mr-1">¥</span>
-                        <RollingMoney
-                            value={summary.totalCny}
-                            hidden={hideAmounts}
-                        />
-                    </div>
-
                     <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
                         {snapshotChange !== null && previousSnapshot ? (
                             <>
@@ -1177,7 +1283,8 @@ export default function AssetsPage() {
                 )}
 
                 {/* 到期/续费雷达：未来30天事项 */}
-                <section className="asset-board-card p-4">
+                {/* biome-ignore lint/correctness/useUniqueElementIds: 元素下钻锚点，页面内唯一 */}
+                <section id="asset-reminders" className="asset-board-card p-4 scroll-mt-3">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             未来30天
@@ -1366,7 +1473,8 @@ export default function AssetsPage() {
                 </section>
 
                 {/* 资产大类：钱实际投在哪，最显眼 */}
-                <section className="asset-board-card p-4">
+                {/* biome-ignore lint/correctness/useUniqueElementIds: 元素下钻锚点，页面内唯一 */}
+                <section id="asset-classes" className="asset-board-card p-4 scroll-mt-3">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             资产大类
@@ -1480,7 +1588,8 @@ export default function AssetsPage() {
                 </section>
 
                 {/* 每日快照 / 资产变化：保留快照区 */}
-                <section className="asset-board-card p-4">
+                {/* biome-ignore lint/correctness/useUniqueElementIds: 元素下钻锚点，页面内唯一 */}
+                <section id="asset-snapshot" className="asset-board-card p-4 scroll-mt-3">
                     <div>
                         <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             每日快照
@@ -1661,7 +1770,8 @@ export default function AssetsPage() {
                 </section>
 
                 {/* 资产来源：默认只显示各平台小计，点开看明细 */}
-                <section className="asset-board-card p-4">
+                {/* biome-ignore lint/correctness/useUniqueElementIds: 元素下钻锚点，页面内唯一 */}
+                <section id="asset-sources" className="asset-board-card p-4 scroll-mt-3">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             资产来源
@@ -1790,7 +1900,8 @@ export default function AssetsPage() {
                 </section>
 
                 {/* 币种分布 */}
-                <section className="asset-board-card p-4">
+                {/* biome-ignore lint/correctness/useUniqueElementIds: 元素下钻锚点，页面内唯一 */}
+                <section id="asset-currencies" className="asset-board-card p-4 scroll-mt-3">
                     <div className="flex items-baseline justify-between gap-3">
                         <h2 className="asset-board-serif asset-board-ink text-[15px] font-semibold">
                             币种分布
@@ -2370,7 +2481,67 @@ export default function AssetsPage() {
                     </div>,
                     document.body,
                 )}
-        </div>
+        </NixShell>
+        <NixDrawer
+            open={dayDrawer !== null}
+            title={dayDrawer ? `${dayDrawer.slice(5)} 事项` : ""}
+            tag={dayReminders.length + dayExpiries.length > 0 ? `${dayReminders.length + dayExpiries.length} 项` : undefined}
+            onClose={() => setDayDrawer(null)}
+        >
+            {dayReminders.length === 0 && dayExpiries.length === 0 ? (
+                <p className="mt-4 text-[14px] text-[#aeaeb2]">这天没有到期事项。</p>
+            ) : (
+                <div className="mt-2 divide-y divide-white/10">
+                    {dayReminders.map((r) => (
+                        <button
+                            key={r.id}
+                            type="button"
+                            className="flex w-full items-center gap-3 py-3 text-left cursor-pointer"
+                            onClick={() => setReminderDraft({ ...r })}
+                        >
+                            <span className="flex-1 min-w-0">
+                                <span className="block truncate text-[15px] font-medium">{r.title}</span>
+                                <span className="block text-[12px] text-[#aeaeb2]">
+                                    {REMINDER_KIND_LABELS[r.kind]} · {r.nextDate}
+                                </span>
+                            </span>
+                            <b className="cent-num">
+                                {r.amount != null
+                                    ? `${r.currency ?? "CNY"} ${hideAmounts ? "••••••" : fmtMoney(r.amount)}`
+                                    : ""}
+                            </b>
+                        </button>
+                    ))}
+                    {dayExpiries.map((h) => (
+                        <div key={h.id} className="flex items-center gap-3 py-3">
+                            <span className="flex-1 min-w-0">
+                                <span className="block truncate text-[15px] font-medium">{h.name}</span>
+                                <span className="block text-[12px] text-[#aeaeb2]">持仓到期 · {sourceName(h.source)}</span>
+                            </span>
+                            <b className="cent-num">¥{money(holdingCnyOf(h))}</b>
+                        </div>
+                    ))}
+                </div>
+            )}
+            <NixDrawerActions
+                actions={[
+                    {
+                        label: "添加事项",
+                        primary: true,
+                        onClick: () =>
+                            setReminderDraft({
+                                title: "",
+                                date: dayDrawer ?? todayStr(),
+                                kind: "subscription",
+                                currency: "CNY",
+                            }),
+                    },
+                    { label: "到期雷达", onClick: () => { setDayDrawer(null); scrollToSection("asset-reminders"); } },
+                    { label: "资产大类", onClick: () => { setDayDrawer(null); scrollToSection("asset-classes"); } },
+                ]}
+            />
+        </NixDrawer>
+        </>
     );
 }
 

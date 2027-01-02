@@ -26,6 +26,7 @@ import {
     FocusTypeSelector,
     FocusTypes,
 } from "@/components/stat/focus-type";
+import NixShell from "@/components/nix/nix-shell";
 import { TagItem } from "@/components/stat/static-item";
 import { Button } from "@/components/ui/button";
 import { useCurrency } from "@/hooks/use-currency";
@@ -335,9 +336,45 @@ export default function Page() {
 
     const sidePanelRef = useRef<HTMLDivElement>(null);
 
+    const expenseTotal = dataSources.total.expense;
+    const [expInt, expDec] = expenseTotal.toFixed(2).split(".");
     return (
-        <div className="w-full h-full overflow-hidden flex page-show">
-            <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-3 pb-0 transition-width sm:pb-3">
+        <NixShell
+            bellCount={0}
+            onBell={() => navigate("/assets")}
+            cards={[
+                {
+                    key: "stat",
+                    title: selectedFilterView?.name ?? "统计",
+                    sub: "支出结构",
+                    amount: `¥${expenseTotal.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}`,
+                    detail: "下拉看来源层 · 点下方分类下钻账单",
+                },
+                {
+                    key: "income",
+                    title: "收入",
+                    sub: "本期",
+                    amount: `¥${dataSources.total.income.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}`,
+                    detail: `结余 ¥${(dataSources.total.income - expenseTotal).toLocaleString("zh-CN", { maximumFractionDigits: 0 })}`,
+                },
+            ]}
+            header={
+                <div className="nix-amount-row">
+                    <div className="nix-amount">
+                        ¥{Number(expInt).toLocaleString("zh-CN")}
+                        <span className="nix-dec">.{expDec}</span>
+                    </div>
+                    <div className="nix-amount-side">
+                        本期支出
+                        <br />
+                        <b>{filtered.length} 笔</b>
+                    </div>
+                </div>
+            }
+            scroll={false}
+        >
+        <div className="flex h-full w-full overflow-hidden">
+            <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden px-1 pt-1 pb-0 transition-width">
                 <div className="cent-hero w-full mx-2 max-w-[600px] flex flex-col gap-2 rounded-[24px] p-4">
                     <div className="w-full flex flex-col gap-2">
                         <div className="w-full flex">
@@ -450,5 +487,6 @@ export default function Page() {
                 className="side-panel hidden md:flex w-[400px] empty:w-0 transition-all border-l"
             ></div>
         </div>
+        </NixShell>
     );
 }
