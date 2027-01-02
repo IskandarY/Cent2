@@ -198,7 +198,7 @@ export default function Page() {
                 : "同步失败，点按重试";
 
     return (
-        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(6.4rem+env(safe-area-inset-bottom))] sm:pb-3">
+        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(.65rem+env(safe-area-inset-bottom))] sm:pb-3">
             <div className="mx-auto w-full max-w-[680px] shrink-0">
                 <PageHeader
                     title="记账"
