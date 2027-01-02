@@ -29,12 +29,12 @@ export default function Login() {
         return null;
     }
     return createPortal(
-        <div className="fixed z-[1] top-0 right-0 w-screen h-screen overflow-hidden">
-            <div className="absolute w-full h-full bg-[rgba(0,0,0,0.5)] z-[-1]"></div>
-            <div className="w-full h-full flex justify-center items-center">
-                <div className="bg-background w-[350px] h-[480px] flex flex-col gap-4 justify-center items-center rounded-lg overflow-hidden">
+        <div className="fixed inset-0 z-[60] h-[100dvh] w-screen overflow-y-auto overscroll-contain">
+            <div className="fixed inset-0 bg-[rgba(0,0,0,0.5)]"></div>
+            <div className="relative flex min-h-full w-full items-center justify-center px-4 py-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                <div className="bg-background flex max-h-full w-[min(350px,92vw)] flex-col items-center gap-4 overflow-y-auto rounded-lg">
                     <Guide />
-                    <div className="min-h-20 h-fit pb-4 flex flex-col gap-4">
+                    <div className="flex h-fit min-h-20 shrink-0 flex-col gap-4 pb-6">
                         {loading ? (
                             <div>
                                 <i className="icon-[mdi--loading] animate-spin"></i>
@@ -173,7 +173,7 @@ function Guide({ className }: { className?: string }) {
     return (
         <div
             className={
-                "w-full p-4 flex-1 border-b bg-stone-800 text-white flex flex-col items-center justify-center gap-4 relative"
+                "relative flex w-full shrink-0 flex-col items-center justify-center gap-3 border-b bg-stone-800 p-4 py-8 text-white"
             }
         >
             <h1 className="text-3xl font-bold">{t("APP_NAME")}</h1>
