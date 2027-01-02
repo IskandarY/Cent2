@@ -10,6 +10,7 @@ import DataManagerSettingsItem from "../data-manager";
 import modal from "../modal";
 import PageHeader from "../page-header";
 import { Button } from "../ui/button";
+import AgentConnectSettingsItem from "./agent-connect";
 import BackupHealthCard from "./backup-health";
 import LabSettingsItem from "./lab";
 import LanguageSettingsItem from "./language";
@@ -142,6 +143,7 @@ export default function SettingsForm({
                         </div>
                         <div className="flex flex-col divide-y px-1 pb-1">
                             <BookSettings />
+                            <AgentConnectSettingsItem />
                             <UserSettingsItem />
                             <DataManagerSettingsItem />
                         </div>

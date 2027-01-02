@@ -378,5 +378,9 @@
   "configure": "Configure",
   "module-base-analysis": "Base Analysis",
   "module-top-expense": "Top Expense",
-  "module-top-income": "Top Income"
+  "module-top-income": "Top Income",
+  "agent-connect": "Copy AI access guide",
+  "agent-connect-desc": "Paste to an AI to connect it to this book",
+  "agent-connect-copied": "Copied. Paste it to the AI and give it your token",
+  "agent-connect-no-book": "Select a book first"
 }

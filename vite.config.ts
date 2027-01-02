@@ -34,6 +34,10 @@ export default defineConfig(({ mode }) => {
             filename: "sw.ts",
             registerType: "autoUpdate",
             injectRegister: "auto",
+            injectManifest: {
+                // agent/cent-mcp.mjs 是给 AI 下载的工具，不要预缓存进 PWA
+                globIgnores: ["agent/**"],
+            },
             includeAssets: ["cent-favicon-v3.png", "cent-touch-v3.png"],
             manifest: {
                 name: "Cent - 日计",

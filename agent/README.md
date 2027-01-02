@@ -5,7 +5,7 @@
 ## 1. 准备
 
 - Node.js 18 或更高
-- `cent-mcp.mjs`：单文件，无需安装依赖。自己构建：`pnpm install && pnpm build:agent`，产物在 `agent/dist/`
+- `cent-mcp.mjs`：单文件，无需安装依赖。最新版托管在 Cent 网站 `/agent/cent-mcp.mjs` 可直接下载；自己构建：`pnpm install && pnpm build:agent`，产物在 `public/agent/`。新建账本时账本仓库会自动带一份 `AGENT.md` 接入说明，设置页也能复制同一份说明粘给 AI。
 - 一个 token
   - GitHub：Settings → Developer settings → Fine-grained tokens，仓库只选你的 `cent-journal-*`，权限给 **Contents: Read and write**
   - Gitee：设置 → 私人令牌，勾选 `projects` 和 `user_info`

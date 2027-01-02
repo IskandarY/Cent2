@@ -3,7 +3,7 @@ import { build } from "esbuild";
 
 await build({
     entryPoints: ["agent/src/server.ts"],
-    outfile: "agent/dist/cent-mcp.mjs",
+    outfile: "public/agent/cent-mcp.mjs",
     bundle: true,
     platform: "node",
     format: "esm",

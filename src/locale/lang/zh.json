@@ -387,5 +387,9 @@
   "configure": "配置",
   "module-base-analysis": "基础分析",
   "module-top-expense": "最高支出",
-  "module-top-income": "最高收入"
+  "module-top-income": "最高收入",
+  "agent-connect": "复制 AI 接入说明",
+  "agent-connect-desc": "粘给 AI，它自己接入当前账本",
+  "agent-connect-copied": "已复制，粘给 AI 并把令牌给它即可",
+  "agent-connect-no-book": "先选择一个账本"
 }

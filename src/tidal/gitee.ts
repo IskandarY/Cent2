@@ -3,6 +3,7 @@ import type { UserInfo } from "@/api/endpoints/type";
 import type { FileEntry } from "@/database/assets";
 import { shortId } from "@/database/id";
 import type { AssetKey, FileLike, FileWithContent, Syncer } from ".";
+import { agentDoc } from "./agent-doc";
 import { blobToBase64, pathToName, treeDateToStructure } from "./shared";
 
 /**
@@ -333,6 +334,33 @@ export const createGiteeSyncer = (config: {
                     setTimeout(res, 1000 * (2 - retries)),
                 );
             }
+        }
+
+        // 写入 AI Agent 接入说明（失败不影响建账本）
+        try {
+            await fetch(
+                `${GITEE_API_BASE}/repos/${owner}/${storeName}/contents/AGENT.md`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `token ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        message: "Add AI agent access guide",
+                        content: encode(
+                            agentDoc(
+                                "gitee",
+                                `${owner}/${storeName}`,
+                                location.origin,
+                            ),
+                        ),
+                        branch: "master",
+                    }),
+                },
+            );
+        } catch {
+            // 说明文件只是便利功能，写失败不阻塞建账本
         }
 
         return { id: `${owner}/${storeName}`, name: storeName };
