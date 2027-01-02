@@ -818,3 +818,513 @@ export const getReports = async (
         .slice(0, limit);
     return { reports };
 };
+
+export type HoldingInput = {
+    id?: string;
+    source: string;
+    name: string;
+    kind?: string;
+    code?: string;
+    quantity?: number | null;
+    costPrice?: number | null;
+    manualValue?: number | null;
+    price?: number | null;
+    priceAsOf?: string;
+    currency?: string;
+    channel?: string;
+    market?: string;
+    counted?: boolean;
+    assetClass?: string;
+    expiryDate?: string;
+    archived?: boolean;
+    availableCash?: number | null;
+    note?: string;
+};
+
+/** 新增或修改单条持仓（带 id 或同来源同名同代码为修改），改后刷新当日快照 */
+export const upsertHolding = async (
+    repo: Repo,
+    book: string,
+    input: HoldingInput,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] upsert holding",
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            const holdings = [...data.holdings];
+            const idx = holdings.findIndex(
+                (h) =>
+                    (input.id && h.id === input.id) ||
+                    (!input.id &&
+                        h.source === input.source &&
+                        h.name === input.name &&
+                        (h.code ?? "") === (input.code ?? "")),
+            );
+            const prev = idx >= 0 ? holdings[idx] : undefined;
+            const holding = {
+                ...prev,
+                ...input,
+                id: prev?.id ?? input.id ?? v4(),
+                kind: (input.kind ?? prev?.kind ?? "cash") as never,
+                currency: input.currency ?? prev?.currency ?? "CNY",
+                assetClass: (input.assetClass ??
+                    prev?.assetClass) as never,
+                updatedAt: new Date().toISOString(),
+            };
+            if (idx >= 0) holdings[idx] = holding;
+            else holdings.push(holding);
+            const assets = withTodaySnapshot({ ...data, holdings });
+            return {
+                meta: saveAssets(meta, assets),
+                result: {
+                    holding,
+                    totalCny: round(summarizeAssets(assets).totalCny),
+                },
+            };
+        },
+    );
+
+/** 删除持仓（按 id 列表）。执行前应向用户确认 */
+export const deleteHoldings = async (
+    repo: Repo,
+    book: string,
+    ids: string[],
+) =>
+    transaction(
+        repo,
+        book,
+        `[cent-agent] delete ${ids.length} holdings`,
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            const targets = ids.map((id) => {
+                const hit = data.holdings.find((h) => h.id === id);
+                if (!hit) throw new Error(`找不到持仓：${id}`);
+                return hit;
+            });
+            const holdings = data.holdings.filter(
+                (h) => !ids.includes(h.id),
+            );
+            const assets = withTodaySnapshot({ ...data, holdings });
+            return {
+                meta: saveAssets(meta, assets),
+                result: {
+                    deleted: targets.map((h) => ({
+                        id: h.id,
+                        source: sourceName(h.source),
+                        name: h.name,
+                    })),
+                    totalCny: round(summarizeAssets(assets).totalCny),
+                },
+            };
+        },
+    );
+
+/** 设置或删除外币汇率（1 单位外币 = rateToCny 人民币），rateToCny 传 null 删除 */
+export const setFxRate = async (
+    repo: Repo,
+    book: string,
+    currency: string,
+    rateToCny: number | null,
+    asOf?: string,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] set fx rate",
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            const fxRates = { ...data.fxRates };
+            const cur = currency.toUpperCase();
+            if (rateToCny === null) delete fxRates[cur];
+            else {
+                if (!(rateToCny > 0)) throw new Error("汇率必须大于 0");
+                fxRates[cur] = {
+                    rateToCny,
+                    asOf: asOf ?? formatTime(Date.now()).slice(0, 10),
+                };
+            }
+            const assets = withTodaySnapshot({ ...data, fxRates });
+            return {
+                meta: saveAssets(meta, assets),
+                result: {
+                    fxRates,
+                    totalCny: round(summarizeAssets(assets).totalCny),
+                },
+            };
+        },
+    );
+
+/** 新增/修改/删除资产快照（totalCny 传 null 为删除该日快照） */
+export const upsertSnapshot = async (
+    repo: Repo,
+    book: string,
+    date: string,
+    totalCny: number | null,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] upsert snapshot",
+        async (_snapshot, meta) => {
+            const data = meta.assets ?? { holdings: [] };
+            let snapshots = [...(data.snapshots ?? [])];
+            if (totalCny === null) {
+                const before = snapshots.length;
+                snapshots = snapshots.filter((s) => s.date !== date);
+                if (snapshots.length === before) {
+                    throw new Error(`没有 ${date} 的快照`);
+                }
+            } else {
+                const idx = snapshots.findIndex((s) => s.date === date);
+                if (idx >= 0)
+                    snapshots[idx] = { ...snapshots[idx], totalCny };
+                else snapshots.push({ date, totalCny });
+                snapshots.sort((a, b) => a.date.localeCompare(b.date));
+            }
+            return {
+                meta: saveAssets(meta, { ...data, snapshots }),
+                result: { date, totalCny, count: snapshots.length },
+            };
+        },
+    );
+
+export type CategoryInput = {
+    id?: string;
+    type: "expense" | "income";
+    name: string;
+    parent?: string;
+    color?: string;
+    icon?: string;
+};
+
+/** 新增或修改分类（带 id 为修改，改名走 customName 机制与网页一致） */
+export const upsertCategory = async (
+    repo: Repo,
+    book: string,
+    input: CategoryInput,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] upsert category",
+        async (_snapshot, meta) => {
+            const categories = [...categoriesOf(meta)];
+            const idx = input.id
+                ? categories.findIndex((c) => c.id === input.id)
+                : -1;
+            if (input.id && idx < 0) {
+                throw new Error(`找不到分类：${input.id}`);
+            }
+            const prev = idx >= 0 ? categories[idx] : undefined;
+            const category: BillCategory = {
+                ...prev,
+                id: prev?.id ?? v4(),
+                type: input.type,
+                name: input.name,
+                customName: true,
+                parent: input.parent ?? prev?.parent,
+                color: input.color ?? prev?.color ?? "#5470c6",
+                icon: input.icon ?? prev?.icon ?? "icon-[mdi--tag]",
+            };
+            if (idx >= 0) categories[idx] = category;
+            else categories.push(category);
+            return {
+                meta: { ...meta, categories },
+                result: { category },
+            };
+        },
+    );
+
+/** 删除分类：该分类下的账单改到 reassignTo（默认同类型「其他」） */
+export const deleteCategory = async (
+    repo: Repo,
+    book: string,
+    id: string,
+    reassignTo?: string,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] delete category",
+        async (snapshot, meta) => {
+            const categories = categoriesOf(meta);
+            const target = categories.find((c) => c.id === id);
+            if (!target) throw new Error(`找不到分类：${id}`);
+            if (categories.some((c) => c.parent === id)) {
+                throw new Error("该分类下还有子分类，先处理子分类");
+            }
+            const fallback = findCategory(meta, target.type, reassignTo);
+            if (fallback.id === id) {
+                throw new Error("不能把账单改到要删除的分类本身");
+            }
+            const bills = await readBills(repo, book, snapshot);
+            const affected = bills.filter((b) => b.categoryId === id);
+            return {
+                actions: affected.map((b) => ({
+                    type: "update" as const,
+                    value: { ...b, categoryId: fallback.id },
+                })),
+                meta: {
+                    ...meta,
+                    categories: categories.filter((c) => c.id !== id),
+                },
+                result: {
+                    deleted: categoryName(target),
+                    reassignedBills: affected.length,
+                    reassignTo: categoryName(fallback),
+                },
+            };
+        },
+    );
+
+/** 新增或修改标签（带 id 或同名为修改/复用） */
+export const upsertTag = async (
+    repo: Repo,
+    book: string,
+    input: { id?: string; name: string; preferCurrency?: string },
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] upsert tag",
+        async (_snapshot, meta) => {
+            const tags = [...(meta.tags ?? [])];
+            const idx = tags.findIndex(
+                (t) =>
+                    (input.id && t.id === input.id) ||
+                    (!input.id && t.name === input.name),
+            );
+            const tag = {
+                ...(idx >= 0 ? tags[idx] : {}),
+                id: idx >= 0 ? tags[idx].id : (input.id ?? v4()),
+                name: input.name,
+                preferCurrency: input.preferCurrency,
+            };
+            if (idx >= 0) tags[idx] = tag;
+            else tags.push(tag);
+            return { meta: { ...meta, tags }, result: { tag } };
+        },
+    );
+
+/** 删除标签，并从所有账单上摘掉 */
+export const deleteTag = async (repo: Repo, book: string, id: string) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] delete tag",
+        async (snapshot, meta) => {
+            const tags = meta.tags ?? [];
+            const target = tags.find((t) => t.id === id || t.name === id);
+            if (!target) throw new Error(`找不到标签：${id}`);
+            const bills = await readBills(repo, book, snapshot);
+            const affected = bills.filter((b) =>
+                b.tagIds?.includes(target.id),
+            );
+            return {
+                actions: affected.map((b) => {
+                    const tagIds = (b.tagIds ?? []).filter(
+                        (t) => t !== target.id,
+                    );
+                    const { tagIds: _old, ...rest } = b;
+                    return {
+                        type: "update" as const,
+                        value: tagIds.length ? { ...rest, tagIds } : rest,
+                    };
+                }),
+                meta: {
+                    ...meta,
+                    tags: tags.filter((t) => t.id !== target.id),
+                },
+                result: {
+                    deleted: target.name,
+                    cleanedBills: affected.length,
+                },
+            };
+        },
+    );
+
+/** 删除一份 AI 报告 */
+export const deleteReport = async (repo: Repo, book: string, id: string) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] delete AI report",
+        async (_snapshot, meta) => {
+            const reports = meta.aiReports ?? [];
+            if (!reports.some((r) => r.id === id)) {
+                throw new Error(`找不到报告：${id}`);
+            }
+            return {
+                meta: {
+                    ...meta,
+                    aiReports: reports.filter((r) => r.id !== id),
+                },
+                result: { deleted: id },
+            };
+        },
+    );
+
+const SECRET_KEY = /key|token|secret|password|credential/i;
+const redact = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(redact);
+    if (value && typeof value === "object") {
+        return Object.fromEntries(
+            Object.entries(value).map(([k, v]) => [
+                k,
+                SECRET_KEY.test(k) && typeof v === "string"
+                    ? "[redacted]"
+                    : redact(v),
+            ]),
+        );
+    }
+    return value;
+};
+
+/** 导出账本全部数据（账单+配置+资产，密钥类字段已脱敏） */
+export const exportBook = async (repo: Repo, book: string) => {
+    const snapshot = await repo.snapshot(book);
+    const meta = await readMeta(repo, book, snapshot);
+    const bills = await readBills(repo, book, snapshot);
+    return {
+        book,
+        exportedAt: new Date().toISOString(),
+        billCount: bills.length,
+        bills: bills.map((b) => describeBill(meta, b)),
+        meta: redact(meta),
+    };
+};
+
+/** 新建账本（私有仓库） */
+export const createBook = async (repo: Repo, name: string) => {
+    if (!/^[\w.-]+$/.test(name)) {
+        throw new Error("账本名只能用字母、数字、-、_、.");
+    }
+    const book = await repo.createBook(name);
+    return { book };
+};
+
+const SETTING_KEYS = [
+    "baseCurrency",
+    "customCurrencies",
+    "quickCurrencies",
+    "customFilters",
+    "budgets",
+    "personal",
+] as const;
+
+export const getBookSettings = async (repo: Repo, book: string) => {
+    const meta = await readMeta(repo, book, await repo.snapshot(book));
+    return Object.fromEntries(
+        SETTING_KEYS.map((k) => [k, redact(meta[k])]),
+    );
+};
+
+/** 修改账本设置：本位币、自定义币种、快捷币种、自定义过滤器、预算、个人配置。传 null 清除该项 */
+export const updateBookSettings = async (
+    repo: Repo,
+    book: string,
+    patch: Record<string, unknown>,
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] update book settings",
+        async (_snapshot, meta) => {
+            const next: Record<string, unknown> = { ...meta };
+            for (const key of SETTING_KEYS) {
+                if (!(key in patch)) continue;
+                if (patch[key] === null) delete next[key];
+                else next[key] = patch[key];
+            }
+            return {
+                meta: next as GlobalMeta,
+                result: {
+                    settings: Object.fromEntries(
+                        SETTING_KEYS.map((k) => [k, redact(next[k])]),
+                    ),
+                },
+            };
+        },
+    );
+
+/**
+ * 整本导入/恢复：用导出数据替换全部账单与配置。
+ * 密钥类字段若导入数据里是脱敏值，保留账本现有值。执行前必须向用户确认。
+ */
+export const importBook = async (
+    repo: Repo,
+    book: string,
+    data: { bills?: unknown[]; items?: unknown[]; meta?: GlobalMeta },
+) =>
+    transaction(
+        repo,
+        book,
+        "[cent-agent] import whole book",
+        async (snapshot, meta) => {
+            const raw = (data.items ?? data.bills ?? []) as Record<
+                string,
+                unknown
+            >[];
+            if (!data.meta || !Array.isArray(raw)) {
+                throw new Error("导入数据需要 {meta, bills} 或 {meta, items}");
+            }
+            const creatorId = await repo.userId();
+            const bills: Bill[] = raw.map((b, i) => {
+                // 兼容 export_book 的可读格式与网页导出的原始格式
+                if (typeof b.amount === "number" && b.category) {
+                    const type = (b.type as string) ?? "expense";
+                    return {
+                        id: (b.id as string) ?? v4(),
+                        type,
+                        categoryId: findCategory(
+                            data.meta!,
+                            type,
+                            b.category as string,
+                        ).id,
+                        creatorId,
+                        comment: b.comment as string | undefined,
+                        time: b.time
+                            ? parseTime(String(b.time))
+                            : Date.now(),
+                        amount: numberToAmount(Math.abs(b.amount)),
+                    } as Bill;
+                }
+                if (!b.id || !b.categoryId || typeof b.amount !== "number") {
+                    throw new Error(`第 ${i + 1} 笔账单格式不对`);
+                }
+                return b as unknown as Bill;
+            });
+            const existing = await readBills(repo, book, snapshot);
+            const importedIds = new Set(bills.map((b) => b.id));
+            const nextMeta: GlobalMeta = {
+                ...data.meta,
+                // 脱敏/缺失的密钥字段保留现有值，避免恢复时把钥匙弄丢
+                map: data.meta.map?.amapKey?.includes("redacted")
+                    ? meta.map
+                    : (data.meta.map ?? meta.map),
+            };
+            return {
+                actions: [
+                    ...existing
+                        .filter((b) => !importedIds.has(b.id))
+                        .map((b) => ({
+                            type: "delete" as const,
+                            value: b.id,
+                        })),
+                    ...bills.map((value) => ({
+                        type: "update" as const,
+                        value,
+                    })),
+                ],
+                meta: nextMeta,
+                result: {
+                    importedBills: bills.length,
+                    removedBills: existing.filter(
+                        (b) => !importedIds.has(b.id),
+                    ).length,
+                },
+            };
+        },
+    );

@@ -300,6 +300,212 @@ const tools: Record<string, Tool> = {
                 a.limit,
             ),
     },
+    upsert_holding: {
+        description:
+            "新增或修改单条持仓（带 id 或同来源同名同代码为修改），字段含义与资产页一致，改后自动刷新当日快照。id 来自 get_assets",
+        shape: {
+            book,
+            id: z.string().optional(),
+            source: z.string().describe("来源，如 招商银行/Wise/自定义名"),
+            name: z.string(),
+            kind: z
+                .enum([
+                    "bank_balance",
+                    "cash",
+                    "stock",
+                    "etf",
+                    "fund",
+                    "futures_equity",
+                    "other_asset",
+                ])
+                .optional(),
+            code: z.string().optional(),
+            quantity: z.number().nullable().optional(),
+            costPrice: z.number().nullable().optional(),
+            manualValue: z
+                .number()
+                .nullable()
+                .optional()
+                .describe("手动市值/余额（原币），优先于数量×价格"),
+            price: z.number().nullable().optional(),
+            priceAsOf: z.string().optional(),
+            currency: z.string().optional(),
+            channel: z.string().optional(),
+            market: z.string().optional(),
+            counted: z
+                .boolean()
+                .optional()
+                .describe("是否计入总资产，默认 true"),
+            assetClass: z
+                .enum([
+                    "liquid",
+                    "short_term",
+                    "bond_fund",
+                    "equity",
+                    "gold",
+                    "high_risk",
+                ])
+                .optional()
+                .describe(
+                    "大类：liquid 活钱/short_term 短期理财/bond_fund 债券基金/equity 股票类/gold 黄金/high_risk 高风险，不填自动识别",
+                ),
+            expiryDate: z.string().optional().describe("到期日 YYYY-MM-DD"),
+            archived: z.boolean().optional().describe("展示归档（仍计入总资产）"),
+            availableCash: z.number().nullable().optional(),
+            note: z.string().optional(),
+        },
+        run: async ({ book: b, ...input }) =>
+            ledger.upsertHolding(getRepo(), await resolveBook(b), input),
+    },
+    delete_holdings: {
+        description: "删除持仓（按 id 列表）。执行前应向用户确认",
+        shape: { book, ids: z.array(z.string()).min(1).max(200) },
+        destructive: true,
+        run: async (a) =>
+            ledger.deleteHoldings(getRepo(), await resolveBook(a.book), a.ids),
+    },
+    set_fx_rate: {
+        description:
+            "设置或删除外币汇率（1 单位外币 = rateToCny 人民币），rateToCny 传 null 删除",
+        shape: {
+            book,
+            currency: z.string(),
+            rateToCny: z.number().nullable(),
+            asOf: z.string().optional().describe("汇率日期 YYYY-MM-DD"),
+        },
+        run: async (a) =>
+            ledger.setFxRate(
+                getRepo(),
+                await resolveBook(a.book),
+                a.currency,
+                a.rateToCny,
+                a.asOf,
+            ),
+    },
+    upsert_snapshot: {
+        description: "新增/修改/删除资产快照（totalCny 传 null 删除该日）",
+        shape: {
+            book,
+            date: z.string().describe("YYYY-MM-DD"),
+            totalCny: z.number().nullable(),
+        },
+        run: async (a) =>
+            ledger.upsertSnapshot(
+                getRepo(),
+                await resolveBook(a.book),
+                a.date,
+                a.totalCny,
+            ),
+    },
+    upsert_category: {
+        description: "新增或修改分类（带 id 为修改/改名）",
+        shape: {
+            book,
+            id: z.string().optional(),
+            type: z.enum(["expense", "income"]),
+            name: z.string(),
+            parent: z.string().optional().describe("父分类 id"),
+            color: z.string().optional(),
+            icon: z.string().optional(),
+        },
+        run: async ({ book: b, ...input }) =>
+            ledger.upsertCategory(getRepo(), await resolveBook(b), input),
+    },
+    delete_category: {
+        description:
+            "删除分类，该分类下账单改到 reassignTo（默认同类型「其他」）。执行前应向用户确认",
+        shape: { book, id: z.string(), reassignTo: z.string().optional() },
+        destructive: true,
+        run: async (a) =>
+            ledger.deleteCategory(
+                getRepo(),
+                await resolveBook(a.book),
+                a.id,
+                a.reassignTo,
+            ),
+    },
+    upsert_tag: {
+        description: "新增或修改标签（带 id 或同名为修改/复用）",
+        shape: {
+            book,
+            id: z.string().optional(),
+            name: z.string(),
+            preferCurrency: z.string().optional(),
+        },
+        run: async ({ book: b, ...input }) =>
+            ledger.upsertTag(getRepo(), await resolveBook(b), input),
+    },
+    delete_tag: {
+        description: "删除标签并从所有账单上摘掉。执行前应向用户确认",
+        shape: { book, id: z.string().describe("标签 id 或名称") },
+        destructive: true,
+        run: async (a) =>
+            ledger.deleteTag(getRepo(), await resolveBook(a.book), a.id),
+    },
+    delete_report: {
+        description: "删除一份 AI 报告",
+        shape: { book, id: z.string() },
+        run: async (a) =>
+            ledger.deleteReport(getRepo(), await resolveBook(a.book), a.id),
+    },
+    export_book: {
+        description: "导出账本全部数据（账单+配置+资产，密钥类字段已脱敏）",
+        shape: { book },
+        readOnly: true,
+        run: async (a) =>
+            ledger.exportBook(getRepo(), await resolveBook(a.book)),
+    },
+    create_book: {
+        description: "新建账本（私有仓库，自动加 cent-journal- 前缀）",
+        shape: {
+            name: z
+                .string()
+                .describe("账本名，字母数字-_.，如 family"),
+        },
+        run: async (a) => ledger.createBook(getRepo(), a.name),
+    },
+    get_book_settings: {
+        description:
+            "查看账本设置：本位币、自定义币种、快捷币种、自定义过滤器、预算、个人配置",
+        shape: { book },
+        readOnly: true,
+        run: async (a) =>
+            ledger.getBookSettings(getRepo(), await resolveBook(a.book)),
+    },
+    update_book_settings: {
+        description:
+            "修改账本设置，只传要改的项，传 null 清除。注意改本位币不会换算已有账单金额，改前应向用户确认",
+        shape: {
+            book,
+            baseCurrency: z.string().nullable().optional(),
+            customCurrencies: z.array(z.record(z.string(), z.unknown())).nullable().optional(),
+            quickCurrencies: z.array(z.string()).nullable().optional(),
+            customFilters: z.array(z.record(z.string(), z.unknown())).nullable().optional(),
+            budgets: z.array(z.record(z.string(), z.unknown())).nullable().optional(),
+            personal: z.record(z.string(), z.unknown()).nullable().optional(),
+        },
+        run: async ({ book: b, ...patch }) =>
+            ledger.updateBookSettings(getRepo(), await resolveBook(b), patch),
+    },
+    import_book: {
+        description:
+            "整本导入/恢复：用 {meta, bills} 替换全部账单与配置（export_book 的输出可直接喂回）。破坏性操作，执行前必须向用户确认",
+        shape: {
+            book,
+            data: z.object({
+                meta: z.record(z.string(), z.unknown()),
+                bills: z.array(z.record(z.string(), z.unknown())).optional(),
+                items: z.array(z.record(z.string(), z.unknown())).optional(),
+            }),
+        },
+        destructive: true,
+        run: async (a) =>
+            ledger.importBook(
+                getRepo(),
+                await resolveBook(a.book),
+                a.data as never,
+            ),
+    },
 };
 
 const [command, name, json] = process.argv.slice(2);

@@ -56,7 +56,16 @@ node cent-mcp.mjs call import_assets '{"content":"招商银行 活期 12000\nWis
 | `get_asset_history` | 资产每日快照历史 |
 | `list_reminders` / `upsert_reminder` / `delete_reminder` | 到期/续费事项 |
 | `set_targets` | 配置目标（权益/黄金/固收百分比） |
-| `post_report` / `get_reports` | 把 AI 报告写回账本，Cent 记账页/资产页直接展示 |
+| `post_report` / `get_reports` / `delete_report` | 把 AI 报告写回账本，Cent 记账页/资产页直接展示 |
+| `upsert_holding` / `delete_holdings` | 单条持仓增删改 |
+| `set_fx_rate` / `upsert_snapshot` | 汇率与资产快照 |
+| `upsert_category` / `delete_category` | 分类增删改（删分类时账单自动改到其他） |
+| `upsert_tag` / `delete_tag` | 标签增删改 |
+| `export_book` / `import_book` | 整本导出（密钥脱敏）与整本导入恢复 |
+| `create_book` | 新建账本 |
+| `get_book_settings` / `update_book_settings` | 本位币、自定义币种、过滤器、预算等账本设置 |
+
+权限说明：AI 拥有与账本主人相同的全部操作权限。Token 本身就是账本完整钥匙，工具清单是给 AI 划的操作范围。删除类与整本替换类工具应在执行前向用户确认。
 
 报告用法：先用查账/资产工具拿到数据，再根据数据自由写报告，用 `post_report` 写回（page=ledger 显示在记账页，assets 显示在资产页）。Cent 只展示最新一份，不规定报告结构，用户不用打开 AI 软件就能在 Cent 里看到。
 

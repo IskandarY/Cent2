@@ -31,6 +31,8 @@ export class ConflictError extends Error {}
 export interface Repo {
     userId(): Promise<number>;
     listBooks(): Promise<string[]>;
+    /** 新建私有账本仓库并初始化 meta.json，返回 owner/repo */
+    createBook(name: string): Promise<string>;
     snapshot(book: string): Promise<Snapshot>;
     read(book: string, file: { sha: string; path: string }): Promise<any>;
     commit(
@@ -83,6 +85,25 @@ export const githubRepo = (
 
     return {
         userId: async () => (await api("/user")).id,
+        createBook: async (name) => {
+            const repoName = name.startsWith(REPO_PREFIX)
+                ? name
+                : `${REPO_PREFIX}-${name}`;
+            const created = await api("/user/repos", "POST", {
+                name: repoName,
+                private: true,
+                auto_init: true,
+                description: "Cent ledger book",
+            });
+            const book = created.full_name as string;
+            const branch = created.default_branch ?? "main";
+            await api(`/repos/${book}/contents/meta.json`, "PUT", {
+                message: "Initial commit by Cent agent",
+                content: encode({ tags: [] }),
+                branch,
+            });
+            return book;
+        },
         listBooks: async () => {
             const names: string[] = [];
             for (let page = 1; ; page += 1) {
@@ -149,6 +170,25 @@ export const giteeRepo = (
 
     return {
         userId: async () => (await api("/user")).id,
+        createBook: async (name) => {
+            const repoName = name.startsWith(REPO_PREFIX)
+                ? name
+                : `${REPO_PREFIX}-${name}`;
+            const me = await api("/user");
+            await api("/user/repos", "POST", {
+                name: repoName,
+                private: true,
+                auto_init: true,
+                description: "Cent ledger book",
+            });
+            const book = `${me.login}/${repoName}`;
+            await api(`/repos/${book}/contents/meta.json`, "POST", {
+                message: "Initial commit by Cent agent",
+                content: encode({ tags: [] }),
+                branch: "master",
+            });
+            return book;
+        },
         listBooks: async () => {
             const names: string[] = [];
             for (let page = 1; ; page += 1) {

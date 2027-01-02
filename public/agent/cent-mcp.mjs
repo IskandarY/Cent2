@@ -38836,6 +38836,23 @@ var githubRepo = (token, base = "https://api.github.com") => {
   });
   return {
     userId: async () => (await api("/user")).id,
+    createBook: async (name2) => {
+      const repoName = name2.startsWith(REPO_PREFIX) ? name2 : `${REPO_PREFIX}-${name2}`;
+      const created = await api("/user/repos", "POST", {
+        name: repoName,
+        private: true,
+        auto_init: true,
+        description: "Cent ledger book"
+      });
+      const book2 = created.full_name;
+      const branch = created.default_branch ?? "main";
+      await api(`/repos/${book2}/contents/meta.json`, "PUT", {
+        message: "Initial commit by Cent agent",
+        content: encode3({ tags: [] }),
+        branch
+      });
+      return book2;
+    },
     listBooks: async () => {
       const names = [];
       for (let page = 1; ; page += 1) {
@@ -38890,6 +38907,23 @@ var giteeRepo = (token, base = "https://gitee.com/api/v5") => {
   });
   return {
     userId: async () => (await api("/user")).id,
+    createBook: async (name2) => {
+      const repoName = name2.startsWith(REPO_PREFIX) ? name2 : `${REPO_PREFIX}-${name2}`;
+      const me = await api("/user");
+      await api("/user/repos", "POST", {
+        name: repoName,
+        private: true,
+        auto_init: true,
+        description: "Cent ledger book"
+      });
+      const book2 = `${me.login}/${repoName}`;
+      await api(`/repos/${book2}/contents/meta.json`, "POST", {
+        message: "Initial commit by Cent agent",
+        content: encode3({ tags: [] }),
+        branch: "master"
+      });
+      return book2;
+    },
     listBooks: async () => {
       const names = [];
       for (let page = 1; ; page += 1) {
@@ -39529,6 +39563,380 @@ var getReports = async (repo, book2, page, limit = 5) => {
   const reports = (meta3.aiReports ?? []).filter((r) => !page || r.page === page).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
   return { reports };
 };
+var upsertHolding = async (repo, book2, input2) => transaction(
+  repo,
+  book2,
+  "[cent-agent] upsert holding",
+  async (_snapshot, meta3) => {
+    const data = meta3.assets ?? { holdings: [] };
+    const holdings = [...data.holdings];
+    const idx = holdings.findIndex(
+      (h) => input2.id && h.id === input2.id || !input2.id && h.source === input2.source && h.name === input2.name && (h.code ?? "") === (input2.code ?? "")
+    );
+    const prev = idx >= 0 ? holdings[idx] : void 0;
+    const holding = {
+      ...prev,
+      ...input2,
+      id: prev?.id ?? input2.id ?? v4_default(),
+      kind: input2.kind ?? prev?.kind ?? "cash",
+      currency: input2.currency ?? prev?.currency ?? "CNY",
+      assetClass: input2.assetClass ?? prev?.assetClass,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    if (idx >= 0) holdings[idx] = holding;
+    else holdings.push(holding);
+    const assets = withTodaySnapshot({ ...data, holdings });
+    return {
+      meta: saveAssets(meta3, assets),
+      result: {
+        holding,
+        totalCny: round(summarizeAssets(assets).totalCny)
+      }
+    };
+  }
+);
+var deleteHoldings = async (repo, book2, ids) => transaction(
+  repo,
+  book2,
+  `[cent-agent] delete ${ids.length} holdings`,
+  async (_snapshot, meta3) => {
+    const data = meta3.assets ?? { holdings: [] };
+    const targets = ids.map((id) => {
+      const hit = data.holdings.find((h) => h.id === id);
+      if (!hit) throw new Error(`\u627E\u4E0D\u5230\u6301\u4ED3\uFF1A${id}`);
+      return hit;
+    });
+    const holdings = data.holdings.filter(
+      (h) => !ids.includes(h.id)
+    );
+    const assets = withTodaySnapshot({ ...data, holdings });
+    return {
+      meta: saveAssets(meta3, assets),
+      result: {
+        deleted: targets.map((h) => ({
+          id: h.id,
+          source: sourceName(h.source),
+          name: h.name
+        })),
+        totalCny: round(summarizeAssets(assets).totalCny)
+      }
+    };
+  }
+);
+var setFxRate = async (repo, book2, currency, rateToCny, asOf) => transaction(
+  repo,
+  book2,
+  "[cent-agent] set fx rate",
+  async (_snapshot, meta3) => {
+    const data = meta3.assets ?? { holdings: [] };
+    const fxRates = { ...data.fxRates };
+    const cur = currency.toUpperCase();
+    if (rateToCny === null) delete fxRates[cur];
+    else {
+      if (!(rateToCny > 0)) throw new Error("\u6C47\u7387\u5FC5\u987B\u5927\u4E8E 0");
+      fxRates[cur] = {
+        rateToCny,
+        asOf: asOf ?? formatTime(Date.now()).slice(0, 10)
+      };
+    }
+    const assets = withTodaySnapshot({ ...data, fxRates });
+    return {
+      meta: saveAssets(meta3, assets),
+      result: {
+        fxRates,
+        totalCny: round(summarizeAssets(assets).totalCny)
+      }
+    };
+  }
+);
+var upsertSnapshot = async (repo, book2, date5, totalCny) => transaction(
+  repo,
+  book2,
+  "[cent-agent] upsert snapshot",
+  async (_snapshot, meta3) => {
+    const data = meta3.assets ?? { holdings: [] };
+    let snapshots = [...data.snapshots ?? []];
+    if (totalCny === null) {
+      const before = snapshots.length;
+      snapshots = snapshots.filter((s) => s.date !== date5);
+      if (snapshots.length === before) {
+        throw new Error(`\u6CA1\u6709 ${date5} \u7684\u5FEB\u7167`);
+      }
+    } else {
+      const idx = snapshots.findIndex((s) => s.date === date5);
+      if (idx >= 0)
+        snapshots[idx] = { ...snapshots[idx], totalCny };
+      else snapshots.push({ date: date5, totalCny });
+      snapshots.sort((a, b) => a.date.localeCompare(b.date));
+    }
+    return {
+      meta: saveAssets(meta3, { ...data, snapshots }),
+      result: { date: date5, totalCny, count: snapshots.length }
+    };
+  }
+);
+var upsertCategory = async (repo, book2, input2) => transaction(
+  repo,
+  book2,
+  "[cent-agent] upsert category",
+  async (_snapshot, meta3) => {
+    const categories = [...categoriesOf(meta3)];
+    const idx = input2.id ? categories.findIndex((c) => c.id === input2.id) : -1;
+    if (input2.id && idx < 0) {
+      throw new Error(`\u627E\u4E0D\u5230\u5206\u7C7B\uFF1A${input2.id}`);
+    }
+    const prev = idx >= 0 ? categories[idx] : void 0;
+    const category = {
+      ...prev,
+      id: prev?.id ?? v4_default(),
+      type: input2.type,
+      name: input2.name,
+      customName: true,
+      parent: input2.parent ?? prev?.parent,
+      color: input2.color ?? prev?.color ?? "#5470c6",
+      icon: input2.icon ?? prev?.icon ?? "icon-[mdi--tag]"
+    };
+    if (idx >= 0) categories[idx] = category;
+    else categories.push(category);
+    return {
+      meta: { ...meta3, categories },
+      result: { category }
+    };
+  }
+);
+var deleteCategory = async (repo, book2, id, reassignTo) => transaction(
+  repo,
+  book2,
+  "[cent-agent] delete category",
+  async (snapshot, meta3) => {
+    const categories = categoriesOf(meta3);
+    const target = categories.find((c) => c.id === id);
+    if (!target) throw new Error(`\u627E\u4E0D\u5230\u5206\u7C7B\uFF1A${id}`);
+    if (categories.some((c) => c.parent === id)) {
+      throw new Error("\u8BE5\u5206\u7C7B\u4E0B\u8FD8\u6709\u5B50\u5206\u7C7B\uFF0C\u5148\u5904\u7406\u5B50\u5206\u7C7B");
+    }
+    const fallback = findCategory(meta3, target.type, reassignTo);
+    if (fallback.id === id) {
+      throw new Error("\u4E0D\u80FD\u628A\u8D26\u5355\u6539\u5230\u8981\u5220\u9664\u7684\u5206\u7C7B\u672C\u8EAB");
+    }
+    const bills = await readBills(repo, book2, snapshot);
+    const affected = bills.filter((b) => b.categoryId === id);
+    return {
+      actions: affected.map((b) => ({
+        type: "update",
+        value: { ...b, categoryId: fallback.id }
+      })),
+      meta: {
+        ...meta3,
+        categories: categories.filter((c) => c.id !== id)
+      },
+      result: {
+        deleted: categoryName(target),
+        reassignedBills: affected.length,
+        reassignTo: categoryName(fallback)
+      }
+    };
+  }
+);
+var upsertTag = async (repo, book2, input2) => transaction(
+  repo,
+  book2,
+  "[cent-agent] upsert tag",
+  async (_snapshot, meta3) => {
+    const tags = [...meta3.tags ?? []];
+    const idx = tags.findIndex(
+      (t) => input2.id && t.id === input2.id || !input2.id && t.name === input2.name
+    );
+    const tag = {
+      ...idx >= 0 ? tags[idx] : {},
+      id: idx >= 0 ? tags[idx].id : input2.id ?? v4_default(),
+      name: input2.name,
+      preferCurrency: input2.preferCurrency
+    };
+    if (idx >= 0) tags[idx] = tag;
+    else tags.push(tag);
+    return { meta: { ...meta3, tags }, result: { tag } };
+  }
+);
+var deleteTag = async (repo, book2, id) => transaction(
+  repo,
+  book2,
+  "[cent-agent] delete tag",
+  async (snapshot, meta3) => {
+    const tags = meta3.tags ?? [];
+    const target = tags.find((t) => t.id === id || t.name === id);
+    if (!target) throw new Error(`\u627E\u4E0D\u5230\u6807\u7B7E\uFF1A${id}`);
+    const bills = await readBills(repo, book2, snapshot);
+    const affected = bills.filter(
+      (b) => b.tagIds?.includes(target.id)
+    );
+    return {
+      actions: affected.map((b) => {
+        const tagIds = (b.tagIds ?? []).filter(
+          (t) => t !== target.id
+        );
+        const { tagIds: _old, ...rest } = b;
+        return {
+          type: "update",
+          value: tagIds.length ? { ...rest, tagIds } : rest
+        };
+      }),
+      meta: {
+        ...meta3,
+        tags: tags.filter((t) => t.id !== target.id)
+      },
+      result: {
+        deleted: target.name,
+        cleanedBills: affected.length
+      }
+    };
+  }
+);
+var deleteReport = async (repo, book2, id) => transaction(
+  repo,
+  book2,
+  "[cent-agent] delete AI report",
+  async (_snapshot, meta3) => {
+    const reports = meta3.aiReports ?? [];
+    if (!reports.some((r) => r.id === id)) {
+      throw new Error(`\u627E\u4E0D\u5230\u62A5\u544A\uFF1A${id}`);
+    }
+    return {
+      meta: {
+        ...meta3,
+        aiReports: reports.filter((r) => r.id !== id)
+      },
+      result: { deleted: id }
+    };
+  }
+);
+var SECRET_KEY = /key|token|secret|password|credential/i;
+var redact = (value) => {
+  if (Array.isArray(value)) return value.map(redact);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        SECRET_KEY.test(k) && typeof v === "string" ? "[redacted]" : redact(v)
+      ])
+    );
+  }
+  return value;
+};
+var exportBook = async (repo, book2) => {
+  const snapshot = await repo.snapshot(book2);
+  const meta3 = await readMeta(repo, book2, snapshot);
+  const bills = await readBills(repo, book2, snapshot);
+  return {
+    book: book2,
+    exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    billCount: bills.length,
+    bills: bills.map((b) => describeBill(meta3, b)),
+    meta: redact(meta3)
+  };
+};
+var createBook = async (repo, name2) => {
+  if (!/^[\w.-]+$/.test(name2)) {
+    throw new Error("\u8D26\u672C\u540D\u53EA\u80FD\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u3001-\u3001_\u3001.");
+  }
+  const book2 = await repo.createBook(name2);
+  return { book: book2 };
+};
+var SETTING_KEYS = [
+  "baseCurrency",
+  "customCurrencies",
+  "quickCurrencies",
+  "customFilters",
+  "budgets",
+  "personal"
+];
+var getBookSettings = async (repo, book2) => {
+  const meta3 = await readMeta(repo, book2, await repo.snapshot(book2));
+  return Object.fromEntries(
+    SETTING_KEYS.map((k) => [k, redact(meta3[k])])
+  );
+};
+var updateBookSettings = async (repo, book2, patch) => transaction(
+  repo,
+  book2,
+  "[cent-agent] update book settings",
+  async (_snapshot, meta3) => {
+    const next = { ...meta3 };
+    for (const key of SETTING_KEYS) {
+      if (!(key in patch)) continue;
+      if (patch[key] === null) delete next[key];
+      else next[key] = patch[key];
+    }
+    return {
+      meta: next,
+      result: {
+        settings: Object.fromEntries(
+          SETTING_KEYS.map((k) => [k, redact(next[k])])
+        )
+      }
+    };
+  }
+);
+var importBook = async (repo, book2, data) => transaction(
+  repo,
+  book2,
+  "[cent-agent] import whole book",
+  async (snapshot, meta3) => {
+    const raw = data.items ?? data.bills ?? [];
+    if (!data.meta || !Array.isArray(raw)) {
+      throw new Error("\u5BFC\u5165\u6570\u636E\u9700\u8981 {meta, bills} \u6216 {meta, items}");
+    }
+    const creatorId = await repo.userId();
+    const bills = raw.map((b, i) => {
+      if (typeof b.amount === "number" && b.category) {
+        const type = b.type ?? "expense";
+        return {
+          id: b.id ?? v4_default(),
+          type,
+          categoryId: findCategory(
+            data.meta,
+            type,
+            b.category
+          ).id,
+          creatorId,
+          comment: b.comment,
+          time: b.time ? parseTime(String(b.time)) : Date.now(),
+          amount: numberToAmount(Math.abs(b.amount))
+        };
+      }
+      if (!b.id || !b.categoryId || typeof b.amount !== "number") {
+        throw new Error(`\u7B2C ${i + 1} \u7B14\u8D26\u5355\u683C\u5F0F\u4E0D\u5BF9`);
+      }
+      return b;
+    });
+    const existing = await readBills(repo, book2, snapshot);
+    const importedIds = new Set(bills.map((b) => b.id));
+    const nextMeta = {
+      ...data.meta,
+      // 脱敏/缺失的密钥字段保留现有值，避免恢复时把钥匙弄丢
+      map: data.meta.map?.amapKey?.includes("redacted") ? meta3.map : data.meta.map ?? meta3.map
+    };
+    return {
+      actions: [
+        ...existing.filter((b) => !importedIds.has(b.id)).map((b) => ({
+          type: "delete",
+          value: b.id
+        })),
+        ...bills.map((value) => ({
+          type: "update",
+          value
+        }))
+      ],
+      meta: nextMeta,
+      result: {
+        importedBills: bills.length,
+        removedBills: existing.filter(
+          (b) => !importedIds.has(b.id)
+        ).length
+      }
+    };
+  }
+);
 
 // agent/src/server.ts
 var env = process.env;
@@ -39740,6 +40148,179 @@ var tools = {
       await resolveBook(a.book),
       a.page,
       a.limit
+    )
+  },
+  upsert_holding: {
+    description: "\u65B0\u589E\u6216\u4FEE\u6539\u5355\u6761\u6301\u4ED3\uFF08\u5E26 id \u6216\u540C\u6765\u6E90\u540C\u540D\u540C\u4EE3\u7801\u4E3A\u4FEE\u6539\uFF09\uFF0C\u5B57\u6BB5\u542B\u4E49\u4E0E\u8D44\u4EA7\u9875\u4E00\u81F4\uFF0C\u6539\u540E\u81EA\u52A8\u5237\u65B0\u5F53\u65E5\u5FEB\u7167\u3002id \u6765\u81EA get_assets",
+    shape: {
+      book,
+      id: external_exports.string().optional(),
+      source: external_exports.string().describe("\u6765\u6E90\uFF0C\u5982 \u62DB\u5546\u94F6\u884C/Wise/\u81EA\u5B9A\u4E49\u540D"),
+      name: external_exports.string(),
+      kind: external_exports.enum([
+        "bank_balance",
+        "cash",
+        "stock",
+        "etf",
+        "fund",
+        "futures_equity",
+        "other_asset"
+      ]).optional(),
+      code: external_exports.string().optional(),
+      quantity: external_exports.number().nullable().optional(),
+      costPrice: external_exports.number().nullable().optional(),
+      manualValue: external_exports.number().nullable().optional().describe("\u624B\u52A8\u5E02\u503C/\u4F59\u989D\uFF08\u539F\u5E01\uFF09\uFF0C\u4F18\u5148\u4E8E\u6570\u91CF\xD7\u4EF7\u683C"),
+      price: external_exports.number().nullable().optional(),
+      priceAsOf: external_exports.string().optional(),
+      currency: external_exports.string().optional(),
+      channel: external_exports.string().optional(),
+      market: external_exports.string().optional(),
+      counted: external_exports.boolean().optional().describe("\u662F\u5426\u8BA1\u5165\u603B\u8D44\u4EA7\uFF0C\u9ED8\u8BA4 true"),
+      assetClass: external_exports.enum([
+        "liquid",
+        "short_term",
+        "bond_fund",
+        "equity",
+        "gold",
+        "high_risk"
+      ]).optional().describe(
+        "\u5927\u7C7B\uFF1Aliquid \u6D3B\u94B1/short_term \u77ED\u671F\u7406\u8D22/bond_fund \u503A\u5238\u57FA\u91D1/equity \u80A1\u7968\u7C7B/gold \u9EC4\u91D1/high_risk \u9AD8\u98CE\u9669\uFF0C\u4E0D\u586B\u81EA\u52A8\u8BC6\u522B"
+      ),
+      expiryDate: external_exports.string().optional().describe("\u5230\u671F\u65E5 YYYY-MM-DD"),
+      archived: external_exports.boolean().optional().describe("\u5C55\u793A\u5F52\u6863\uFF08\u4ECD\u8BA1\u5165\u603B\u8D44\u4EA7\uFF09"),
+      availableCash: external_exports.number().nullable().optional(),
+      note: external_exports.string().optional()
+    },
+    run: async ({ book: b, ...input2 }) => upsertHolding(getRepo(), await resolveBook(b), input2)
+  },
+  delete_holdings: {
+    description: "\u5220\u9664\u6301\u4ED3\uFF08\u6309 id \u5217\u8868\uFF09\u3002\u6267\u884C\u524D\u5E94\u5411\u7528\u6237\u786E\u8BA4",
+    shape: { book, ids: external_exports.array(external_exports.string()).min(1).max(200) },
+    destructive: true,
+    run: async (a) => deleteHoldings(getRepo(), await resolveBook(a.book), a.ids)
+  },
+  set_fx_rate: {
+    description: "\u8BBE\u7F6E\u6216\u5220\u9664\u5916\u5E01\u6C47\u7387\uFF081 \u5355\u4F4D\u5916\u5E01 = rateToCny \u4EBA\u6C11\u5E01\uFF09\uFF0CrateToCny \u4F20 null \u5220\u9664",
+    shape: {
+      book,
+      currency: external_exports.string(),
+      rateToCny: external_exports.number().nullable(),
+      asOf: external_exports.string().optional().describe("\u6C47\u7387\u65E5\u671F YYYY-MM-DD")
+    },
+    run: async (a) => setFxRate(
+      getRepo(),
+      await resolveBook(a.book),
+      a.currency,
+      a.rateToCny,
+      a.asOf
+    )
+  },
+  upsert_snapshot: {
+    description: "\u65B0\u589E/\u4FEE\u6539/\u5220\u9664\u8D44\u4EA7\u5FEB\u7167\uFF08totalCny \u4F20 null \u5220\u9664\u8BE5\u65E5\uFF09",
+    shape: {
+      book,
+      date: external_exports.string().describe("YYYY-MM-DD"),
+      totalCny: external_exports.number().nullable()
+    },
+    run: async (a) => upsertSnapshot(
+      getRepo(),
+      await resolveBook(a.book),
+      a.date,
+      a.totalCny
+    )
+  },
+  upsert_category: {
+    description: "\u65B0\u589E\u6216\u4FEE\u6539\u5206\u7C7B\uFF08\u5E26 id \u4E3A\u4FEE\u6539/\u6539\u540D\uFF09",
+    shape: {
+      book,
+      id: external_exports.string().optional(),
+      type: external_exports.enum(["expense", "income"]),
+      name: external_exports.string(),
+      parent: external_exports.string().optional().describe("\u7236\u5206\u7C7B id"),
+      color: external_exports.string().optional(),
+      icon: external_exports.string().optional()
+    },
+    run: async ({ book: b, ...input2 }) => upsertCategory(getRepo(), await resolveBook(b), input2)
+  },
+  delete_category: {
+    description: "\u5220\u9664\u5206\u7C7B\uFF0C\u8BE5\u5206\u7C7B\u4E0B\u8D26\u5355\u6539\u5230 reassignTo\uFF08\u9ED8\u8BA4\u540C\u7C7B\u578B\u300C\u5176\u4ED6\u300D\uFF09\u3002\u6267\u884C\u524D\u5E94\u5411\u7528\u6237\u786E\u8BA4",
+    shape: { book, id: external_exports.string(), reassignTo: external_exports.string().optional() },
+    destructive: true,
+    run: async (a) => deleteCategory(
+      getRepo(),
+      await resolveBook(a.book),
+      a.id,
+      a.reassignTo
+    )
+  },
+  upsert_tag: {
+    description: "\u65B0\u589E\u6216\u4FEE\u6539\u6807\u7B7E\uFF08\u5E26 id \u6216\u540C\u540D\u4E3A\u4FEE\u6539/\u590D\u7528\uFF09",
+    shape: {
+      book,
+      id: external_exports.string().optional(),
+      name: external_exports.string(),
+      preferCurrency: external_exports.string().optional()
+    },
+    run: async ({ book: b, ...input2 }) => upsertTag(getRepo(), await resolveBook(b), input2)
+  },
+  delete_tag: {
+    description: "\u5220\u9664\u6807\u7B7E\u5E76\u4ECE\u6240\u6709\u8D26\u5355\u4E0A\u6458\u6389\u3002\u6267\u884C\u524D\u5E94\u5411\u7528\u6237\u786E\u8BA4",
+    shape: { book, id: external_exports.string().describe("\u6807\u7B7E id \u6216\u540D\u79F0") },
+    destructive: true,
+    run: async (a) => deleteTag(getRepo(), await resolveBook(a.book), a.id)
+  },
+  delete_report: {
+    description: "\u5220\u9664\u4E00\u4EFD AI \u62A5\u544A",
+    shape: { book, id: external_exports.string() },
+    run: async (a) => deleteReport(getRepo(), await resolveBook(a.book), a.id)
+  },
+  export_book: {
+    description: "\u5BFC\u51FA\u8D26\u672C\u5168\u90E8\u6570\u636E\uFF08\u8D26\u5355+\u914D\u7F6E+\u8D44\u4EA7\uFF0C\u5BC6\u94A5\u7C7B\u5B57\u6BB5\u5DF2\u8131\u654F\uFF09",
+    shape: { book },
+    readOnly: true,
+    run: async (a) => exportBook(getRepo(), await resolveBook(a.book))
+  },
+  create_book: {
+    description: "\u65B0\u5EFA\u8D26\u672C\uFF08\u79C1\u6709\u4ED3\u5E93\uFF0C\u81EA\u52A8\u52A0 cent-journal- \u524D\u7F00\uFF09",
+    shape: {
+      name: external_exports.string().describe("\u8D26\u672C\u540D\uFF0C\u5B57\u6BCD\u6570\u5B57-_.\uFF0C\u5982 family")
+    },
+    run: async (a) => createBook(getRepo(), a.name)
+  },
+  get_book_settings: {
+    description: "\u67E5\u770B\u8D26\u672C\u8BBE\u7F6E\uFF1A\u672C\u4F4D\u5E01\u3001\u81EA\u5B9A\u4E49\u5E01\u79CD\u3001\u5FEB\u6377\u5E01\u79CD\u3001\u81EA\u5B9A\u4E49\u8FC7\u6EE4\u5668\u3001\u9884\u7B97\u3001\u4E2A\u4EBA\u914D\u7F6E",
+    shape: { book },
+    readOnly: true,
+    run: async (a) => getBookSettings(getRepo(), await resolveBook(a.book))
+  },
+  update_book_settings: {
+    description: "\u4FEE\u6539\u8D26\u672C\u8BBE\u7F6E\uFF0C\u53EA\u4F20\u8981\u6539\u7684\u9879\uFF0C\u4F20 null \u6E05\u9664\u3002\u6CE8\u610F\u6539\u672C\u4F4D\u5E01\u4E0D\u4F1A\u6362\u7B97\u5DF2\u6709\u8D26\u5355\u91D1\u989D\uFF0C\u6539\u524D\u5E94\u5411\u7528\u6237\u786E\u8BA4",
+    shape: {
+      book,
+      baseCurrency: external_exports.string().nullable().optional(),
+      customCurrencies: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).nullable().optional(),
+      quickCurrencies: external_exports.array(external_exports.string()).nullable().optional(),
+      customFilters: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).nullable().optional(),
+      budgets: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).nullable().optional(),
+      personal: external_exports.record(external_exports.string(), external_exports.unknown()).nullable().optional()
+    },
+    run: async ({ book: b, ...patch }) => updateBookSettings(getRepo(), await resolveBook(b), patch)
+  },
+  import_book: {
+    description: "\u6574\u672C\u5BFC\u5165/\u6062\u590D\uFF1A\u7528 {meta, bills} \u66FF\u6362\u5168\u90E8\u8D26\u5355\u4E0E\u914D\u7F6E\uFF08export_book \u7684\u8F93\u51FA\u53EF\u76F4\u63A5\u5582\u56DE\uFF09\u3002\u7834\u574F\u6027\u64CD\u4F5C\uFF0C\u6267\u884C\u524D\u5FC5\u987B\u5411\u7528\u6237\u786E\u8BA4",
+    shape: {
+      book,
+      data: external_exports.object({
+        meta: external_exports.record(external_exports.string(), external_exports.unknown()),
+        bills: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).optional(),
+        items: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).optional()
+      })
+    },
+    destructive: true,
+    run: async (a) => importBook(
+      getRepo(),
+      await resolveBook(a.book),
+      a.data
     )
   }
 };
