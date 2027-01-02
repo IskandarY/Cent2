@@ -57,11 +57,12 @@ export default function Navigation() {
         setShrunk(v);
     };
 
-    // 切页回到展开态
+    // 切页回到展开态；拖动选中态保持到页面切完再交接，避免旧页签闪一下
     useEffect(() => {
         shrunkRef.current = false;
         scrollAccum.current = 0;
         setShrunk(false);
+        setDragPath(null);
     }, [location.pathname]);
 
     // 监听主滚动容器：累计滚动距离迟滞触发，避免惯性回弹反复收起/展开闪烁
@@ -238,9 +239,12 @@ export default function Navigation() {
                         const target = tabAtX(e.clientX);
                         setJustDragged(true);
                         setTimeout(() => setJustDragged(false), 450);
-                        setDragPath(null);
                         setDragPct(null);
-                        if (target && target !== location.pathname) navigate(target);
+                        if (target && target !== location.pathname) {
+                            navigate(target);
+                        } else {
+                            setDragPath(null);
+                        }
                     }}
                     onPointerCancel={() => {
                         pressStart.current = null;
