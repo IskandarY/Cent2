@@ -31,7 +31,7 @@ export default function Navigation() {
     const dragging = useRef(false);
     const pressStart = useRef<{ x: number; id: number } | null>(null);
     const [justDragged, setJustDragged] = useState(false);
-    const lensX = useMotionValue(50);
+    const lensX = useMotionValue(Math.max(0, TABS.findIndex((t) => t.path === location.pathname)) * 25 + 12.5);
     const lensSpring = useSpring(lensX, { stiffness: 420, damping: 34, mass: 0.7 });
     const lensLeft = useTransform(lensSpring, (v) => `${v}%`);
     const dragDir = useRef(1);
@@ -67,6 +67,9 @@ export default function Navigation() {
         scrollAccum.current = 0;
         setShrunk(false);
         setDragPath(null);
+        const idx = TABS.findIndex((t) => t.path === location.pathname);
+        if (idx >= 0 && !dragging.current) lensX.set(idx * 25 + 12.5);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location.pathname]);
 
     // 监听主滚动容器：累计滚动距离迟滞触发，避免惯性回弹反复收起/展开闪烁
@@ -169,29 +172,14 @@ export default function Navigation() {
                 aria-label={tab.label}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-full px-1 transition-[color,transform] duration-200 active:scale-95 ${
-                    active
+                    active && dragPct === null
                         ? "text-[var(--cent-nav-active)]"
-                        : "text-muted-foreground"
+                        : active
+                          ? "text-foreground"
+                          : "text-muted-foreground"
                 }`}
                 onClick={() => navigate(tab.path)}
             >
-                {active && dragPct === null && (
-                    <motion.span
-                        layoutId="cent-bottom-nav-capsule"
-                        className="absolute rounded-full bg-[var(--cent-nav-capsule)]"
-                        initial={justDragged ? { opacity: 0, scale: 0.9, x: -10 * dragDir.current } : false}
-                        animate={
-                            shrunk
-                                ? { top: 5, bottom: 5, left: 12, right: 12, opacity: 1, scale: 1, x: justDragged ? [null, 4 * dragDir.current, -2 * dragDir.current, 0] : 0 }
-                                : { top: 0, bottom: 0, left: 0, right: 0, opacity: 1, scale: 1, x: justDragged ? [null, 4 * dragDir.current, -2 * dragDir.current, 0] : 0 }
-                        }
-                        transition={
-                            justDragged
-                                ? { duration: 0.42, ease: [0.22, 1, 0.36, 1], times: [0, 0.45, 0.75, 1] }
-                                : spring
-                        }
-                    />
-                )}
                 <motion.span
                     className="relative z-10"
                     initial={false}
@@ -280,12 +268,32 @@ export default function Navigation() {
                     <div className="absolute inset-0 grid grid-cols-4 items-center gap-1 p-1.5">
                         {TABS.map(mobileTabButton)}
                     </div>
-                    {dragPct !== null && (
+                    <motion.span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute z-0 -translate-x-1/2 rounded-full"
+                        style={{ left: lensLeft }}
+                        initial={false}
+                        animate={{
+                            top: dragPct !== null ? 2 : shrunk ? 10 : 6,
+                            bottom: dragPct !== null ? 2 : shrunk ? 10 : 6,
+                            width: dragPct !== null ? "calc(25% + 16px)" : shrunk ? "calc(25% - 24px)" : "calc(25% - 10px)",
+                            scaleY: dragPct !== null ? 1.06 : 1,
+                        }}
+                        transition={spring}
+                    >
                         <motion.span
-                            className="pointer-events-none absolute top-0.5 bottom-0.5 z-20 w-[calc(25%+14px)] -translate-x-1/2 rounded-full border border-white/80 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(255,255,255,.35),0_6px_20px_rgba(0,0,0,.18)] dark:border-white/50 dark:bg-white/5"
-                            style={{ left: lensLeft }}
+                            className="absolute inset-0 rounded-full bg-[var(--cent-nav-capsule)]"
+                            initial={false}
+                            animate={{ opacity: dragPct !== null ? 0 : 1 }}
+                            transition={{ duration: 0.18 }}
                         />
-                    )}
+                        <motion.span
+                            className="absolute inset-0 rounded-full border border-white/80 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_-1px_0_rgba(255,255,255,.35),0_6px_20px_rgba(0,0,0,.18)] dark:border-white/50 dark:bg-white/5"
+                            initial={false}
+                            animate={{ opacity: dragPct !== null ? 1 : 0 }}
+                            transition={{ duration: 0.18 }}
+                        />
+                    </motion.span>
                 </motion.nav>
 
                 {/* 加号：展开时红色实心悬浮上方，收起时分离成玻璃圆落回同一行 */}
