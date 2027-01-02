@@ -59,6 +59,8 @@ type LedgerProps = {
     selectedIds?: string[];
     /** 是否显示列表首次出场动画 */
     presence?: boolean;
+    /** 跟随页面一起滚动（祖先需带 data-page-scroll），而不是列表内部单独滚动 */
+    pageScroll?: boolean;
     onSelectChange?: (id: string) => void;
     afterEdit?: (bill: Bill) => void;
     onItemShow?: (index: number) => void;
@@ -75,6 +77,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
             showTime,
             selectedIds,
             presence,
+            pageScroll,
             onSelectChange,
             afterEdit,
             onItemShow,
@@ -85,6 +88,43 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
     ) => {
         const parentRef = useRef<HTMLDivElement>(null);
         const [stickyDate, setStickyDate] = useState<Dayjs | null>(null);
+        const [scrollMargin, setScrollMargin] = useState(0);
+
+        const getScrollEl = () =>
+            pageScroll
+                ? parentRef.current?.closest<HTMLElement>(
+                      "[data-page-scroll]",
+                  )
+                : parentRef.current;
+
+        // 页面滚动模式：量出列表在页面内容中的起始偏移（上方卡片展开/收起会变）
+        useEffect(() => {
+            if (!pageScroll) return;
+            const measure = () => {
+                const el = parentRef.current;
+                const scrollEl = getScrollEl();
+                if (!el || !scrollEl) return;
+                const margin =
+                    el.getBoundingClientRect().top -
+                    scrollEl.getBoundingClientRect().top +
+                    scrollEl.scrollTop;
+                setScrollMargin((prev) =>
+                    Math.abs(prev - margin) > 1 ? margin : prev,
+                );
+            };
+            measure();
+            const ro = new ResizeObserver(measure);
+            const scrollEl = getScrollEl();
+            if (scrollEl) {
+                for (const child of scrollEl.children) ro.observe(child);
+            }
+            window.addEventListener("resize", measure);
+            return () => {
+                ro.disconnect();
+                window.removeEventListener("resize", measure);
+            };
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [pageScroll, bills.length]);
 
         useImperativeHandle(ref, () => ({
             scrollToIndex: (index: number) => {
@@ -94,7 +134,8 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
 
         const rowVirtualizer = useVirtualizer({
             count: bills.length,
-            getScrollElement: () => parentRef.current,
+            getScrollElement: () => getScrollEl() ?? null,
+            scrollMargin: pageScroll ? scrollMargin : 0,
             // 使用一个合理的预估高度，这个值可以帮助虚拟化器在初次渲染时计算总高度
             // 它不必须非常精确，但越接近实际平均值，用户体验越好
             estimateSize: () => 54, // 假设一个合理的平均高度
@@ -121,7 +162,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
         })();
 
         useEffect(() => {
-            const el = parentRef.current;
+            const el = getScrollEl();
             if (!el) return;
             const handleScroll = () => {
                 const scrollTop = el.scrollTop;
@@ -170,10 +211,11 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
             <div
                 ref={parentRef}
                 className={cn("relative bill-list", className)}
-                style={{
-                    height: `100%`,
-                    overflow: "auto",
-                }}
+                style={
+                    pageScroll
+                        ? { overflow: "visible" }
+                        : { height: "100%", overflow: "auto" }
+                }
             >
                 {enableDivideAsOrdered && stickyDate && (
                     <div
@@ -200,7 +242,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                         enableDivideAsOrdered && "translate-x-0",
                     )}
                     style={{
-                        height: `${rowVirtualizer.getTotalSize()}px`,
+                        height: `${rowVirtualizer.getTotalSize() - (pageScroll ? scrollMargin : 0)}px`,
                         width: "100%",
                         position: "relative",
                     }}
@@ -236,7 +278,7 @@ const Ledger = forwardRef<LedgerRef, LedgerProps>(
                                 ref={rowVirtualizer.measureElement}
                                 style={{
                                     position: "absolute",
-                                    top: `${virtualRow.start}px`,
+                                    top: `${virtualRow.start - (pageScroll ? scrollMargin : 0)}px`,
                                     left: 0,
                                     width: "100%",
                                 }}

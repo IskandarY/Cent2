@@ -45,7 +45,6 @@ export default function Page() {
         [bills],
     );
     const [, setCurrentDate] = useState(dayjs());
-    const [ledgerOpen, setLedgerOpen] = useState(false);
     const [quickText, setQuickText] = useState("");
     const [quickSaving, setQuickSaving] = useState(false);
 
@@ -197,7 +196,10 @@ export default function Page() {
                 : "同步失败，点按重试";
 
     return (
-        <div className="page-show flex h-full w-full flex-col overflow-hidden px-3 pt-3 pb-[calc(.65rem+env(safe-area-inset-bottom))] sm:pb-3">
+        <div
+            data-page-scroll
+            className="page-show flex h-full w-full flex-col overflow-y-auto px-3 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10"
+        >
             <div className="mx-auto w-full max-w-[680px] shrink-0">
                 <PageHeader
                     title="记账"
@@ -366,86 +368,48 @@ export default function Page() {
                 <AiReportCard page="ledger" className="mt-3" />
             </section>
 
-            <div className="mx-auto mt-3 flex w-full max-w-[680px] shrink-0 items-center justify-between px-1.5">
+            <div className="mx-auto mt-4 flex w-full max-w-[680px] shrink-0 items-center justify-between px-1.5">
                 <h2 className="cent-serif text-[17px] font-bold">流水</h2>
-                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <button
-                        type="button"
-                        aria-label="展开流水"
-                        className="cursor-pointer rounded-full px-2 py-1.5 transition-transform duration-200 active:scale-95"
-                        onClick={() => setLedgerOpen(true)}
-                    >
-                        展开全部
-                    </button>
-                    <span aria-hidden="true">·</span>
-                    <button
-                        type="button"
-                        aria-label="刷新账单"
-                        className="flex cursor-pointer items-center rounded-full px-2 py-1.5 transition-transform duration-200 active:scale-95"
-                        onClick={() => {
-                            if (loading) {
-                                return;
-                            }
-                            useLedgerStore.getState().initCurrentBook();
-                        }}
-                    >
-                        {loading ? (
-                            <Loading className="[&_i]:size-3.5" />
-                        ) : (
-                            "刷新"
-                        )}
-                    </button>
-                </div>
-            </div>
-
-            <div className="mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 translate-0 overflow-hidden border-t border-[var(--border)] px-1.5 py-1">
-                <div className="h-full w-full">
-                    {bills.length > 0 ? (
-                        <Ledger
-                            ref={ledgerRef}
-                            bills={bills}
-                            className={cn(bills.length > 0 && "relative")}
-                            enableDivideAsOrdered
-                            showTime
-                            onItemShow={onItemShow}
-                            onVisibleDateChange={setCurrentDate}
-                            onDateClick={onDateClick}
-                            presence={presence}
-                        />
+                <button
+                    type="button"
+                    aria-label="刷新账单"
+                    className="flex cursor-pointer items-center rounded-full px-2 py-1.5 text-[11px] text-muted-foreground transition-transform duration-200 active:scale-95"
+                    onClick={() => {
+                        if (loading) {
+                            return;
+                        }
+                        useLedgerStore.getState().initCurrentBook();
+                    }}
+                >
+                    {loading ? (
+                        <Loading className="[&_i]:size-3.5" />
                     ) : (
-                        <div className="p-8 text-center text-sm text-muted-foreground">
-                            {t("nothing-here-add-one-bill")}
-                        </div>
+                        "刷新"
                     )}
-                </div>
+                </button>
             </div>
 
-            {ledgerOpen && (
-                <div className="fixed inset-0 z-50 flex flex-col bg-background p-3 pb-[calc(6.4rem+env(safe-area-inset-bottom))] ">
-                    <div className="mx-auto flex w-full max-w-[680px] items-center justify-between px-1.5 py-1">
-                        <h2 className="text-[15px] font-bold">流水</h2>
-                        <button
-                            type="button"
-                            aria-label="收起流水"
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground active:scale-95"
-                            onClick={() => setLedgerOpen(false)}
-                        >
-                            <i className="icon-[mdi--close] size-5"></i>
-                        </button>
+            <div className="mx-auto mt-1 w-full max-w-[680px] border-t border-[var(--border)] px-1.5">
+                {bills.length > 0 ? (
+                    <Ledger
+                        ref={ledgerRef}
+                        bills={bills}
+                        className="relative"
+                        enableDivideAsOrdered
+                        showTime
+                        pageScroll
+                        onItemShow={onItemShow}
+                        onVisibleDateChange={setCurrentDate}
+                        onDateClick={onDateClick}
+                        presence={presence}
+                    />
+                ) : (
+                    <div className="p-8 text-center text-sm text-muted-foreground">
+                        {t("nothing-here-add-one-bill")}
                     </div>
-                    <div className="mx-auto mt-1 min-h-0 w-full max-w-[680px] flex-1 overflow-hidden px-1.5 py-1">
-                        <Ledger
-                            bills={bills}
-                            enableDivideAsOrdered
-                            showTime
-                            onItemShow={onItemShow}
-                            onVisibleDateChange={setCurrentDate}
-                            onDateClick={onDateClick}
-                            presence={false}
-                        />
-                    </div>
-                </div>
-            )}
+                )}
+            </div>
+
         </div>
     );
 }
