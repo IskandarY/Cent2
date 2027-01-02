@@ -178,13 +178,17 @@ export default function Navigation() {
                     <motion.span
                         layoutId="cent-bottom-nav-capsule"
                         className="absolute rounded-full bg-[var(--cent-nav-capsule)]"
-                        initial={false}
+                        initial={justDragged ? { opacity: 0, scale: 0.9 } : false}
                         animate={
                             shrunk
-                                ? { top: 5, bottom: 5, left: 12, right: 12 }
-                                : { top: 0, bottom: 0, left: 0, right: 0 }
+                                ? { top: 5, bottom: 5, left: 12, right: 12, opacity: 1, scale: 1 }
+                                : { top: 0, bottom: 0, left: 0, right: 0, opacity: 1, scale: 1 }
                         }
-                        transition={justDragged ? { duration: 0 } : spring}
+                        transition={
+                            justDragged
+                                ? { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                                : spring
+                        }
                     />
                 )}
                 <motion.span
