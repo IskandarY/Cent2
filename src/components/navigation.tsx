@@ -34,6 +34,7 @@ export default function Navigation() {
     const lensX = useMotionValue(50);
     const lensSpring = useSpring(lensX, { stiffness: 420, damping: 34, mass: 0.7 });
     const lensLeft = useTransform(lensSpring, (v) => `${v}%`);
+    const dragDir = useRef(1);
 
     const tabAtX = (clientX: number): TabPath | null => {
         const rect = navRef.current?.getBoundingClientRect();
@@ -178,15 +179,15 @@ export default function Navigation() {
                     <motion.span
                         layoutId="cent-bottom-nav-capsule"
                         className="absolute rounded-full bg-[var(--cent-nav-capsule)]"
-                        initial={justDragged ? { opacity: 0, scale: 0.9 } : false}
+                        initial={justDragged ? { opacity: 0, scale: 0.9, x: -10 * dragDir.current } : false}
                         animate={
                             shrunk
-                                ? { top: 5, bottom: 5, left: 12, right: 12, opacity: 1, scale: 1 }
-                                : { top: 0, bottom: 0, left: 0, right: 0, opacity: 1, scale: 1 }
+                                ? { top: 5, bottom: 5, left: 12, right: 12, opacity: 1, scale: 1, x: justDragged ? [null, 4 * dragDir.current, -2 * dragDir.current, 0] : 0 }
+                                : { top: 0, bottom: 0, left: 0, right: 0, opacity: 1, scale: 1, x: justDragged ? [null, 4 * dragDir.current, -2 * dragDir.current, 0] : 0 }
                         }
                         transition={
                             justDragged
-                                ? { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                                ? { duration: 0.42, ease: [0.22, 1, 0.36, 1], times: [0, 0.45, 0.75, 1] }
                                 : spring
                         }
                     />
@@ -247,6 +248,7 @@ export default function Navigation() {
                         setJustDragged(true);
                         setTimeout(() => setJustDragged(false), 600);
                         const idx = target ? TABS.findIndex((t) => t.path === target) : -1;
+                        if (idx >= 0) dragDir.current = lensX.get() <= idx * 25 + 12.5 ? 1 : -1;
                         if (idx >= 0) lensX.set(idx * 25 + 12.5);
                         setTimeout(() => {
                             setDragPct(null);
